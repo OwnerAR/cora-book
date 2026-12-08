@@ -32,6 +32,8 @@ type Config struct {
 }
 
 func Load() Config {
+	initEnvFromFiles()
+
 	migrations := os.Getenv("MIGRATIONS_PATH")
 	if migrations == "" {
 		migrations = filepath.Join("..", "migrations")

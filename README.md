@@ -12,9 +12,20 @@ Pembukuan konter pulsa — ramah untuk operator yang tidak ahli akuntansi.
 
 ### 1. Database
 
+**Docker** (port 5432):
+
 ```bash
 docker compose up -d
 ```
+
+**PostgreSQL sudah terpasang di mesin** (mis. port **54928**):
+
+```bash
+chmod +x scripts/create-local-db.sh
+./scripts/create-local-db.sh
+```
+
+Salin `DATABASE_URL` yang ditampilkan ke `.env` (lihat `.env.example`).
 
 ### 2. API
 
@@ -27,6 +38,20 @@ go run ./cmd/server
 ```
 
 Server: `http://localhost:8080` — `GET /health`
+
+**Binary rilis** (`qora-book-api`): letakkan file `.env` di folder yang sama dengan binary (atau jalankan dari folder yang berisi `.env`). Isi minimal:
+
+```bash
+DATABASE_URL=postgres://qorabook:qorabook@localhost:54928/qorabook?sslmode=disable
+MIGRATIONS_PATH=./migrations
+RUN_MIGRATIONS=true
+SESSION_SECRET=ubah-ini-minimal-32-karakter-random-dev
+SETTINGS_ENCRYPTION_KEY=ubah-ini-32-byte-key-untuk-smtp!!!!!!!!
+```
+
+Tanpa `DATABASE_URL` di environment / `.env`, API memakai default **port 5432** (Docker).
+
+Alternatif tanpa `.env`: `export DATABASE_URL=...` lalu `./qora-book-api`.
 
 ### 3. Web
 
@@ -79,11 +104,21 @@ Admin: `/api/admin/balance-sources` (saldo awal & penyesuaian), `/api/admin/repo
 
 ## Release
 
-Setelah CI hijau:
+Workflow **Release** hanya jalan saat **push tag** `v…` atau manual di GitHub → Actions → Release → Run workflow. Push biasa ke `master` **tidak** membuat binary.
+
+Setelah CI hijau di commit yang mau dirilis:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
-GitHub Actions membuat release dengan binary Go dan arsip Next.js standalone.
+Di [Releases](https://github.com/OwnerAR/cora-book/releases) muncul asset `qora-book-api_…` (linux/windows/mac) dan `qora-book-web_….tar.gz`.
+
+**Tag sudah ada tapi tidak ada release?** Cek Actions → workflow **Release** (harus ada run). Tag lama yang dipush sebelum workflow aktif tidak otomatis dijalankan ulang — buat tag baru di commit terbaru, atau hapus tag remote lalu push lagi:
+
+```bash
+git push origin :refs/tags/v1.0.0
+git tag -f v1.0.0
+git push origin v1.0.0
+```
