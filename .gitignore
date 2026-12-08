@@ -11,3 +11,4 @@ web/out/
 .idea/
 .vscode/
 *.swp
+.cursor/
