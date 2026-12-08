@@ -22,25 +22,31 @@ func UserFromContext(ctx context.Context) (model.User, bool) {
 
 const SessionCookieName = "qora_session"
 
-func SetSessionCookie(w http.ResponseWriter, token string, secure bool, maxAge int) {
+func SetSessionCookie(w http.ResponseWriter, token string, secure bool, sameSite http.SameSite, maxAge int) {
+	if sameSite == http.SameSiteNoneMode && !secure {
+		secure = true
+	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     SessionCookieName,
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: sameSite,
 		Secure:   secure,
 		MaxAge:   maxAge,
 	})
 }
 
-func ClearSessionCookie(w http.ResponseWriter, secure bool) {
+func ClearSessionCookie(w http.ResponseWriter, secure bool, sameSite http.SameSite) {
+	if sameSite == http.SameSiteNoneMode && !secure {
+		secure = true
+	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     SessionCookieName,
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: sameSite,
 		Secure:   secure,
 		MaxAge:   -1,
 	})

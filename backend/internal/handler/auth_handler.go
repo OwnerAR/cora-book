@@ -84,7 +84,7 @@ func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	maxAge := int(h.cfg.SessionTTL.Seconds())
-	auth.SetSessionCookie(w, raw, h.cfg.CookieSecure, maxAge)
+	auth.SetSessionCookie(w, raw, h.cfg.CookieSecure, h.cfg.CookieSameSite, maxAge)
 	writeJSON(w, http.StatusOK, result)
 }
 
@@ -105,7 +105,7 @@ func (h *AuthHandler) verifyOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	maxAge := int(h.cfg.SessionTTL.Seconds())
-	auth.SetSessionCookie(w, raw, h.cfg.CookieSecure, maxAge)
+	auth.SetSessionCookie(w, raw, h.cfg.CookieSecure, h.cfg.CookieSameSite, maxAge)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
@@ -114,7 +114,7 @@ func (h *AuthHandler) logout(w http.ResponseWriter, r *http.Request) {
 	if c != nil {
 		_ = h.authSvc.Logout(r.Context(), c.Value)
 	}
-	auth.ClearSessionCookie(w, h.cfg.CookieSecure)
+	auth.ClearSessionCookie(w, h.cfg.CookieSecure, h.cfg.CookieSameSite)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

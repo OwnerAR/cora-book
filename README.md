@@ -43,7 +43,7 @@ Server: `http://localhost:8080` — `GET /health`
 
 ```bash
 DATABASE_URL=postgres://qorabook:qorabook@localhost:54928/qorabook?sslmode=disable
-MIGRATIONS_PATH=./migrations
+MIGRATIONS_PATH=./migrations   # wajib ada folder migrations/ di samping binary; bisa dikosongkan untuk deteksi otomatis
 RUN_MIGRATIONS=true
 SESSION_SECRET=ubah-ini-minimal-32-karakter-random-dev
 SETTINGS_ENCRYPTION_KEY=ubah-ini-32-byte-key-untuk-smtp!!!!!!!!
@@ -101,6 +101,23 @@ Admin: `/api/admin/users`, `/api/admin/settings/smtp`, `/api/admin/settings/secu
 Semua endpoint pembukuan membutuhkan cookie sesi setelah login.
 
 Admin: `/api/admin/balance-sources` (saldo awal & penyesuaian), `/api/admin/reports/*` (laporan — hanya admin).
+
+## Deploy: web (Vercel) + API terpisah
+
+Web memanggil API lewat `NEXT_PUBLIC_API_URL` (di Vercel: `https://api-kasir.priyama.id`).
+
+Di **server API** (`.env`):
+
+```env
+CORS_ALLOWED_ORIGINS=https://cora-book.vercel.app
+COOKIE_SECURE=true
+COOKIE_SAME_SITE=none
+```
+
+Tanpa `CORS_ALLOWED_ORIGINS`, browser dari Vercel ditolak (default hanya `localhost:3000`).  
+Login pakai cookie lintas domain → wajib `Secure` + `SameSite=None`.
+
+Kalau ada **nginx** di depan API, jangan blokir `OPTIONS`; teruskan ke `qora-book-api`.
 
 ## Release
 

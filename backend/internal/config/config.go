@@ -1,8 +1,8 @@
 package config
 
 import (
+	"net/http"
 	"os"
-	"path/filepath"
 	"strconv"
 	"time"
 )
@@ -19,6 +19,8 @@ type Config struct {
 	BootstrapAdminPassword string
 	BootstrapAdminName     string
 	CookieSecure           bool
+	CookieSameSite         http.SameSite
+	CORSAllowedOrigins     []string
 	SessionTTL             time.Duration
 	LogOTP                 bool
 	// Env SMTP fallback
@@ -34,10 +36,7 @@ type Config struct {
 func Load() Config {
 	initEnvFromFiles()
 
-	migrations := os.Getenv("MIGRATIONS_PATH")
-	if migrations == "" {
-		migrations = filepath.Join("..", "migrations")
-	}
+	migrations := resolveMigrationsPath(os.Getenv("MIGRATIONS_PATH"))
 	runMig := os.Getenv("RUN_MIGRATIONS")
 	encKey := os.Getenv("SETTINGS_ENCRYPTION_KEY")
 	if encKey == "" {
@@ -65,6 +64,8 @@ func Load() Config {
 		BootstrapAdminPassword: os.Getenv("BOOTSTRAP_ADMIN_PASSWORD"),
 		BootstrapAdminName:     envOr("BOOTSTRAP_ADMIN_NAME", "Administrator"),
 		CookieSecure:           envOr("COOKIE_SECURE", "false") == "true",
+		CookieSameSite:         parseCookieSameSite(),
+		CORSAllowedOrigins:     parseCORSAllowedOrigins(),
 		SessionTTL:             time.Duration(sessionDays) * 24 * time.Hour,
 		LogOTP:                 envOr("LOG_OTP", "false") == "true",
 		SMTPHost:               os.Getenv("SMTP_HOST"),
