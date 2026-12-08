@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
 import {
   formatRupiah,
@@ -65,10 +66,31 @@ function AdminLaporanContent() {
     }
   }
 
-  useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useAsyncMount(async (isActive) => {
+    try {
+      const me = await getMe();
+      if (!isActive()) return;
+      if (me.role !== "admin") {
+        router.replace("/");
+        return;
+      }
+      const [s, t, r, p] = await Promise.all([
+        getAdminReportSummary(from, to),
+        getAdminReportTransactions(from, to),
+        getAdminDailyReport(),
+        getProductTypes(),
+      ]);
+      if (!isActive()) return;
+      setSummary(s);
+      setRows(t);
+      setToday(r);
+      setProductTypes(p);
+    } catch (e) {
+      if (isActive()) {
+        setError(e instanceof Error ? e.message : "Gagal memuat laporan");
+      }
+    }
+  }, [from, to, router]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">

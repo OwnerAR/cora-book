@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   createTransaction,
   formatRupiah,
@@ -34,30 +35,46 @@ export function Dashboard() {
   const [externalRef, setExternalRef] = useState("");
   const [note, setNote] = useState("");
 
-  const refresh = useCallback(async () => {
-    setError(null);
-    try {
+  const applyDashboard = useCallback(
+    async (isActive: () => boolean) => {
       const [s, b, t, p] = await Promise.all([
         getBalanceSources(),
         getBalances(),
         getTransactions(),
         getProductTypes(),
       ]);
+      if (!isActive()) return;
       setSources(s);
       setBalances(b);
       setTransactions(t);
       setProductTypes(p);
-      if (!balanceSourceId && s[0]) setBalanceSourceId(s[0].id);
+      setBalanceSourceId((prev) => prev || s[0]?.id || "");
+    },
+    [],
+  );
+
+  useAsyncMount(async (isActive) => {
+    try {
+      await applyDashboard(isActive);
+    } catch (e) {
+      if (isActive()) {
+        setError(e instanceof Error ? e.message : "Gagal memuat data");
+      }
+    } finally {
+      if (isActive()) setLoading(false);
+    }
+  }, [applyDashboard]);
+
+  const refresh = useCallback(async () => {
+    setError(null);
+    try {
+      await applyDashboard(() => true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal memuat data");
     } finally {
       setLoading(false);
     }
-  }, [balanceSourceId]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  }, [applyDashboard]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

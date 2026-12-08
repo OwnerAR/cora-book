@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
 import {
   formatRupiah,
@@ -39,10 +40,14 @@ function AdminSaldoContent() {
     setTargetById(target);
   }, [router]);
 
-  useEffect(() => {
-    load().catch((e) =>
-      setError(e instanceof Error ? e.message : "Gagal memuat"),
-    );
+  useAsyncMount(async (isActive) => {
+    try {
+      await load();
+    } catch (e) {
+      if (isActive()) {
+        setError(e instanceof Error ? e.message : "Gagal memuat");
+      }
+    }
   }, [load]);
 
   async function saveOpening(id: string) {

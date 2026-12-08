@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { getMe, logout } from "@/lib/api";
+import { useAsyncMount } from "@/lib/useAsyncMount";
 import type { User } from "@/lib/types";
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
@@ -11,20 +12,17 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
+  useAsyncMount(async (isActive) => {
     try {
       const me = await getMe();
+      if (!isActive()) return;
       setUser(me);
     } catch {
-      router.replace("/login");
+      if (isActive()) router.replace("/login");
     } finally {
-      setLoading(false);
+      if (isActive()) setLoading(false);
     }
   }, [router]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   async function onLogout() {
     await logout();

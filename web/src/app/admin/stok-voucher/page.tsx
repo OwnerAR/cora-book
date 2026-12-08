@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useAsyncMount } from "@/lib/useAsyncMount";
 import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/AuthGate";
 import {
@@ -48,7 +49,7 @@ function AdminStokVoucherContent() {
   const [pPpob, setPPpob] = useState("");
   const [pSell, setPSell] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     const me = await getMe();
     if (me.role !== "admin") {
       router.replace("/");
@@ -70,13 +71,17 @@ function AdminStokVoucherContent() {
     if (b[0]) setStockBranchId(b[0].id);
     const blank = v.find((x) => x.variantType === "voucher_blank");
     if (blank) setPBlankId(blank.id);
-  }
-
-  useEffect(() => {
-    load().catch((e) =>
-      setError(e instanceof Error ? e.message : "Gagal memuat"),
-    );
   }, [router]);
+
+  useAsyncMount(async (isActive) => {
+    try {
+      await load();
+    } catch (e) {
+      if (isActive()) {
+        setError(e instanceof Error ? e.message : "Gagal memuat");
+      }
+    }
+  }, [load]);
 
   async function addVariant(e: React.FormEvent) {
     e.preventDefault();
@@ -241,6 +246,36 @@ function AdminStokVoucherContent() {
           Simpan profil
         </button>
       </form>
+
+      <section className="rounded-xl border bg-white overflow-x-auto">
+        <h2 className="border-b px-4 py-3 text-sm font-semibold">
+          Profil act ({profiles.length})
+        </h2>
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr className="text-left text-zinc-500">
+              <th className="px-4 py-2">Nama</th>
+              <th className="px-4 py-2">Voucher kosong</th>
+              <th className="px-4 py-2">Default PPOB</th>
+              <th className="px-4 py-2">Harga jual</th>
+            </tr>
+          </thead>
+          <tbody>
+            {profiles.map((p) => (
+              <tr key={p.id} className="border-t">
+                <td className="px-4 py-2">{p.name}</td>
+                <td className="px-4 py-2">{p.blankVariantName ?? p.blankVariantId}</td>
+                <td className="px-4 py-2">{formatRupiah(p.defaultPpobAmount)}</td>
+                <td className="px-4 py-2">
+                  {p.defaultSellPrice
+                    ? formatRupiah(p.defaultSellPrice)
+                    : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
 
       <section className="rounded-xl border bg-white overflow-x-auto">
         <h2 className="border-b px-4 py-3 text-sm font-semibold">Stok saat ini</h2>

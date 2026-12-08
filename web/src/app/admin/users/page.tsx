@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
 import {
   createAdminUser,
@@ -40,8 +41,14 @@ function AdminUsersContent() {
     }
   }, [router, cabangId]);
 
-  useEffect(() => {
-    void load();
+  useAsyncMount(async (isActive) => {
+    try {
+      await load();
+    } catch (e) {
+      if (isActive()) {
+        setError(e instanceof Error ? e.message : "Gagal memuat");
+      }
+    }
   }, [load]);
 
   async function onCreate(e: React.FormEvent) {
