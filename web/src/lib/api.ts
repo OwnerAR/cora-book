@@ -24,6 +24,11 @@ const base = () =>
     "",
   );
 
+/** API Go kadang mengirim `null` untuk daftar kosong; hindari `.length` / `.map` pada null. */
+export function ensureArray<T>(value: T[] | null | undefined): T[] {
+  return Array.isArray(value) ? value : [];
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${base()}${path}`, {
     ...init,
@@ -50,6 +55,11 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function apiList<T>(path: string, init?: RequestInit): Promise<T[]> {
+  const data = await api<T[] | null>(path, init);
+  return ensureArray(data);
+}
+
 export const getAuthConfig = () => api<AuthConfig>("/api/auth/config");
 
 export const login = (email: string, password: string) =>
@@ -70,15 +80,14 @@ export const logout = () =>
 export const getMe = () => api<User>("/api/auth/me");
 
 export const getBalanceSources = () =>
-  api<BalanceSource[]>("/api/balance-sources");
+  apiList<BalanceSource>("/api/balance-sources");
 
-export const getBalances = () => api<BalanceSummary[]>("/api/balances");
+export const getBalances = () => apiList<BalanceSummary>("/api/balances");
 
-export const getTransactions = () =>
-  api<Transaction[]>("/api/transactions");
+export const getTransactions = () => apiList<Transaction>("/api/transactions");
 
 export const getProductTypes = () =>
-  api<ProductType[]>("/api/meta/product-types");
+  apiList<ProductType>("/api/meta/product-types");
 
 export const getAdminDailyReport = (date?: string) =>
   api<DailyReport>(
@@ -88,17 +97,17 @@ export const getAdminDailyReport = (date?: string) =>
   );
 
 export const getAdminReportTransactions = (from: string, to: string) =>
-  api<Transaction[]>(
+  apiList<Transaction>(
     `/api/admin/reports/transactions?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
   );
 
 export const getAdminReportSummary = (from: string, to: string) =>
-  api<ReportSummaryDay[]>(
+  apiList<ReportSummaryDay>(
     `/api/admin/reports/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
   );
 
 export const getAdminBalanceSources = () =>
-  api<BalanceSourceAdmin[]>("/api/admin/balance-sources");
+  apiList<BalanceSourceAdmin>("/api/admin/balance-sources");
 
 export const patchOpeningBalance = (id: string, amount: string) =>
   api<{ ok: boolean }>(`/api/admin/balance-sources/${id}/opening-balance`, {
@@ -122,7 +131,7 @@ export const createTransaction = (payload: CreateTransactionPayload) =>
     body: JSON.stringify(payload),
   });
 
-export const getAdminUsers = () => api<User[]>("/api/admin/users");
+export const getAdminUsers = () => apiList<User>("/api/admin/users");
 
 export const createAdminUser = (body: {
   nama: string;
@@ -153,7 +162,7 @@ export const patchAdminUser = (
     body: JSON.stringify(body),
   });
 
-export const getBranches = () => api<Branch[]>("/api/admin/branches");
+export const getBranches = () => apiList<Branch>("/api/admin/branches");
 
 export const createBranch = (name: string) =>
   api<Branch>("/api/admin/branches", {
@@ -194,13 +203,13 @@ export const testSmtp = (toEmail: string) =>
   });
 
 export const getInventoryVariants = () =>
-  api<ProductVariant[]>("/api/inventory/variants");
+  apiList<ProductVariant>("/api/inventory/variants");
 
 export const getInventoryStock = () =>
-  api<StockLevel[]>("/api/inventory/stock");
+  apiList<StockLevel>("/api/inventory/stock");
 
 export const getActivationProfiles = () =>
-  api<ActivationProfile[]>("/api/inventory/activation-profiles");
+  apiList<ActivationProfile>("/api/inventory/activation-profiles");
 
 export const sellActVoucher = (body: {
   blankVariantId: string;
@@ -231,7 +240,7 @@ export const sellReadyVoucher = (body: {
   });
 
 export const getAdminInventoryVariants = () =>
-  api<ProductVariant[]>("/api/admin/inventory/variants");
+  apiList<ProductVariant>("/api/admin/inventory/variants");
 
 export const createAdminVariant = (body: {
   name: string;
@@ -246,7 +255,7 @@ export const createAdminVariant = (body: {
   });
 
 export const getAdminInventoryStock = () =>
-  api<StockLevel[]>("/api/admin/inventory/stock");
+  apiList<StockLevel>("/api/admin/inventory/stock");
 
 export const setAdminStock = (body: {
   variantId: string;
@@ -259,7 +268,7 @@ export const setAdminStock = (body: {
   });
 
 export const getAdminActivationProfiles = () =>
-  api<ActivationProfile[]>("/api/admin/inventory/activation-profiles");
+  apiList<ActivationProfile>("/api/admin/inventory/activation-profiles");
 
 export const createAdminActivationProfile = (body: {
   name: string;
@@ -274,7 +283,7 @@ export const createAdminActivationProfile = (body: {
   });
 
 export const getAdminVoucherSales = () =>
-  api<VoucherSale[]>("/api/admin/inventory/voucher-sales");
+  apiList<VoucherSale>("/api/admin/inventory/voucher-sales");
 
 export function formatRupiah(value: string | number): string {
   const n = typeof value === "string" ? Number(value) : value;
