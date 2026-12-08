@@ -1,0 +1,167 @@
+package handler
+
+import (
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+	"github.com/qora-book/qora-book/backend/internal/auth"
+	"github.com/qora-book/qora-book/backend/internal/config"
+	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/service"
+	"github.com/shopspring/decimal"
+)
+
+type Handler struct {
+	svc     *service.Service
+	authSvc *service.AuthService
+	authH   *AuthHandler
+	adminH  *AdminHandler
+	invH    *InventoryHandler
+	log     *slog.Logger
+	version string
+	cfg     config.Config
+}
+
+func New(svc *service.Service, authSvc *service.AuthService, adminSvc *service.AdminService, invSvc *service.InventoryService, cfg config.Config, log *slog.Logger, version string) *Handler {
+	return &Handler{
+		svc: svc, authSvc: authSvc,
+		authH: NewAuthHandler(authSvc, cfg),
+		adminH: NewAdminHandler(adminSvc, svc),
+		invH:   NewInventoryHandler(invSvc),
+		log: log, version: version, cfg: cfg,
+	}
+}
+
+func (h *Handler) Router() http.Handler {
+	r := chi.NewRouter()
+	r.Use(middleware.RequestID)
+	r.Use(middleware.RealIP)
+	r.Use(middleware.Recoverer)
+	r.Use(middleware.Timeout(60 * time.Second))
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"http://localhost:3000", "http://127.0.0.1:3000"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Content-Type"},
+		AllowCredentials: true,
+		MaxAge:           300,
+	}))
+
+	r.Get("/health", h.health)
+
+	r.Route("/api/auth", func(r chi.Router) {
+		h.authH.MountPublic(r)
+	})
+
+	requireAuth := auth.RequireAuth(h.authSvc.SessionUser)
+
+	r.Route("/api/admin", func(r chi.Router) {
+		r.Use(requireAuth)
+		r.Use(auth.RequireAdmin)
+		h.adminH.Mount(r)
+		h.invH.MountAdmin(r)
+	})
+
+	r.Route("/api", func(r chi.Router) {
+		r.Use(requireAuth)
+		h.invH.MountAPI(r)
+		r.Get("/meta/product-types", h.productTypes)
+		r.Get("/balance-sources", h.listBalanceSources)
+		r.Get("/balances", h.balanceSummaries)
+		r.Get("/transactions", h.listTransactions)
+		r.Post("/transactions", h.createTransaction)
+	})
+
+	return r
+}
+
+func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{
+		"status":  "ok",
+		"version": h.version,
+	})
+}
+
+func (h *Handler) productTypes(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, h.svc.ProductTypes())
+}
+
+func (h *Handler) listBalanceSources(w http.ResponseWriter, r *http.Request) {
+	list, err := h.svc.ListBalanceSources(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (h *Handler) balanceSummaries(w http.ResponseWriter, r *http.Request) {
+	list, err := h.svc.BalanceSummaries(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (h *Handler) listTransactions(w http.ResponseWriter, r *http.Request) {
+	list, err := h.svc.ListTransactions(r.Context(), 50)
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type createTransactionBody struct {
+	BalanceSourceID string `json:"balanceSourceId"`
+	Direction       string `json:"direction"`
+	ProductType     string `json:"productType"`
+	Amount          string `json:"amount"`
+	Fee             string `json:"fee"`
+	ExternalRef     string `json:"externalRef"`
+	Note            string `json:"note"`
+}
+
+func (h *Handler) createTransaction(w http.ResponseWriter, r *http.Request) {
+	var body createTransactionBody
+	if err := jsonNewDecoder(r, &body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	amount, err := decimal.NewFromString(body.Amount)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "nominal tidak valid")
+		return
+	}
+	fee := decimal.Zero
+	if body.Fee != "" {
+		fee, err = decimal.NewFromString(body.Fee)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "biaya admin tidak valid")
+			return
+		}
+	}
+	tx, err := h.svc.CreateTransaction(r.Context(), model.CreateTransactionInput{
+		BalanceSourceID: body.BalanceSourceID,
+		Direction:       body.Direction,
+		ProductType:     body.ProductType,
+		Amount:          amount,
+		Fee:             fee,
+		ExternalRef:     body.ExternalRef,
+		Note:            body.Note,
+	})
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, tx)
+}
+
+func (h *Handler) fail(w http.ResponseWriter, err error) {
+	h.log.Error("request failed", "err", err)
+	writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+}

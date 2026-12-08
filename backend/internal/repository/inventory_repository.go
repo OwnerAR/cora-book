@@ -1,0 +1,387 @@
+package repository
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/shopspring/decimal"
+)
+
+func (r *Repository) ListVariants(ctx context.Context, activeOnly bool) ([]model.ProductVariant, error) {
+	q := `SELECT id::text, name, provider, variant_type::text, cost_price,
+		COALESCE(default_sell_price, 0), is_active FROM product_variants`
+	if activeOnly {
+		q += ` WHERE is_active = true`
+	}
+	q += ` ORDER BY name`
+	rows, err := r.pool.Query(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.ProductVariant
+	for rows.Next() {
+		var v model.ProductVariant
+		var dsp decimal.Decimal
+		if err := rows.Scan(&v.ID, &v.Name, &v.Provider, &v.VariantType, &v.CostPrice, &dsp, &v.IsActive); err != nil {
+			return nil, err
+		}
+		if !dsp.IsZero() {
+			v.DefaultSellPrice = dsp
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+func (r *Repository) GetVariant(ctx context.Context, id string) (model.ProductVariant, error) {
+	var v model.ProductVariant
+	var dsp decimal.Decimal
+	err := r.pool.QueryRow(ctx, `
+		SELECT id::text, name, provider, variant_type::text, cost_price,
+			COALESCE(default_sell_price, 0), is_active
+		FROM product_variants WHERE id = $1
+	`, id).Scan(&v.ID, &v.Name, &v.Provider, &v.VariantType, &v.CostPrice, &dsp, &v.IsActive)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return v, ErrNotFound
+	}
+	if !dsp.IsZero() {
+		v.DefaultSellPrice = dsp
+	}
+	return v, err
+}
+
+func (r *Repository) CreateVariant(ctx context.Context, v model.ProductVariant) (model.ProductVariant, error) {
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO product_variants (name, provider, variant_type, cost_price, default_sell_price)
+		VALUES ($1, $2, $3::variant_type, $4, NULLIF($5, 0))
+		RETURNING id::text
+	`, v.Name, v.Provider, v.VariantType, v.CostPrice, v.DefaultSellPrice).Scan(&v.ID)
+	return v, err
+}
+
+func (r *Repository) ListStockByBranch(ctx context.Context, branchID string) ([]model.StockLevel, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT sl.variant_id::text, pv.name, sl.branch_id::text, sl.qty
+		FROM stock_levels sl
+		JOIN product_variants pv ON pv.id = sl.variant_id
+		WHERE sl.branch_id = $1
+		ORDER BY pv.name
+	`, branchID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.StockLevel
+	for rows.Next() {
+		var s model.StockLevel
+		if err := rows.Scan(&s.VariantID, &s.VariantName, &s.BranchID, &s.Qty); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+func (r *Repository) ListAllStock(ctx context.Context) ([]model.StockLevel, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT sl.variant_id::text, pv.name, sl.branch_id::text, sl.qty
+		FROM stock_levels sl
+		JOIN product_variants pv ON pv.id = sl.variant_id
+		JOIN branches b ON b.id = sl.branch_id
+		ORDER BY b.name, pv.name
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.StockLevel
+	for rows.Next() {
+		var s model.StockLevel
+		if err := rows.Scan(&s.VariantID, &s.VariantName, &s.BranchID, &s.Qty); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+func (r *Repository) SetStockQty(ctx context.Context, variantID, branchID string, qty int) error {
+	if qty < 0 {
+		return fmt.Errorf("stok tidak boleh negatif")
+	}
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO stock_levels (variant_id, branch_id, qty)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = EXCLUDED.qty
+	`, variantID, branchID, qty)
+	return err
+}
+
+func (r *Repository) AdjustStockTx(ctx context.Context, tx pgx.Tx, variantID, branchID string, delta int, reason, note string, refSaleID *string) error {
+	var qty int
+	err := tx.QueryRow(ctx, `
+		SELECT qty FROM stock_levels
+		WHERE variant_id = $1 AND branch_id = $2
+		FOR UPDATE
+	`, variantID, branchID).Scan(&qty)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if delta < 0 {
+			return fmt.Errorf("stok tidak mencukupi")
+		}
+		qty = 0
+		_, err = tx.Exec(ctx, `
+			INSERT INTO stock_levels (variant_id, branch_id, qty) VALUES ($1, $2, 0)
+		`, variantID, branchID)
+		if err != nil {
+			return err
+		}
+	} else if err != nil {
+		return err
+	}
+	newQty := qty + delta
+	if newQty < 0 {
+		return fmt.Errorf("stok tidak mencukupi")
+	}
+	_, err = tx.Exec(ctx, `
+		UPDATE stock_levels SET qty = $3 WHERE variant_id = $1 AND branch_id = $2
+	`, variantID, branchID, newQty)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+		INSERT INTO stock_movements (variant_id, branch_id, delta, reason, note, ref_sale_id)
+		VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6)
+	`, variantID, branchID, delta, reason, note, refSaleID)
+	return err
+}
+
+func (r *Repository) ListActivationProfiles(ctx context.Context, activeOnly bool) ([]model.ActivationProfile, error) {
+	q := `
+		SELECT p.id::text, p.name, p.provider, p.blank_variant_id::text, pv.name,
+			p.default_ppob_amount, COALESCE(p.default_sell_price, 0), p.is_active
+		FROM voucher_activation_profiles p
+		JOIN product_variants pv ON pv.id = p.blank_variant_id`
+	if activeOnly {
+		q += ` WHERE p.is_active = true`
+	}
+	q += ` ORDER BY p.name`
+	rows, err := r.pool.Query(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.ActivationProfile
+	for rows.Next() {
+		var p model.ActivationProfile
+		var dsp decimal.Decimal
+		if err := rows.Scan(&p.ID, &p.Name, &p.Provider, &p.BlankVariantID, &p.BlankVariantName,
+			&p.DefaultPpobAmount, &dsp, &p.IsActive); err != nil {
+			return nil, err
+		}
+		if !dsp.IsZero() {
+			p.DefaultSellPrice = dsp
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+func (r *Repository) CreateActivationProfile(ctx context.Context, p model.ActivationProfile) (model.ActivationProfile, error) {
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO voucher_activation_profiles
+			(name, provider, blank_variant_id, default_ppob_amount, default_sell_price)
+		VALUES ($1, $2, $3, $4, NULLIF($5, 0))
+		RETURNING id::text
+	`, p.Name, p.Provider, p.BlankVariantID, p.DefaultPpobAmount, p.DefaultSellPrice).Scan(&p.ID)
+	return p, err
+}
+
+func (r *Repository) insertTransactionTx(ctx context.Context, tx pgx.Tx, in model.CreateTransactionInput, saleGroupID *string) error {
+	_, err := tx.Exec(ctx, `
+		INSERT INTO transactions (
+			balance_source_id, direction, product_type, amount, fee, external_ref, note, sale_group_id
+		) VALUES ($1, $2::transaction_direction, $3, $4, $5, NULLIF($6, ''), NULLIF($7, ''), $8)
+	`, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note, saleGroupID)
+	return err
+}
+
+func (r *Repository) SellActVoucherFisik(ctx context.Context, branchID, blankVariantID, ppobSourceID, cashSourceID string,
+	ppobAmount, sellAmount decimal.Decimal, qty int, profileID *string, externalRef, note string) (model.VoucherSale, error) {
+	blank, err := r.GetVariant(ctx, blankVariantID)
+	if err != nil {
+		return model.VoucherSale{}, fmt.Errorf("varian voucher kosong tidak ditemukan")
+	}
+	if blank.VariantType != "voucher_blank" {
+		return model.VoucherSale{}, fmt.Errorf("varian bukan voucher kosong")
+	}
+	blankCost := blank.CostPrice.Mul(decimal.NewFromInt(int64(qty)))
+	ppobTotal := ppobAmount.Mul(decimal.NewFromInt(int64(qty)))
+	totalCost := blankCost.Add(ppobTotal)
+	sellTotal := sellAmount.Mul(decimal.NewFromInt(int64(qty)))
+	margin := sellTotal.Sub(totalCost)
+
+	groupID := uuid.New().String()
+	saleID := uuid.New().String()
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	if err := r.AdjustStockTx(ctx, tx, blankVariantID, branchID, -qty, "sale_act", note, &saleID); err != nil {
+		return model.VoucherSale{}, err
+	}
+
+	gid := groupID
+	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
+		BalanceSourceID: ppobSourceID,
+		Direction:       "out",
+		ProductType:     model.ProductTypeActVoucherFisik,
+		Amount:          ppobTotal,
+		Fee:             decimal.Zero,
+		ExternalRef:     externalRef,
+		Note:            note,
+	}, &gid); err != nil {
+		return model.VoucherSale{}, err
+	}
+	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
+		BalanceSourceID: cashSourceID,
+		Direction:       "in",
+		ProductType:     model.ProductTypeActVoucherFisik,
+		Amount:          sellTotal,
+		Fee:             decimal.Zero,
+		ExternalRef:     externalRef,
+		Note:            note,
+	}, &gid); err != nil {
+		return model.VoucherSale{}, err
+	}
+
+	var sale model.VoucherSale
+	err = tx.QueryRow(ctx, `
+		INSERT INTO voucher_sales (
+			id, sale_group_id, kind, branch_id, profile_id, blank_variant_id,
+			ppob_source_id, cash_source_id, qty, blank_cost, ppob_amount, ready_cost,
+			total_cost, sell_amount, margin, external_ref, note
+		) VALUES ($1, $2, 'act_voucher_fisik', $3, $4, $5, $6, $7, $8, $9, $10, 0, $11, $12, $13, NULLIF($14, ''), NULLIF($15, ''))
+		RETURNING id::text, sale_group_id::text, kind::text, blank_cost, ppob_amount, total_cost, sell_amount, margin, qty, created_at
+	`, saleID, groupID, branchID, profileID, blankVariantID, ppobSourceID, cashSourceID,
+		qty, blankCost, ppobTotal, totalCost, sellTotal, margin, externalRef, note).Scan(
+		&sale.ID, &sale.SaleGroupID, &sale.Kind, &sale.BlankCost, &sale.PpobAmount,
+		&sale.TotalCost, &sale.SellAmount, &sale.Margin, &sale.Qty, &sale.CreatedAt,
+	)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return model.VoucherSale{}, err
+	}
+	sale.Note = note
+	return sale, nil
+}
+
+func (r *Repository) SellVoucherReady(ctx context.Context, branchID, readyVariantID, cashSourceID string,
+	sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error) {
+	ready, err := r.GetVariant(ctx, readyVariantID)
+	if err != nil {
+		return model.VoucherSale{}, fmt.Errorf("varian tidak ditemukan")
+	}
+	if ready.VariantType != "voucher_ready" {
+		return model.VoucherSale{}, fmt.Errorf("varian bukan voucher sudah jadi")
+	}
+	readyCost := ready.CostPrice.Mul(decimal.NewFromInt(int64(qty)))
+	sellTotal := sellAmount.Mul(decimal.NewFromInt(int64(qty)))
+	margin := sellTotal.Sub(readyCost)
+
+	groupID := uuid.New().String()
+	saleID := uuid.New().String()
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	if err := r.AdjustStockTx(ctx, tx, readyVariantID, branchID, -qty, "sale_ready", note, &saleID); err != nil {
+		return model.VoucherSale{}, err
+	}
+
+	gid := groupID
+	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
+		BalanceSourceID: cashSourceID,
+		Direction:       "in",
+		ProductType:     model.ProductTypeVoucherReadySale,
+		Amount:          sellTotal,
+		Fee:             decimal.Zero,
+		Note:            note,
+	}, &gid); err != nil {
+		return model.VoucherSale{}, err
+	}
+
+	var sale model.VoucherSale
+	err = tx.QueryRow(ctx, `
+		INSERT INTO voucher_sales (
+			id, sale_group_id, kind, branch_id, ready_variant_id, cash_source_id,
+			qty, blank_cost, ppob_amount, ready_cost, total_cost, sell_amount, margin, note
+		) VALUES ($1, $2, 'voucher_ready', $3, $4, $5, $6, 0, 0, $7, $7, $8, $9, NULLIF($10, ''))
+		RETURNING id::text, sale_group_id::text, kind::text, ready_cost, total_cost, sell_amount, margin, qty, created_at
+	`, saleID, groupID, branchID, readyVariantID, cashSourceID, qty, readyCost, sellTotal, margin, note).Scan(
+		&sale.ID, &sale.SaleGroupID, &sale.Kind, &sale.ReadyCost,
+		&sale.TotalCost, &sale.SellAmount, &sale.Margin, &sale.Qty, &sale.CreatedAt,
+	)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return model.VoucherSale{}, err
+	}
+	return sale, nil
+}
+
+func (r *Repository) ListVoucherSales(ctx context.Context, branchID string, limit int) ([]model.VoucherSale, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	q := `
+		SELECT vs.id::text, vs.sale_group_id::text, vs.kind::text,
+			vs.blank_cost, vs.ppob_amount, vs.ready_cost, vs.total_cost, vs.sell_amount, vs.margin,
+			vs.qty, COALESCE(vs.note, ''), vs.created_at,
+			COALESCE(p.name, ''), COALESCE(rv.name, '')
+		FROM voucher_sales vs
+		LEFT JOIN voucher_activation_profiles p ON p.id = vs.profile_id
+		LEFT JOIN product_variants rv ON rv.id = vs.ready_variant_id`
+	if branchID != "" {
+		q += ` WHERE vs.branch_id = $1`
+	}
+	q += ` ORDER BY vs.created_at DESC`
+	if branchID != "" {
+		q += ` LIMIT $2`
+		rows, err := r.pool.Query(ctx, q, branchID, limit)
+		return scanVoucherSales(rows, err)
+	}
+	q += ` LIMIT $1`
+	rows, err := r.pool.Query(ctx, q, limit)
+	return scanVoucherSales(rows, err)
+}
+
+func scanVoucherSales(rows pgx.Rows, err error) ([]model.VoucherSale, error) {
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.VoucherSale
+	for rows.Next() {
+		var s model.VoucherSale
+		if err := rows.Scan(&s.ID, &s.SaleGroupID, &s.Kind, &s.BlankCost, &s.PpobAmount, &s.ReadyCost,
+			&s.TotalCost, &s.SellAmount, &s.Margin, &s.Qty, &s.Note, &s.CreatedAt, &s.ProfileName, &s.ReadyVariant); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}

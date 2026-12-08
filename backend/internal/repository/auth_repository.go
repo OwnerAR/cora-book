@@ -1,0 +1,286 @@
+package repository
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/qora-book/qora-book/backend/internal/model"
+)
+
+var ErrNotFound = errors.New("tidak ditemukan")
+
+type AuthRepository struct {
+	pool *pgxpool.Pool
+}
+
+func NewAuth(pool *pgxpool.Pool) *AuthRepository {
+	return &AuthRepository{pool: pool}
+}
+
+func (r *AuthRepository) CountUsers(ctx context.Context) (int, error) {
+	var n int
+	err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&n)
+	return n, err
+}
+
+func (r *AuthRepository) GetUserByEmail(ctx context.Context, email string) (model.User, string, error) {
+	var u model.User
+	var hash string
+	err := r.pool.QueryRow(ctx, `
+		SELECT u.id::text, u.name, u.email, u.phone, u.role::text, u.branch_id::text, b.name,
+			u.is_active
+		FROM users u
+		JOIN branches b ON b.id = u.branch_id
+		WHERE LOWER(u.email) = LOWER($1)
+	`, email).Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName, &u.IsActive)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return u, "", ErrNotFound
+	}
+	if err != nil {
+		return u, "", err
+	}
+	err = r.pool.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1`, u.ID).Scan(&hash)
+	return u, hash, err
+}
+
+func (r *AuthRepository) GetUserByID(ctx context.Context, id string) (model.User, error) {
+	var u model.User
+	err := r.pool.QueryRow(ctx, `
+		SELECT u.id::text, u.name, u.email, u.phone, u.role::text, u.branch_id::text, b.name,
+			u.is_active, u.created_at
+		FROM users u
+		JOIN branches b ON b.id = u.branch_id
+		WHERE u.id = $1
+	`, id).Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName, &u.IsActive, &u.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return u, ErrNotFound
+	}
+	return u, err
+}
+
+func (r *AuthRepository) CreateUser(ctx context.Context, name, email, phone, passwordHash, role, branchID string) (model.User, error) {
+	var u model.User
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO users (name, email, phone, password_hash, role, branch_id)
+		VALUES ($1, $2, $3, $4, $5::user_role, $6)
+		RETURNING id::text
+	`, name, email, phone, passwordHash, role, branchID).Scan(&u.ID)
+	if err != nil {
+		return u, err
+	}
+	return r.GetUserByID(ctx, u.ID)
+}
+
+func (r *AuthRepository) ListUsers(ctx context.Context) ([]model.User, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT u.id::text, u.name, u.email, u.phone, u.role::text, u.branch_id::text, b.name,
+			u.is_active, u.created_at
+		FROM users u
+		JOIN branches b ON b.id = u.branch_id
+		ORDER BY u.created_at DESC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.User
+	for rows.Next() {
+		var u model.User
+		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName, &u.IsActive, &u.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+func (r *AuthRepository) UpdateUser(ctx context.Context, id, name, phone, role, branchID string, isActive bool, passwordHash *string) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE users SET name = $2, phone = $3, role = $4::user_role, branch_id = $5,
+			is_active = $6, password_hash = COALESCE($7, password_hash), updated_at = now()
+		WHERE id = $1
+	`, id, name, phone, role, branchID, isActive, passwordHash)
+	return err
+}
+
+func (r *AuthRepository) DefaultBranchID(ctx context.Context) (string, error) {
+	var id string
+	err := r.pool.QueryRow(ctx, `SELECT id::text FROM branches ORDER BY created_at LIMIT 1`).Scan(&id)
+	return id, err
+}
+
+func (r *AuthRepository) ListBranches(ctx context.Context) ([]model.Branch, error) {
+	rows, err := r.pool.Query(ctx, `SELECT id::text, name FROM branches ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.Branch
+	for rows.Next() {
+		var b model.Branch
+		if err := rows.Scan(&b.ID, &b.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, rows.Err()
+}
+
+func (r *AuthRepository) CreateBranch(ctx context.Context, name string) (model.Branch, error) {
+	var b model.Branch
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO branches (name) VALUES ($1) RETURNING id::text, name
+	`, name).Scan(&b.ID, &b.Name)
+	return b, err
+}
+
+func (r *AuthRepository) CreateSession(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error {
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)
+	`, userID, tokenHash, expiresAt)
+	return err
+}
+
+func (r *AuthRepository) DeleteSession(ctx context.Context, tokenHash string) error {
+	_, err := r.pool.Exec(ctx, `DELETE FROM sessions WHERE token_hash = $1`, tokenHash)
+	return err
+}
+
+func (r *AuthRepository) GetUserBySession(ctx context.Context, tokenHash string) (model.User, error) {
+	var u model.User
+	err := r.pool.QueryRow(ctx, `
+		SELECT u.id::text, u.name, u.email, u.phone, u.role::text, u.branch_id::text, b.name, u.is_active
+		FROM sessions s
+		JOIN users u ON u.id = s.user_id
+		JOIN branches b ON b.id = u.branch_id
+		WHERE s.token_hash = $1 AND s.expires_at > now()
+	`, tokenHash).Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName, &u.IsActive)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return u, ErrNotFound
+	}
+	return u, err
+}
+
+func (r *AuthRepository) UpsertOTP(ctx context.Context, userID, email, codeHash string, expiresAt time.Time) error {
+	_, err := r.pool.Exec(ctx, `DELETE FROM login_otps WHERE user_id = $1`, userID)
+	if err != nil {
+		return err
+	}
+	_, err = r.pool.Exec(ctx, `
+		INSERT INTO login_otps (user_id, email, code_hash, expires_at)
+		VALUES ($1, $2, $3, $4)
+	`, userID, email, codeHash, expiresAt)
+	return err
+}
+
+func (r *AuthRepository) VerifyOTP(ctx context.Context, email, codeHash string) (string, error) {
+	var userID string
+	var storedHash string
+	var expiresAt time.Time
+	var attempts int
+	err := r.pool.QueryRow(ctx, `
+		SELECT user_id::text, code_hash, expires_at, attempts
+		FROM login_otps
+		WHERE LOWER(email) = LOWER($1)
+		ORDER BY created_at DESC
+		LIMIT 1
+	`, email).Scan(&userID, &storedHash, &expiresAt, &attempts)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	if time.Now().After(expiresAt) {
+		return "", fmt.Errorf("Kode salah atau kedaluwarsa")
+	}
+	if attempts >= 5 {
+		return "", fmt.Errorf("Kode salah atau kedaluwarsa")
+	}
+	if storedHash != codeHash {
+		_, _ = r.pool.Exec(ctx, `UPDATE login_otps SET attempts = attempts + 1 WHERE user_id = $1`, userID)
+		return "", fmt.Errorf("Kode salah atau kedaluwarsa")
+	}
+	_, _ = r.pool.Exec(ctx, `DELETE FROM login_otps WHERE user_id = $1`, userID)
+	return userID, nil
+}
+
+func (r *AuthRepository) GetSetting(ctx context.Context, key string) (string, error) {
+	var v string
+	err := r.pool.QueryRow(ctx, `SELECT value FROM app_settings WHERE key = $1`, key).Scan(&v)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+func (r *AuthRepository) SetSetting(ctx context.Context, key, value string) error {
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO app_settings (key, value, updated_at) VALUES ($1, $2, now())
+		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
+	`, key, value)
+	return err
+}
+
+func (r *AuthRepository) EmailOtpRequired(ctx context.Context) (bool, error) {
+	v, err := r.GetSetting(ctx, "email_otp_required")
+	if err != nil || v == "" {
+		return false, err
+	}
+	return v == "true" || v == "1", nil
+}
+
+func (r *AuthRepository) SmtpFromDB(ctx context.Context) (host, user, passEnc, fromEmail, fromName string, port int, useTLS bool, err error) {
+	host, _ = r.GetSetting(ctx, "smtp_host")
+	portStr, _ := r.GetSetting(ctx, "smtp_port")
+	user, _ = r.GetSetting(ctx, "smtp_username")
+	passEnc, _ = r.GetSetting(ctx, "smtp_password_enc")
+	fromEmail, _ = r.GetSetting(ctx, "smtp_from_email")
+	fromName, _ = r.GetSetting(ctx, "smtp_from_name")
+	tlsStr, _ := r.GetSetting(ctx, "smtp_use_tls")
+	if portStr != "" {
+		port, _ = strconv.Atoi(portStr)
+	}
+	useTLS = tlsStr != "false"
+	return host, user, passEnc, fromEmail, fromName, port, useTLS, nil
+}
+
+func (r *AuthRepository) SaveSMTP(ctx context.Context, host string, port int, username, passwordEnc, fromEmail, fromName string, useTLS bool) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	kv := map[string]string{
+		"smtp_host":           host,
+		"smtp_port":           strconv.Itoa(port),
+		"smtp_username":       username,
+		"smtp_from_email":     fromEmail,
+		"smtp_from_name":      fromName,
+		"smtp_use_tls":        boolStr(useTLS),
+	}
+	if passwordEnc != "" {
+		kv["smtp_password_enc"] = passwordEnc
+	}
+	for k, v := range kv {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO app_settings (key, value, updated_at) VALUES ($1, $2, now())
+			ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
+		`, k, v); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+func boolStr(b bool) string {
+	if b {
+		return "true"
+	}
+	return "false"
+}

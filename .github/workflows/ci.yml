@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip if no Go module
+        id: check
+        working-directory: .
+        run: |
+          if [ -f backend/go.mod ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "backend/go.mod not found — skipping until scaffold exists"
+          fi
+
+      - uses: actions/setup-go@v5
+        if: steps.check.outputs.ready == 'true'
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Test
+        if: steps.check.outputs.ready == 'true'
+        run: go test ./...
+
+      - name: Build
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          if [ -d cmd/server ]; then
+            go build -o /dev/null ./cmd/server
+          else
+            go build -o /dev/null ./...
+          fi
+
+  web:
+    name: Web (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip if no package.json
+        id: check
+        working-directory: .
+        run: |
+          if [ -f web/package.json ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "web/package.json not found — skipping until scaffold exists"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        if: steps.check.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Lint
+        if: steps.check.outputs.ready == 'true'
+        run: npm run lint --if-present
+
+      - name: Build
+        if: steps.check.outputs.ready == 'true'
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8080
+        run: npm run build
+
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify migrations directory
+        run: |
+          test -d migrations
+          echo "migrations/ present ($(find migrations -name '*.sql' 2>/dev/null | wc -l) SQL file(s))"

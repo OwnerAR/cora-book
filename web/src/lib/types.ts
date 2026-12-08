@@ -1,0 +1,139 @@
+export type BalanceSource = {
+  id: string;
+  name: string;
+  kind: string;
+  provider?: string;
+};
+
+export type BalanceSummary = {
+  balanceSourceId: string;
+  balanceSourceName: string;
+  kind: string;
+  balance: string;
+};
+
+export type Transaction = {
+  id: string;
+  balanceSourceId: string;
+  balanceSourceName?: string;
+  direction: "in" | "out";
+  productType: string;
+  amount: string;
+  fee: string;
+  externalRef?: string;
+  note?: string;
+  createdAt: string;
+};
+
+export type DailyReport = {
+  date: string;
+  totalIn: string;
+  totalOut: string;
+  totalFee: string;
+  transactionCount: number;
+  adjustmentCount?: number;
+};
+
+export type BalanceSourceAdmin = {
+  id: string;
+  name: string;
+  kind: string;
+  provider?: string;
+  openingBalance: string;
+  currentBalance: string;
+};
+
+export type ReportSummaryDay = {
+  date: string;
+  totalIn: string;
+  totalOut: string;
+  totalFee: string;
+  transactionCount: number;
+};
+
+export type ProductType = { value: string; label: string };
+
+export type CreateTransactionPayload = {
+  balanceSourceId: string;
+  direction: "in" | "out";
+  productType: string;
+  amount: string;
+  fee?: string;
+  externalRef?: string;
+  note?: string;
+};
+
+export type User = {
+  id: string;
+  nama: string;
+  email: string;
+  nomorHp: string;
+  role: "admin" | "operator";
+  cabangId: string;
+  cabangName?: string;
+  isActive: boolean;
+};
+
+export type AuthConfig = {
+  emailOtpRequired: boolean;
+  smtpConfigured: boolean;
+};
+
+export type Branch = { id: string; name: string };
+
+export type SMTPSettingsPublic = {
+  host: string;
+  port: number;
+  username: string;
+  hasPassword: boolean;
+  fromEmail: string;
+  fromName: string;
+  useTls: boolean;
+};
+
+export type SecuritySettings = { emailOtpRequired: boolean };
+
+export type ProductVariant = {
+  id: string;
+  name: string;
+  provider: string;
+  variantType: "voucher_blank" | "voucher_ready" | "accessory";
+  costPrice: string;
+  defaultSellPrice?: string;
+  isActive: boolean;
+};
+
+export type StockLevel = {
+  variantId: string;
+  variantName?: string;
+  branchId: string;
+  qty: number;
+};
+
+export type ActivationProfile = {
+  id: string;
+  name: string;
+  provider: string;
+  blankVariantId: string;
+  blankVariantName?: string;
+  defaultPpobAmount: string;
+  defaultSellPrice?: string;
+  isActive: boolean;
+};
+
+export type VoucherSale = {
+  id: string;
+  saleGroupId: string;
+  kind: string;
+  blankCost?: string;
+  ppobAmount?: string;
+  readyCost?: string;
+  totalCost: string;
+  sellAmount: string;
+  margin: string;
+  qty: number;
+  note?: string;
+  createdAt: string;
+  profileName?: string;
+  readyVariantName?: string;
+};

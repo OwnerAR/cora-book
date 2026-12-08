@@ -1,0 +1,13 @@
+.env
+.env.local
+*.exe
+dist/
+backend/qora-book-api
+
+web/.next/
+web/node_modules/
+web/out/
+
+.idea/
+.vscode/
+*.swp

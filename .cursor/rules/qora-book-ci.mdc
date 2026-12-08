@@ -1,0 +1,40 @@
+---
+description: Konvensi GitHub Actions CI dan release Qora Book
+globs: .github/**/*.{yml,yaml}
+alwaysApply: false
+---
+
+# GitHub Actions
+
+## Dua workflow
+
+| File | Trigger | Tujuan |
+|------|---------|--------|
+| `ci.yml` | push `main`, `pull_request` | test + build |
+| `release.yml` | push tag `v*.*.*` | GitHub Release + artefak |
+
+## Permissions
+
+- **CI:** `contents: read` (default cukup).
+- **Release:** `contents: write` untuk upload assets.
+
+## Versi toolchain
+
+- **Go:** dari `go-version-file: backend/go.mod` atau pin di workflow.
+- **Node:** LTS (mis. 22) untuk `web/`.
+
+## Build parity
+
+- Backend release: `CGO_ENABLED=0`, `-ldflags "-s -w"`, binary `qora-book-api`.
+- Web release: `npm run build` lalu zip `.next/standalone` + `.next/static` + `public`.
+
+## Kebijakan
+
+- Jangan duplikasi script build panjang — extract ke composite action atau script hanya jika sudah dipakai 3+ kali.
+- Skip job jika `backend/go.mod` atau `web/package.json` belum ada (repo awal).
+- **Tag semver** hanya setelah CI hijau pada commit yang di-tag.
+
+```yaml
+# ✅ GOOD — conditional backend
+if: hashFiles('backend/go.mod') != ''
+```

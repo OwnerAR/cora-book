@@ -1,0 +1,52 @@
+---
+description: Monorepo Qora Book — Go API, Next.js, PostgreSQL, CI paths
+alwaysApply: true
+---
+
+# Qora Book — Stack & Monorepo
+
+## Layout
+
+```text
+qora-book/
+  backend/           # Go HTTP API
+  web/               # Next.js (App Router, TypeScript)
+  migrations/        # SQL versioned
+  .github/workflows/ # ci.yml, release.yml
+```
+
+## Boundaries (EN)
+
+- **Next.js** memanggil **backend Go** (REST/JSON). Jangan akses Postgres langsung dari browser.
+- Satu database **PostgreSQL**; schema via `migrations/`.
+- Pesan error **user-facing** (operator): **Bahasa Indonesia**, jelas dan singkat.
+
+## Naming
+
+| Layer | Convention |
+|-------|------------|
+| PostgreSQL | `snake_case` tables/columns |
+| JSON API | `camelCase` (selaras TypeScript) |
+| Go packages | lowercase, singular purpose |
+
+## Environment (high level)
+
+| Var | Where |
+|-----|--------|
+| `DATABASE_URL` | backend only |
+| `NEXT_PUBLIC_API_URL` | web (public base URL API) |
+| `PORT` | backend |
+
+## CI & release
+
+- **CI** (push/PR): test + build `backend/` dan `web/` bila `go.mod` / `package.json` ada.
+- **Release** (tag `v*.*.*`): artefak **binary Go multi-OS** + **zip Next standalone** → GitHub Releases.
+- Tag release hanya dari commit yang sudah lulus CI (kebijakan repo).
+
+## Contoh alur
+
+```text
+web (form entri) → POST /api/transactions → service → repo → Postgres
+```
+
+Domain rules di `qora-book-domain.mdc` mengikat desain endpoint dan laporan.

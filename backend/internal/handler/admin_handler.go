@@ -1,0 +1,327 @@
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/service"
+	"github.com/shopspring/decimal"
+)
+
+type AdminHandler struct {
+	admin *service.AdminService
+	book  *service.Service
+}
+
+func NewAdminHandler(admin *service.AdminService, book *service.Service) *AdminHandler {
+	return &AdminHandler{admin: admin, book: book}
+}
+
+func (h *AdminHandler) Mount(r chi.Router) {
+	r.Get("/balance-sources", h.listBalanceSourcesAdmin)
+	r.Patch("/balance-sources/{id}/opening-balance", h.patchOpeningBalance)
+	r.Post("/balance-sources/{id}/set-balance", h.setTargetBalance)
+	r.Get("/reports/daily", h.dailyReport)
+	r.Get("/reports/transactions", h.reportTransactions)
+	r.Get("/reports/summary", h.reportSummary)
+	r.Get("/branches", h.listBranches)
+	r.Post("/branches", h.createBranch)
+	r.Get("/users", h.listUsers)
+	r.Post("/users", h.createUser)
+	r.Patch("/users/{id}", h.updateUser)
+	r.Get("/settings/security", h.getSecurity)
+	r.Patch("/settings/security", h.patchSecurity)
+	r.Get("/settings/smtp", h.getSMTP)
+	r.Put("/settings/smtp", h.putSMTP)
+	r.Post("/settings/smtp/test", h.testSMTP)
+}
+
+func (h *AdminHandler) listBranches(w http.ResponseWriter, r *http.Request) {
+	list, err := h.admin.ListBranches(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type branchBody struct {
+	Name string `json:"name"`
+}
+
+func (h *AdminHandler) createBranch(w http.ResponseWriter, r *http.Request) {
+	var body branchBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	b, err := h.admin.CreateBranch(r.Context(), body.Name)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, b)
+}
+
+func (h *AdminHandler) listUsers(w http.ResponseWriter, r *http.Request) {
+	list, err := h.admin.ListUsers(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type createUserBody struct {
+	Nama     string `json:"nama"`
+	Email    string `json:"email"`
+	NomorHp  string `json:"nomorHp"`
+	Password string `json:"password"`
+	Role     string `json:"role"`
+	CabangID string `json:"cabangId"`
+}
+
+func (h *AdminHandler) createUser(w http.ResponseWriter, r *http.Request) {
+	var body createUserBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	u, err := h.admin.CreateUser(r.Context(), service.CreateUserInput{
+		Name: body.Nama, Email: body.Email, Phone: body.NomorHp,
+		Password: body.Password, Role: body.Role, CabangID: body.CabangID,
+	})
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, u)
+}
+
+type updateUserBody struct {
+	Nama     string `json:"nama"`
+	NomorHp  string `json:"nomorHp"`
+	Role     string `json:"role"`
+	CabangID string `json:"cabangId"`
+	IsActive *bool  `json:"isActive"`
+	Password string `json:"password"`
+}
+
+func (h *AdminHandler) updateUser(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body updateUserBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if err := h.admin.UpdateUser(r.Context(), id, service.UpdateUserInput{
+		Name: body.Nama, Phone: body.NomorHp, Role: body.Role,
+		CabangID: body.CabangID, IsActive: body.IsActive, Password: body.Password,
+	}); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (h *AdminHandler) getSecurity(w http.ResponseWriter, r *http.Request) {
+	s, err := h.admin.GetSecurity(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, s)
+}
+
+type securityBody struct {
+	EmailOtpRequired bool `json:"emailOtpRequired"`
+}
+
+func (h *AdminHandler) patchSecurity(w http.ResponseWriter, r *http.Request) {
+	var body securityBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if err := h.admin.SetEmailOtpRequired(r.Context(), body.EmailOtpRequired); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, model.SecuritySettings{EmailOtpRequired: body.EmailOtpRequired})
+}
+
+func (h *AdminHandler) getSMTP(w http.ResponseWriter, r *http.Request) {
+	s, err := h.admin.GetSMTPPublic(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, s)
+}
+
+func (h *AdminHandler) putSMTP(w http.ResponseWriter, r *http.Request) {
+	var body model.SMTPSettings
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if err := h.admin.SaveSMTP(r.Context(), body); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+type smtpTestBody struct {
+	ToEmail string `json:"toEmail"`
+}
+
+func (h *AdminHandler) testSMTP(w http.ResponseWriter, r *http.Request) {
+	var body smtpTestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if err := h.admin.TestSMTP(r.Context(), body.ToEmail); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (h *AdminHandler) listBalanceSourcesAdmin(w http.ResponseWriter, r *http.Request) {
+	list, err := h.book.ListBalanceSourcesAdmin(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type openingBalanceBody struct {
+	Amount string `json:"amount"`
+}
+
+func (h *AdminHandler) patchOpeningBalance(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body openingBalanceBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	amount, err := decimal.NewFromString(body.Amount)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "nominal tidak valid")
+		return
+	}
+	if err := h.book.SetOpeningBalance(r.Context(), id, amount); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+type setBalanceBody struct {
+	TargetBalance string `json:"targetBalance"`
+	Note          string `json:"note"`
+}
+
+func (h *AdminHandler) setTargetBalance(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body setBalanceBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	target, err := decimal.NewFromString(body.TargetBalance)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "saldo target tidak valid")
+		return
+	}
+	tx, err := h.book.SetTargetBalance(r.Context(), id, target, body.Note)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, tx)
+}
+
+func (h *AdminHandler) dailyReport(w http.ResponseWriter, r *http.Request) {
+	day := time.Now()
+	if q := r.URL.Query().Get("date"); q != "" {
+		parsed, err := time.Parse("2006-01-02", q)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "format tanggal harus YYYY-MM-DD")
+			return
+		}
+		day = parsed
+	}
+	report, err := h.book.DailyReport(r.Context(), day)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
+}
+
+func (h *AdminHandler) reportTransactions(w http.ResponseWriter, r *http.Request) {
+	from, to, err := parseReportRange(r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	list, err := h.book.ReportTransactions(r.Context(), from, to, 500)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (h *AdminHandler) reportSummary(w http.ResponseWriter, r *http.Request) {
+	from, to, err := parseReportRange(r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	list, err := h.book.ReportSummary(r.Context(), from, to)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func parseReportRange(r *http.Request) (time.Time, time.Time, error) {
+	now := time.Now()
+	toDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	to := toDay.Add(24 * time.Hour)
+	from := toDay.Add(-6 * 24 * time.Hour)
+	if q := r.URL.Query().Get("from"); q != "" {
+		parsed, err := time.Parse("2006-01-02", q)
+		if err != nil {
+			return from, to, reportDateErr()
+		}
+		from = parsed
+	}
+	if q := r.URL.Query().Get("to"); q != "" {
+		parsed, err := time.Parse("2006-01-02", q)
+		if err != nil {
+			return from, to, reportDateErr()
+		}
+		to = parsed.Add(24 * time.Hour)
+	}
+	if !to.After(from) {
+		return from, to, reportDateErr()
+	}
+	return from, to, nil
+}
+
+type reportRangeError struct{}
+
+func (reportRangeError) Error() string { return "rentang tanggal tidak valid" }
+
+func reportDateErr() error { return reportRangeError{} }

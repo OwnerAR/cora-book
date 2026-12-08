@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: qorabook
+      POSTGRES_PASSWORD: qorabook
+      POSTGRES_DB: qorabook
+    ports:
+      - "5432:5432"
+    volumes:
+      - qorabook_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qorabook -d qorabook"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  qorabook_pg:

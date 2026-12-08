@@ -1,0 +1,71 @@
+---
+description: Visi produk, domain konter pulsa/PPOB, dan prinsip UX Qora Book
+alwaysApply: true
+---
+
+# Qora Book — Domain & Produk
+
+## North star (ID)
+
+Qora Book adalah aplikasi **pembukuan konter pulsa**. Prioritas: **user-friendly** — orang yang tidak ahli akuntansi bisa pakai harian.
+
+- Istilah UI: **uang masuk**, **uang keluar**, **sisa saldo**, **untung** (bukan default "debit/kredit/jurnal").
+- Mode lanjutan boleh pakai istilah akuntansi; jangan jadikan syarat pemakaian awal.
+
+## Persona
+
+Operator konter: multi-task, cepat, tidak peduli chart of accounts.
+
+**Agent (EN):** Prefer short wizards, sensible defaults, daily/weekly visual reports, minimal required fields, mobile-friendly entry (&lt; 30s).
+
+## Katalog layanan
+
+Semua ini harus bisa dicatat (preset / kategori):
+
+| Kategori | Contoh |
+|----------|--------|
+| Digital PPOB | Pulsa, paket data, token PLN, pembayaran tagihan, top-up e-wallet |
+| Fisik | Aksesoris, bensin eceran, **voucher kuota fisik** (kosong / sudah jadi) |
+| Jasa | Transfer, tarik tunai |
+
+## Voucher kuota fisik & dua modal
+
+- **Voucher kosong**: stok lembar (HPP beli, mis. Rp 500).
+- **Voucher sudah jadi**: stok lembar dengan paket terisi (satu HPP, mis. Rp 10.000).
+- **Act voucher fisik**: kosong diisi kuota lewat app PPOB → modal = HPP kosong + potongan saldo PPOB (contoh 500 + 8.000); untung = jual − total modal.
+- **Dua modal terpisah**: qty stok fisik + saldo PPOB (`balance_sources`); jangan digabung satu angka stok.
+
+## Saluran & sumber dana
+
+Konter tidak satu aplikasi saja:
+
+1. **PPOB / agregator** (mis. Payzone ID): sering **satu saldo** untuk semua produk digital → catat mutasi saldo app, admin/margin, ID transaksi eksternal.
+2. **Multi-app PPOB**: bedakan **kanal/provider**; rekonsiliasi sederhana (saldo di app vs catatan Qora Book).
+3. **Rekening / mobile banking**: transfer atau tarik tanpa kartu → sumber terpisah dari saldo PPOB.
+4. **Lakupandai / agen bank**: tarik tunai pakai kartu → komisi agen, pisah dari transaksi PPOB.
+5. **Kas fisik**: uang di laci.
+
+```text
+PPOB / Bank / Lakupandai / Kas  →  entri sederhana  →  sisa per sumber  →  laporan harian
+```
+
+## Model data (arah v1, EN)
+
+Transaksi minimal: `channel`, `productType`, `amount`, `fee`/`margin`, `externalRef` (opsional), `note`.
+
+- **Jangan** asumsikan general ledger penuh di v1.
+- Prioritas: **arus kas**, **saldo per sumber**, **untung per kategori**.
+
+## Contoh UX
+
+```text
+❌ BAD:  "Post journal entry to petty cash"
+✅ GOOD: "Uang keluar dari kas — pulsa Telkomsel"
+```
+
+```text
+❌ BAD:  Satu kolom "akun" wajib untuk semua transaksi
+✅ GOOD: Pilih "Saldo Payzone" atau "Kas" lalu produk + nominal
+```
+
+Validasi fitur baru terhadap katalog & saluran di atas; tanya user hanya jika channel/sumber dana tidak jelas.

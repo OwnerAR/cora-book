@@ -1,0 +1,149 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  go-binaries:
+    name: Go binary (${{ matrix.goos }}-${{ matrix.goarch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+          - goos: linux
+            goarch: arm64
+          - goos: windows
+            goarch: amd64
+          - goos: darwin
+            goarch: amd64
+          - goos: darwin
+            goarch: arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require Go module
+        run: test -f backend/go.mod
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Derive version
+        id: version
+        run: echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        working-directory: backend
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: "0"
+        run: |
+          VERSION="${{ steps.version.outputs.tag }}"
+          LDFLAGS="-s -w -X main.version=${VERSION}"
+          OUT="qora-book-api"
+          if [ "${{ matrix.goos }}" = "windows" ]; then
+            OUT="${OUT}.exe"
+          fi
+          mkdir -p ../dist
+          if [ -d cmd/server ]; then
+            go build -ldflags "${LDFLAGS}" -o "../dist/${OUT}" ./cmd/server
+          else
+            go build -ldflags "${LDFLAGS}" -o "../dist/${OUT}" .
+          fi
+
+      - name: Package
+        run: |
+          VERSION="${{ steps.version.outputs.tag }}"
+          NAME="qora-book-api_${VERSION}_${{ matrix.goos }}_${{ matrix.goarch }}"
+          mkdir -p artifacts dist
+          if [ "${{ matrix.goos }}" = "windows" ]; then
+            cd dist && zip "../artifacts/${NAME}.zip" qora-book-api.exe
+          else
+            tar -czf "artifacts/${NAME}.tar.gz" -C dist qora-book-api
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: artifacts/*
+          retention-days: 7
+
+  web-build:
+    name: Next.js standalone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require web package
+        run: test -f web/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Derive version
+        id: version
+        run: echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install and build
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8080
+        run: |
+          npm ci
+          npm run build
+
+      - name: Pack standalone
+        run: |
+          VERSION="${{ steps.version.outputs.tag }}"
+          STAGING="pack/web"
+          rm -rf pack artifacts
+          mkdir -p artifacts "${STAGING}"
+          cp -r web/.next/standalone/. "${STAGING}/"
+          mkdir -p "${STAGING}/.next"
+          cp -r web/.next/static "${STAGING}/.next/static"
+          if [ -d web/public ]; then
+            cp -r web/public "${STAGING}/public"
+          fi
+          tar -czf "artifacts/qora-book-web_${VERSION}.tar.gz" -C pack web
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-standalone
+          path: artifacts/qora-book-web_*.tar.gz
+          retention-days: 7
+
+  github-release:
+    name: Publish GitHub Release
+    needs: [go-binaries, web-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List assets
+        run: find dist -type f
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: false
+          files: |
+            dist/**/*.tar.gz
+            dist/**/*.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

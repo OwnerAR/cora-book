@@ -1,0 +1,47 @@
+---
+description: Konvensi Go backend Qora Book
+globs: backend/**/*.go
+alwaysApply: false
+---
+
+# Go Backend
+
+Referensi: [go.dev/doc](https://go.dev/doc/)
+
+## Struktur
+
+```text
+backend/
+  cmd/server/        # main, wiring
+  internal/
+    handler/         # HTTP, decode/encode JSON
+    service/         # business rules
+    repository/      # SQL via pgx atau database/sql
+```
+
+- Validasi request di **handler**; aturan bisnis di **service**.
+- Operasi yang mengubah **saldo multi-tabel** → satu **DB transaction** di repository/service.
+
+## Praktik
+
+- Teruskan `context.Context` ke DB dan outbound calls.
+- Wrap errors: `fmt.Errorf("...: %w", err)`; jangan swallow.
+- `CGO_ENABLED=0` untuk release binary (lihat CI).
+- Version binary: variabel package `main` + `-ldflags "-X main.version=..."`.
+
+## Domain alignment
+
+Field API selaras pembukuan konter: channel, product type, amounts as decimal/string — **bukan float64** untuk uang.
+
+```go
+// ❌ BAD
+Amount float64 `json:"amount"`
+
+// ✅ GOOD — decimal di service/DB (NUMERIC); JSON string atau integer minor units
+Amount string `json:"amount"`
+```
+
+## HTTP
+
+- JSON errors: `{ "message": "..." }` dalam Bahasa Indonesia untuk kasus user.
+- Status codes konsisten: 400 validasi, 404 tidak ditemukan, 500 internal (log detail di server).

@@ -1,0 +1,89 @@
+package model
+
+import (
+	"time"
+
+	"github.com/shopspring/decimal"
+)
+
+type BalanceSource struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Kind     string `json:"kind"`
+	Provider string `json:"provider,omitempty"`
+}
+
+type Transaction struct {
+	ID              string          `json:"id"`
+	BalanceSourceID string          `json:"balanceSourceId"`
+	BalanceSource   string          `json:"balanceSourceName,omitempty"`
+	Direction       string          `json:"direction"`
+	ProductType     string          `json:"productType"`
+	Amount          decimal.Decimal `json:"amount"`
+	Fee             decimal.Decimal `json:"fee"`
+	ExternalRef     string          `json:"externalRef,omitempty"`
+	Note            string          `json:"note,omitempty"`
+	CreatedAt       time.Time       `json:"createdAt"`
+}
+
+type BalanceSummary struct {
+	BalanceSourceID   string          `json:"balanceSourceId"`
+	BalanceSourceName string          `json:"balanceSourceName"`
+	Kind              string          `json:"kind"`
+	Balance           decimal.Decimal `json:"balance"`
+}
+
+type DailyReport struct {
+	Date               string          `json:"date"`
+	TotalIn            decimal.Decimal `json:"totalIn"`
+	TotalOut           decimal.Decimal `json:"totalOut"`
+	TotalFee           decimal.Decimal `json:"totalFee"`
+	TransactionCount   int             `json:"transactionCount"`
+	AdjustmentCount    int             `json:"adjustmentCount,omitempty"`
+}
+
+type BalanceSourceAdmin struct {
+	ID              string          `json:"id"`
+	Name            string          `json:"name"`
+	Kind            string          `json:"kind"`
+	Provider        string          `json:"provider,omitempty"`
+	OpeningBalance  decimal.Decimal `json:"openingBalance"`
+	CurrentBalance  decimal.Decimal `json:"currentBalance"`
+}
+
+type ReportSummaryDay struct {
+	Date             string          `json:"date"`
+	TotalIn          decimal.Decimal `json:"totalIn"`
+	TotalOut         decimal.Decimal `json:"totalOut"`
+	TotalFee         decimal.Decimal `json:"totalFee"`
+	TransactionCount int             `json:"transactionCount"`
+}
+
+const ProductTypePenyesuaian = "penyesuaian_saldo"
+const ProductTypeSaldoAwal = "saldo_awal"
+
+type CreateTransactionInput struct {
+	BalanceSourceID string
+	Direction       string
+	ProductType     string
+	Amount          decimal.Decimal
+	Fee             decimal.Decimal
+	ExternalRef     string
+	Note            string
+}
+
+var ProductTypes = []struct {
+	Value string
+	Label string
+}{
+	{Value: "pulsa", Label: "Pulsa"},
+	{Value: "data", Label: "Paket data"},
+	{Value: "token_pln", Label: "Token PLN"},
+	{Value: "bill_payment", Label: "Bayar tagihan"},
+	{Value: "ewallet_topup", Label: "Top-up e-wallet"},
+	{Value: "accessory", Label: "Aksesoris"},
+	{Value: "fuel_retail", Label: "Bensin eceran"},
+	{Value: "transfer", Label: "Jasa transfer"},
+	{Value: "cash_withdrawal", Label: "Tarik tunai"},
+	{Value: "other", Label: "Lainnya"},
+}

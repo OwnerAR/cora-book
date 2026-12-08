@@ -1,0 +1,175 @@
+package service
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/qora-book/qora-book/backend/internal/auth"
+	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/repository"
+	"github.com/shopspring/decimal"
+)
+
+type InventoryRepository interface {
+	ListVariants(ctx context.Context, activeOnly bool) ([]model.ProductVariant, error)
+	CreateVariant(ctx context.Context, v model.ProductVariant) (model.ProductVariant, error)
+	GetVariant(ctx context.Context, id string) (model.ProductVariant, error)
+	ListStockByBranch(ctx context.Context, branchID string) ([]model.StockLevel, error)
+	ListAllStock(ctx context.Context) ([]model.StockLevel, error)
+	SetStockQty(ctx context.Context, variantID, branchID string, qty int) error
+	ListActivationProfiles(ctx context.Context, activeOnly bool) ([]model.ActivationProfile, error)
+	CreateActivationProfile(ctx context.Context, p model.ActivationProfile) (model.ActivationProfile, error)
+	SellActVoucherFisik(ctx context.Context, branchID, blankVariantID, ppobSourceID, cashSourceID string,
+		ppobAmount, sellAmount decimal.Decimal, qty int, profileID *string, externalRef, note string) (model.VoucherSale, error)
+	SellVoucherReady(ctx context.Context, branchID, readyVariantID, cashSourceID string,
+		sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error)
+	ListVoucherSales(ctx context.Context, branchID string, limit int) ([]model.VoucherSale, error)
+	BalanceSourceExists(ctx context.Context, id string) (bool, error)
+}
+
+type InventoryService struct {
+	repo InventoryRepository
+}
+
+func NewInventory(repo InventoryRepository) *InventoryService {
+	return &InventoryService{repo: repo}
+}
+
+func (s *InventoryService) branchID(ctx context.Context) (string, error) {
+	u, ok := auth.UserFromContext(ctx)
+	if !ok {
+		return "", fmt.Errorf("sesi tidak valid")
+	}
+	return u.CabangID, nil
+}
+
+func (s *InventoryService) ListVariants(ctx context.Context) ([]model.ProductVariant, error) {
+	return s.repo.ListVariants(ctx, true)
+}
+
+func (s *InventoryService) ListVariantsAdmin(ctx context.Context) ([]model.ProductVariant, error) {
+	return s.repo.ListVariants(ctx, false)
+}
+
+func (s *InventoryService) CreateVariant(ctx context.Context, v model.ProductVariant) (model.ProductVariant, error) {
+	if v.Name == "" || v.VariantType == "" {
+		return model.ProductVariant{}, fmt.Errorf("nama dan jenis varian wajib")
+	}
+	if v.CostPrice.IsNegative() {
+		return model.ProductVariant{}, fmt.Errorf("HPP tidak boleh negatif")
+	}
+	return s.repo.CreateVariant(ctx, v)
+}
+
+func (s *InventoryService) StockForBranch(ctx context.Context) ([]model.StockLevel, error) {
+	bid, err := s.branchID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListStockByBranch(ctx, bid)
+}
+
+func (s *InventoryService) AllStock(ctx context.Context) ([]model.StockLevel, error) {
+	return s.repo.ListAllStock(ctx)
+}
+
+func (s *InventoryService) SetStock(ctx context.Context, variantID, branchID string, qty int) error {
+	if qty < 0 {
+		return fmt.Errorf("stok tidak boleh negatif")
+	}
+	_, err := s.repo.GetVariant(ctx, variantID)
+	if err == repository.ErrNotFound {
+		return fmt.Errorf("varian tidak ditemukan")
+	}
+	return s.repo.SetStockQty(ctx, variantID, branchID, qty)
+}
+
+func (s *InventoryService) ListProfiles(ctx context.Context) ([]model.ActivationProfile, error) {
+	return s.repo.ListActivationProfiles(ctx, true)
+}
+
+func (s *InventoryService) ListProfilesAdmin(ctx context.Context) ([]model.ActivationProfile, error) {
+	return s.repo.ListActivationProfiles(ctx, false)
+}
+
+func (s *InventoryService) CreateProfile(ctx context.Context, p model.ActivationProfile) (model.ActivationProfile, error) {
+	if p.Name == "" || p.BlankVariantID == "" {
+		return model.ActivationProfile{}, fmt.Errorf("nama dan voucher kosong wajib")
+	}
+	return s.repo.CreateActivationProfile(ctx, p)
+}
+
+type SellActInput struct {
+	BlankVariantID string
+	PpobSourceID   string
+	CashSourceID   string
+	PpobAmount     decimal.Decimal
+	SellAmount     decimal.Decimal
+	Qty            int
+	ProfileID      string
+	ExternalRef    string
+	Note           string
+}
+
+func (s *InventoryService) SellAct(ctx context.Context, in SellActInput) (model.VoucherSale, error) {
+	bid, err := s.branchID(ctx)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	if in.Qty <= 0 {
+		in.Qty = 1
+	}
+	if in.PpobAmount.LessThanOrEqual(decimal.Zero) || in.SellAmount.LessThanOrEqual(decimal.Zero) {
+		return model.VoucherSale{}, fmt.Errorf("nominal PPOB dan jual harus lebih dari nol")
+	}
+	for _, id := range []string{in.PpobSourceID, in.CashSourceID} {
+		ok, err := s.repo.BalanceSourceExists(ctx, id)
+		if err != nil || !ok {
+			return model.VoucherSale{}, fmt.Errorf("sumber saldo tidak valid")
+		}
+	}
+	var pid *string
+	if in.ProfileID != "" {
+		pid = &in.ProfileID
+	}
+	return s.repo.SellActVoucherFisik(ctx, bid, in.BlankVariantID, in.PpobSourceID, in.CashSourceID,
+		in.PpobAmount, in.SellAmount, in.Qty, pid, in.ExternalRef, in.Note)
+}
+
+type SellReadyInput struct {
+	ReadyVariantID string
+	CashSourceID   string
+	SellAmount     decimal.Decimal
+	Qty            int
+	Note           string
+}
+
+func (s *InventoryService) SellReady(ctx context.Context, in SellReadyInput) (model.VoucherSale, error) {
+	bid, err := s.branchID(ctx)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	if in.Qty <= 0 {
+		in.Qty = 1
+	}
+	if in.SellAmount.LessThanOrEqual(decimal.Zero) {
+		return model.VoucherSale{}, fmt.Errorf("harga jual harus lebih dari nol")
+	}
+	ok, err := s.repo.BalanceSourceExists(ctx, in.CashSourceID)
+	if err != nil || !ok {
+		return model.VoucherSale{}, fmt.Errorf("sumber kas tidak valid")
+	}
+	return s.repo.SellVoucherReady(ctx, bid, in.ReadyVariantID, in.CashSourceID, in.SellAmount, in.Qty, in.Note)
+}
+
+func (s *InventoryService) ListSales(ctx context.Context, adminAllBranches bool) ([]model.VoucherSale, error) {
+	bid := ""
+	if !adminAllBranches {
+		var err error
+		bid, err = s.branchID(ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return s.repo.ListVoucherSales(ctx, bid, 200)
+}
