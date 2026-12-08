@@ -12,3 +12,5 @@ web/out/
 .vscode/
 *.swp
 .cursor/
+.claude/
+tmp/
