@@ -79,6 +79,11 @@ func (h *Handler) Router() http.Handler {
 		r.Get("/balances", h.balanceSummaries)
 		r.Get("/transactions", h.listTransactions)
 		r.Post("/transactions", h.createTransaction)
+		r.Post("/agent/lakupandai/tarik-tunai", h.lakupandaiTarikTunai)
+		r.Post("/agent/lakupandai/transfer", h.lakupandaiTransfer)
+		r.Post("/consignment/sales", h.consignmentSale)
+		r.Get("/consignment/payables", h.listConsignmentPayables)
+		r.Post("/consignment/payables/{id}/settle", h.settleConsignmentPayable)
 	})
 
 	return r

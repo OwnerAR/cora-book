@@ -23,6 +23,16 @@ type Repository interface {
 	ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int) ([]model.Transaction, error)
 	ReportSummaryRange(ctx context.Context, branchID string, from, to time.Time) ([]model.ReportSummaryDay, error)
 	ListFeeRecommendations(ctx context.Context) ([]model.FeeRecommendation, error)
+	GetBalanceSource(ctx context.Context, branchID, id string) (model.BalanceSource, error)
+	CreateBalanceSource(ctx context.Context, branchID, name, kind, provider string) (model.BalanceSource, error)
+	UpdateBalanceSource(ctx context.Context, branchID, id, name, provider string) (model.BalanceSource, error)
+	DeleteBalanceSource(ctx context.Context, branchID, id string) error
+	BalanceSourceHasTransactions(ctx context.Context, branchID, id string) (bool, error)
+	BalanceSourceReferencedByInventory(ctx context.Context, id string) (bool, error)
+	LakupandaiTransfer(ctx context.Context, branchID, bankSourceID, lakupandaiSourceID string, amount, commission decimal.Decimal, externalRef, note string) error
+	ConsignmentSale(ctx context.Context, branchID, cashSourceID, supplierName, itemNote string, saleAmount, commission decimal.Decimal) (model.ConsignmentPayable, error)
+	ListConsignmentPayables(ctx context.Context, branchID, status string) ([]model.ConsignmentPayable, error)
+	ConsignmentSettle(ctx context.Context, branchID, payableID, cashSourceID, note string) (model.ConsignmentPayable, error)
 }
 
 func branchFromContext(ctx context.Context) (string, error) {

@@ -94,6 +94,14 @@ func mapBranchDeleteErr(err error) error {
 	return err
 }
 
+func mapUserDBErr(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "users_email_key" {
+		return fmt.Errorf("email sudah terdaftar — gunakan alamat lain")
+	}
+	return err
+}
+
 type CreateUserInput struct {
 	Name       string
 	Email      string
@@ -134,7 +142,7 @@ func (s *AdminService) CreateUser(ctx context.Context, in CreateUserInput) (mode
 	email := strings.TrimSpace(in.Email)
 	u, err := s.authRepo.CreateUser(ctx, in.Name, email, in.Phone, hash, role, branchIDs[0])
 	if err != nil {
-		return u, err
+		return u, mapUserDBErr(err)
 	}
 	if err := s.authRepo.ReplaceUserBranches(ctx, u.ID, branchIDs); err != nil {
 		_ = s.authRepo.DeleteUser(ctx, u.ID)

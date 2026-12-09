@@ -17,6 +17,7 @@ import type {
   User,
   VoucherSale,
   FeeRecommendation,
+  ConsignmentPayable,
 } from "./types";
 
 const base = () =>
@@ -161,6 +162,81 @@ export const getAdminReportSummary = (from: string, to: string) =>
 
 export const getAdminBalanceSources = () =>
   apiList<BalanceSourceAdmin>("/api/admin/balance-sources");
+
+export const createBalanceSource = (body: {
+  name: string;
+  kind: string;
+  provider?: string;
+}) =>
+  api<BalanceSource>("/api/admin/balance-sources", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const patchBalanceSource = (
+  id: string,
+  body: { name: string; provider?: string },
+) =>
+  api<BalanceSource>(`/api/admin/balance-sources/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+
+export const deleteBalanceSource = (id: string) =>
+  api<{ ok: boolean }>(`/api/admin/balance-sources/${id}`, {
+    method: "DELETE",
+  });
+
+export const lakupandaiTarikTunai = (body: {
+  lakupandaiSourceId: string;
+  amount: string;
+  fee: string;
+  externalRef?: string;
+  note?: string;
+}) =>
+  api<Transaction>("/api/agent/lakupandai/tarik-tunai", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const lakupandaiTransfer = (body: {
+  bankSourceId: string;
+  lakupandaiSourceId: string;
+  amount: string;
+  commission: string;
+  externalRef?: string;
+  note?: string;
+}) =>
+  api<{ ok: boolean }>("/api/agent/lakupandai/transfer", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const recordConsignmentSale = (body: {
+  supplierName: string;
+  itemNote: string;
+  saleAmount: string;
+  commission: string;
+  cashSourceId: string;
+}) =>
+  api<ConsignmentPayable>("/api/consignment/sales", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const getConsignmentPayables = (status = "open") =>
+  apiList<ConsignmentPayable>(
+    `/api/consignment/payables?status=${encodeURIComponent(status)}`,
+  );
+
+export const settleConsignmentPayable = (
+  id: string,
+  body: { cashSourceId: string; note?: string },
+) =>
+  api<ConsignmentPayable>(`/api/consignment/payables/${id}/settle`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 
 export const patchOpeningBalance = (id: string, amount: string) =>
   api<{ ok: boolean }>(`/api/admin/balance-sources/${id}/opening-balance`, {

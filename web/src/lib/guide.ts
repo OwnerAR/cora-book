@@ -17,7 +17,7 @@ export const guide = {
     steps: [
       "Masuk dengan email dan password dari admin.",
       "Di bar atas, pilih cabang aktif jika Anda kerja di lebih dari satu cabang (rolling). Semua saldo dan transaksi yang Anda lihat mengikuti cabang yang dipilih.",
-      "Menu kiri: Catat (transaksi biasa), Voucher (jual/act voucher), Panduan (halaman ini). Admin punya menu tambahan di bawah.",
+      "Menu kiri: Catat, Laku Pandai, Titip jual, Voucher, Panduan. Admin punya menu tambahan di bawah.",
     ],
   } satisfies GuideSection,
 
@@ -27,7 +27,9 @@ export const guide = {
       "Buka menu Catat. Pilih arah: uang masuk (pelanggan bayar) atau uang keluar (modal keluar / potong saldo PPOB).",
       "Pilih sumber dana: Kas laci, Saldo PPOB (Payzone), rekening, atau Lakupandai — sesuai dari mana uangnya.",
       "Pilih jenis transaksi: Pulsa, paket data, token PLN, dll. Ini hanya label agar laporan rapi.",
-      "Isi nominal transaksi dan biaya admin (untung) jika ada. Jika admin sudah atur rekomendasi komisi, banner biru muncul di atas kolom komisi — Anda boleh pakai tombol Pakai rekomendasi atau isi manual. Untuk transaksi PPOB, isi ID transaksi dari aplikasi Payzone di kolom referensi supaya mudah dicek lagi.",
+      "Uang masuk: isi harga beli (modal/PPOB) dan harga jual (yang dibayar pelanggan). Komisi terisi otomatis dari selisihnya, tetapi bisa diubah manual. Banner rekomendasi admin (jika ada) tampil di atas baris nominal — pakai tombol Pakai rekomendasi atau isi sendiri. Uang keluar: cukup satu field nominal.",
+      "Laku Pandai: untuk tarik tunai atau transfer, pakai menu khusus Laku Pandai — bukan Catat generik. Transfer mencatat saldo ke rekening + komisi ke akun Lakupandai.",
+      "Titip jual: barang titip yang baru laku — catat di menu Titip jual. Hanya komisi masuk kas; hutang modal muncul di daftar sampai Anda setor saat penitip menagih.",
       "Setelah simpan, sisa saldo per sumber terupdate. Riwayat transaksi tampil di bawah form.",
       "Menu Voucher: jual voucher sudah jadi (stok fisik) atau act voucher fisik (kosong + isi kuota lewat PPOB). Pastikan cabang aktif sudah benar sebelum jual.",
       "Profil: klik avatar kanan atas → Info akun untuk ubah email/password. Keluar dari menu yang sama.",
@@ -46,6 +48,7 @@ export const guide = {
       "Cabang: tambah nama cabang konter. Cabang baru otomatis dapat sumber saldo default (Kas, PPOB, Bank, Lakupandai).",
       "Pengguna: buat akun kasir/admin (password dikirim otomatis ke email — SMTP wajib di Pengaturan). Centang semua cabang tempat kasir boleh kerja (rolling). Kasir hanya bisa pilih cabang yang ditugaskan; admin bisa pilih semua cabang.",
       "Rekomendasi komisi: atur rentang nominal per jenis transaksi (mis. pulsa Rp 1.000–50.000 → komisi Rp 2.000). Aturan global untuk semua cabang; kasir melihat saran di menu Catat tetapi tetap bisa ubah angka komisi.",
+      "Daftar akun: tambah rekening atau saldo PPOB sendiri per cabang aktif (di luar 4 akun default). Atur saldo awal tetap di menu Saldo.",
       "Saldo: untuk tiap cabang, pilih cabang aktif di bar atas lalu atur saldo awal tiap sumber (Payzone, kas, dll). Koreksi dengan penyesuaian jika saldo di app tidak sama dengan catatan.",
       "Stok voucher: atur varian, stok per cabang, dan profil act agar kasir cepat di menu Voucher.",
       "Laporan: pilih rentang tanggal; data mengikuti cabang aktif di bar atas. Cocokkan dengan omzet harian konter.",

@@ -10,6 +10,7 @@ export const productTypeHints: Record<string, string> = {
   fuel_retail: "Bensin eceran — nominal penjualan.",
   transfer: "Jasa transfer uang.",
   cash_withdrawal: "Tarik tunai / agen bank.",
+  consignment: "Barang titip — gunakan menu Titip jual untuk hutang modal.",
   other: "Transaksi lain yang belum ada kategorinya.",
 };
 
@@ -27,6 +28,12 @@ export const copy = {
     productHint: "Pilih jenis layanan yang baru dilayani.",
     amountPlaceholder: "50000",
     amountHint: "Nominal transaksi dalam rupiah (tanpa titik).",
+    buyPriceLabel: "Harga beli (Rp)",
+    buyPriceHint: "Modal atau nominal yang terpotong dari PPOB/kas Anda.",
+    buyPricePlaceholder: "48000",
+    sellPriceLabel: "Harga jual (Rp)",
+    sellPriceHint: "Yang dibayar pelanggan — masuk ke arus kas transaksi ini.",
+    sellPricePlaceholder: "50000",
     feeLabel: "Komisi (untung Anda)",
     feePlaceholder: "2000",
     feeHint: "Uang yang Anda terima sebagai untung/komisi. Isi 0 jika tidak ada.",
@@ -83,6 +90,11 @@ export const copy = {
     usersSubtitle: "Tambah kasir atau admin per cabang.",
     userBranchesHint:
       "Centang semua cabang tempat kasir bisa kerja (rolling). Saldo & transaksi mengikuti cabang aktif di bar atas.",
+    accountsSubtitle:
+      "Tambah rekening atau saldo PPOB sendiri per cabang aktif. Atur nominal awal di menu Saldo.",
+    accountKindHint: "Kas, PPOB, rekening, atau agen Lakupandai.",
+    accountDeleteConfirm:
+      "Hapus akun ini? Hanya bisa jika belum ada transaksi atau dipakai stok voucher.",
     branchesSubtitle: "Kelola nama cabang konter — dipakai saat atur pengguna dan stok.",
     branchNameHint: "Nama unik, mis. Pusat atau Cabang Sudirman.",
     branchDeleteConfirm: "Hapus cabang ini? Hanya bisa jika tidak ada pengguna, stok, atau riwayat penjualan.",

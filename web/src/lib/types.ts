@@ -43,6 +43,21 @@ export type BalanceSourceAdmin = {
   currentBalance: string;
 };
 
+export type ConsignmentPayable = {
+  id: string;
+  branchId: string;
+  supplierName: string;
+  itemNote: string;
+  saleAmount: string;
+  commission: string;
+  modalAmount: string;
+  status: "open" | "settled";
+  saleTransactionId?: string;
+  settlementTransactionId?: string;
+  createdAt: string;
+  settledAt?: string;
+};
+
 export type ReportSummaryDay = {
   date: string;
   totalIn: string;

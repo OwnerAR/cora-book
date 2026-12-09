@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
 import {
+  IconAkun,
   IconCabang,
   IconCatat,
   IconKomisi,
+  IconLakupandai,
   IconLaporan,
+  IconTitip,
   IconPanduan,
   IconSaldo,
   IconSettings,
@@ -25,6 +28,8 @@ type NavItem = {
 
 const operatorLinks: NavItem[] = [
   { href: "/", label: "Catat", icon: IconCatat },
+  { href: "/lakupandai", label: "Laku Pandai", icon: IconLakupandai },
+  { href: "/titip-jual", label: "Titip jual", icon: IconTitip },
   { href: "/voucher", label: "Voucher", icon: IconVoucher },
   { href: "/panduan", label: "Panduan", icon: IconPanduan },
 ];
@@ -33,6 +38,7 @@ const adminLinks: NavItem[] = [
   { href: "/admin/cabang", label: "Cabang", icon: IconCabang },
   { href: "/admin/users", label: "Pengguna", icon: IconUsers },
   { href: "/admin/rekomendasi-komisi", label: "Rekomendasi komisi", icon: IconKomisi },
+  { href: "/admin/daftar-akun", label: "Daftar akun", icon: IconAkun },
   { href: "/admin/saldo", label: "Saldo", icon: IconSaldo },
   { href: "/admin/laporan", label: "Laporan", icon: IconLaporan },
   { href: "/admin/stok-voucher", label: "Stok voucher", icon: IconStok },

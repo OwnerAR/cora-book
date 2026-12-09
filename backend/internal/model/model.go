@@ -89,7 +89,23 @@ var ProductTypes = []ProductType{
 	{Value: "fuel_retail", Label: "Bensin eceran"},
 	{Value: "transfer", Label: "Jasa transfer"},
 	{Value: "cash_withdrawal", Label: "Tarik tunai"},
+	{Value: "consignment", Label: "Titip jual"},
 	{Value: "other", Label: "Lainnya"},
+}
+
+type ConsignmentPayable struct {
+	ID                        string          `json:"id"`
+	BranchID                  string          `json:"branchId"`
+	SupplierName              string          `json:"supplierName"`
+	ItemNote                  string          `json:"itemNote"`
+	SaleAmount                decimal.Decimal `json:"saleAmount"`
+	Commission                decimal.Decimal `json:"commission"`
+	ModalAmount               decimal.Decimal `json:"modalAmount"`
+	Status                    string          `json:"status"`
+	SaleTransactionID         string          `json:"saleTransactionId,omitempty"`
+	SettlementTransactionID   string          `json:"settlementTransactionId,omitempty"`
+	CreatedAt                 time.Time       `json:"createdAt"`
+	SettledAt                 *time.Time      `json:"settledAt,omitempty"`
 }
 
 type FeeRecommendation struct {

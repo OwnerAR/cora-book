@@ -48,6 +48,34 @@ func (fakeRepo) ReportSummaryRange(context.Context, string, time.Time, time.Time
 func (fakeRepo) ListFeeRecommendations(context.Context) ([]model.FeeRecommendation, error) {
 	return nil, nil
 }
+func (fakeRepo) GetBalanceSource(context.Context, string, string) (model.BalanceSource, error) {
+	return model.BalanceSource{Kind: "agent"}, nil
+}
+func (fakeRepo) CreateBalanceSource(context.Context, string, string, string, string) (model.BalanceSource, error) {
+	return model.BalanceSource{}, nil
+}
+func (fakeRepo) UpdateBalanceSource(context.Context, string, string, string, string) (model.BalanceSource, error) {
+	return model.BalanceSource{}, nil
+}
+func (fakeRepo) DeleteBalanceSource(context.Context, string, string) error { return nil }
+func (fakeRepo) BalanceSourceHasTransactions(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+func (fakeRepo) BalanceSourceReferencedByInventory(context.Context, string) (bool, error) {
+	return false, nil
+}
+func (fakeRepo) LakupandaiTransfer(context.Context, string, string, string, decimal.Decimal, decimal.Decimal, string, string) error {
+	return nil
+}
+func (fakeRepo) ConsignmentSale(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal) (model.ConsignmentPayable, error) {
+	return model.ConsignmentPayable{}, nil
+}
+func (fakeRepo) ListConsignmentPayables(context.Context, string, string) ([]model.ConsignmentPayable, error) {
+	return nil, nil
+}
+func (fakeRepo) ConsignmentSettle(context.Context, string, string, string, string) (model.ConsignmentPayable, error) {
+	return model.ConsignmentPayable{}, nil
+}
 
 func TestCreateTransactionValidation(t *testing.T) {
 	svc := New(fakeRepo{})

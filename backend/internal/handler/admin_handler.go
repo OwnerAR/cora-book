@@ -22,6 +22,9 @@ func NewAdminHandler(admin *service.AdminService, book *service.Service) *AdminH
 
 func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/balance-sources", h.listBalanceSourcesAdmin)
+	r.Post("/balance-sources", h.createBalanceSource)
+	r.Patch("/balance-sources/{id}", h.patchBalanceSource)
+	r.Delete("/balance-sources/{id}", h.deleteBalanceSource)
 	r.Patch("/balance-sources/{id}/opening-balance", h.patchOpeningBalance)
 	r.Post("/balance-sources/{id}/set-balance", h.setTargetBalance)
 	r.Get("/reports/daily", h.dailyReport)
@@ -236,6 +239,54 @@ func (h *AdminHandler) listBalanceSourcesAdmin(w http.ResponseWriter, r *http.Re
 		return
 	}
 	writeJSON(w, http.StatusOK, list)
+}
+
+type balanceSourceBody struct {
+	Name     string `json:"name"`
+	Kind     string `json:"kind"`
+	Provider string `json:"provider"`
+}
+
+func (h *AdminHandler) createBalanceSource(w http.ResponseWriter, r *http.Request) {
+	var body balanceSourceBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	b, err := h.book.CreateBalanceSource(r.Context(), service.CreateBalanceSourceInput{
+		Name: body.Name, Kind: body.Kind, Provider: body.Provider,
+	})
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, b)
+}
+
+func (h *AdminHandler) patchBalanceSource(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body balanceSourceBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	b, err := h.book.UpdateBalanceSource(r.Context(), id, service.UpdateBalanceSourceInput{
+		Name: body.Name, Provider: body.Provider,
+	})
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, b)
+}
+
+func (h *AdminHandler) deleteBalanceSource(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if err := h.book.DeleteBalanceSource(r.Context(), id); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 type openingBalanceBody struct {

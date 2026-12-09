@@ -33,6 +33,13 @@ import type {
 
 const t = copy.transaction;
 
+function marginFromPrices(buy: string, sell: string): string | null {
+  const b = Number(buy);
+  const s = Number(sell);
+  if (!Number.isFinite(b) || !Number.isFinite(s)) return null;
+  return String(Math.max(0, Math.round(s - b)));
+}
+
 export function Dashboard() {
   const [sources, setSources] = useState<BalanceSource[]>([]);
   const [balances, setBalances] = useState<BalanceSummary[]>([]);
@@ -50,6 +57,8 @@ export function Dashboard() {
   const [direction, setDirection] = useState<"in" | "out">("in");
   const [productType, setProductType] = useState("pulsa");
   const [amount, setAmount] = useState("");
+  const [buyPrice, setBuyPrice] = useState("");
+  const [sellPrice, setSellPrice] = useState("");
   const [fee, setFee] = useState("0");
   const [externalRef, setExternalRef] = useState("");
   const [note, setNote] = useState("");
@@ -100,25 +109,47 @@ export function Dashboard() {
   }, [applyDashboard]);
 
   const recommendedFee = useMemo(() => {
-    if (direction !== "in" || !amount.trim()) return null;
-    return matchFeeRecommendation(feeRecommendations, productType, amount);
-  }, [amount, direction, feeRecommendations, productType]);
+    if (direction !== "in" || !sellPrice.trim()) return null;
+    return matchFeeRecommendation(
+      feeRecommendations,
+      productType,
+      sellPrice,
+    );
+  }, [sellPrice, direction, feeRecommendations, productType]);
+
+  const marginFee = useMemo(
+    () => marginFromPrices(buyPrice, sellPrice),
+    [buyPrice, sellPrice],
+  );
+
+  const feeForSubmit =
+    direction === "in"
+      ? feeEdited
+        ? fee
+        : (marginFee ?? fee)
+      : "0";
+
+  const feeDisplay =
+    direction === "in" ? (feeEdited ? fee : (marginFee ?? fee)) : fee;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    const txAmount = direction === "in" ? sellPrice : amount;
     try {
       await createTransaction({
         balanceSourceId,
         direction,
         productType,
-        amount,
-        fee: fee || "0",
+        amount: txAmount,
+        fee: feeForSubmit || "0",
         externalRef: externalRef || undefined,
         note: note || undefined,
       });
       setAmount("");
+      setBuyPrice("");
+      setSellPrice("");
       setFee("0");
       setFeeEdited(false);
       setExternalRef("");
@@ -207,6 +238,8 @@ export function Dashboard() {
                     if (next === "out") {
                       setFeeEdited(false);
                       setFee("0");
+                      setBuyPrice("");
+                      setSellPrice("");
                     }
                   }}
                 >
@@ -238,7 +271,82 @@ export function Dashboard() {
             </FormSection>
 
             <FormSection title="Nominal">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {direction === "in" && recommendedFee && (
+                <div className="mb-1 flex flex-wrap items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                  <span>
+                    {t.feeRecommendBanner}{" "}
+                    <strong>{formatRupiah(recommendedFee)}</strong>
+                  </span>
+                  {(!feeEdited || feeDisplay !== recommendedFee) && (
+                    <button
+                      type="button"
+                      className="rounded-md border border-sky-300 bg-white px-2 py-1 text-xs font-medium hover:bg-sky-100"
+                      onClick={() => {
+                        setFee(recommendedFee);
+                        setFeeEdited(false);
+                      }}
+                    >
+                      {t.feeRecommendUse}
+                    </button>
+                  )}
+                </div>
+              )}
+              {direction === "in" ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-start">
+                  <Field
+                    label={t.buyPriceLabel}
+                    htmlFor="tx-buy"
+                    hint={t.buyPriceHint}
+                  >
+                    <input
+                      id="tx-buy"
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder={t.buyPricePlaceholder}
+                      className={inputClassName()}
+                      value={buyPrice}
+                      onChange={(e) => setBuyPrice(e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    label={t.sellPriceLabel}
+                    htmlFor="tx-sell"
+                    hint={t.sellPriceHint}
+                  >
+                    <input
+                      id="tx-sell"
+                      type="number"
+                      min="1"
+                      step="1"
+                      required
+                      placeholder={t.sellPricePlaceholder}
+                      className={inputClassName()}
+                      value={sellPrice}
+                      onChange={(e) => setSellPrice(e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    label={t.feeLabel}
+                    htmlFor="tx-fee"
+                    hint={t.feeHint}
+                  >
+                    <input
+                      id="tx-fee"
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder={t.feePlaceholder}
+                      className={inputClassName()}
+                      value={feeDisplay}
+                      onChange={(e) => {
+                        setFee(e.target.value);
+                        setFeeEdited(true);
+                      }}
+                    />
+                  </Field>
+                </div>
+              ) : (
                 <Field
                   label="Nominal (Rp)"
                   htmlFor="tx-amount"
@@ -256,48 +364,7 @@ export function Dashboard() {
                     onChange={(e) => setAmount(e.target.value)}
                   />
                 </Field>
-                <div className="flex flex-col gap-2">
-                  {direction === "in" && recommendedFee && (
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
-                      <span>
-                        {t.feeRecommendBanner}{" "}
-                        <strong>{formatRupiah(recommendedFee)}</strong>
-                      </span>
-                      {(!feeEdited || fee !== recommendedFee) && (
-                        <button
-                          type="button"
-                          className="rounded-md border border-sky-300 bg-white px-2 py-1 text-xs font-medium hover:bg-sky-100"
-                          onClick={() => {
-                            setFee(recommendedFee);
-                            setFeeEdited(false);
-                          }}
-                        >
-                          {t.feeRecommendUse}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  <Field
-                    label={t.feeLabel}
-                    htmlFor="tx-fee"
-                    hint={t.feeHint}
-                  >
-                    <input
-                      id="tx-fee"
-                      type="number"
-                      min="0"
-                      step="1"
-                      placeholder={t.feePlaceholder}
-                      className={inputClassName()}
-                      value={fee}
-                      onChange={(e) => {
-                        setFee(e.target.value);
-                        setFeeEdited(true);
-                      }}
-                    />
-                  </Field>
-                </div>
-              </div>
+              )}
             </FormSection>
 
             <FormSection title="Tambahan">
