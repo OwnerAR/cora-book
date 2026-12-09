@@ -6,6 +6,7 @@ import type { ComponentType } from "react";
 import {
   IconCabang,
   IconCatat,
+  IconKomisi,
   IconLaporan,
   IconPanduan,
   IconSaldo,
@@ -31,6 +32,7 @@ const operatorLinks: NavItem[] = [
 const adminLinks: NavItem[] = [
   { href: "/admin/cabang", label: "Cabang", icon: IconCabang },
   { href: "/admin/users", label: "Pengguna", icon: IconUsers },
+  { href: "/admin/rekomendasi-komisi", label: "Rekomendasi komisi", icon: IconKomisi },
   { href: "/admin/saldo", label: "Saldo", icon: IconSaldo },
   { href: "/admin/laporan", label: "Laporan", icon: IconLaporan },
   { href: "/admin/stok-voucher", label: "Stok voucher", icon: IconStok },

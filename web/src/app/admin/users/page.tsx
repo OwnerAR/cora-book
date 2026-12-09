@@ -29,7 +29,7 @@ function AdminUsersContent() {
   const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
   const [nomorHp, setNomorHp] = useState("");
-  const [password, setPassword] = useState("");
+  const [success, setSuccess] = useState<string | null>(null);
   const [role, setRole] = useState("operator");
   const [cabangIds, setCabangIds] = useState<string[]>([]);
 
@@ -62,6 +62,7 @@ function AdminUsersContent() {
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
     if (cabangIds.length === 0) {
       setError("Pilih minimal satu cabang");
       return;
@@ -71,14 +72,13 @@ function AdminUsersContent() {
         nama,
         email,
         nomorHp,
-        password,
         role,
         cabangIds,
       });
       setNama("");
       setEmail("");
       setNomorHp("");
-      setPassword("");
+      setSuccess(a.userInviteSent);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan");
@@ -102,6 +102,11 @@ function AdminUsersContent() {
       {error && (
         <div className="mt-2">
           <Alert variant="error">{error}</Alert>
+        </div>
+      )}
+      {success && (
+        <div className="mt-2">
+          <Alert variant="success">{success}</Alert>
         </div>
       )}
 
@@ -145,18 +150,7 @@ function AdminUsersContent() {
             onChange={(e) => setNomorHp(e.target.value)}
           />
         </Field>
-        <Field label="Password awal" htmlFor="user-pass" hint={a.userPasswordHint}>
-          <input
-            id="user-pass"
-            type="password"
-            required
-            minLength={8}
-            placeholder="Minimal 8 karakter"
-            className={inputClassName()}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </Field>
+        <p className="text-sm text-zinc-600">{a.userInviteHint}</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Peran" htmlFor="user-role" hint="Kasir hanya catat transaksi.">
             <select

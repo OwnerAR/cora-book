@@ -99,3 +99,23 @@ Kode berlaku 10 menit. Jangan bagikan kode ini.
 func SendTest(cfg Config, to string) error {
 	return Send(cfg, to, "Tes SMTP Qora Book", "Email uji dari Qora Book berhasil terkirim.")
 }
+
+func SendWelcomeCredentials(cfg Config, to, nama, password string) error {
+	nama = strings.TrimSpace(nama)
+	if nama == "" {
+		nama = "rekan"
+	}
+	body := fmt.Sprintf(`Halo %s,
+
+Admin Qora Book membuat akun untuk Anda.
+
+Email login: %s
+Password awal: %s
+
+Segera masuk lalu buka menu profil (ikon kanan atas → Info akun) untuk ganti password.
+
+Jangan bagikan password ini.
+
+— Qora Book`, nama, to, password)
+	return Send(cfg, to, "Akun Qora Book Anda", body)
+}

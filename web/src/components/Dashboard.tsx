@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import {
   Field,
@@ -16,14 +16,17 @@ import {
   createTransaction,
   formatRupiah,
   getBalances,
+  getFeeRecommendations,
   getProductTypes,
   getBalanceSources,
   getTransactions,
   productTypeLabel,
 } from "@/lib/api";
+import { matchFeeRecommendation } from "@/lib/feeRecommendation";
 import type {
   BalanceSource,
   BalanceSummary,
+  FeeRecommendation,
   ProductType,
   Transaction,
 } from "@/lib/types";
@@ -35,6 +38,10 @@ export function Dashboard() {
   const [balances, setBalances] = useState<BalanceSummary[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [productTypes, setProductTypes] = useState<ProductType[]>([]);
+  const [feeRecommendations, setFeeRecommendations] = useState<
+    FeeRecommendation[]
+  >([]);
+  const [feeEdited, setFeeEdited] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -48,17 +55,19 @@ export function Dashboard() {
   const [note, setNote] = useState("");
 
   const applyDashboard = useCallback(async (isActive: () => boolean) => {
-    const [s, b, tx, p] = await Promise.all([
+    const [s, b, tx, p, feeRec] = await Promise.all([
       getBalanceSources(),
       getBalances(),
       getTransactions(),
       getProductTypes(),
+      getFeeRecommendations(),
     ]);
     if (!isActive()) return;
     setSources(s);
     setBalances(b);
     setTransactions(tx);
     setProductTypes(p);
+    setFeeRecommendations(feeRec);
     if (p.length > 0) {
       setProductType((prev) =>
         p.some((x) => x.value === prev) ? prev : p[0].value,
@@ -90,6 +99,11 @@ export function Dashboard() {
     }
   }, [applyDashboard]);
 
+  const recommendedFee = useMemo(() => {
+    if (direction !== "in" || !amount.trim()) return null;
+    return matchFeeRecommendation(feeRecommendations, productType, amount);
+  }, [amount, direction, feeRecommendations, productType]);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
@@ -106,6 +120,7 @@ export function Dashboard() {
       });
       setAmount("");
       setFee("0");
+      setFeeEdited(false);
       setExternalRef("");
       setNote("");
       await refresh();
@@ -186,9 +201,14 @@ export function Dashboard() {
                   id="tx-direction"
                   className={selectClassName()}
                   value={direction}
-                  onChange={(e) =>
-                    setDirection(e.target.value as "in" | "out")
-                  }
+                  onChange={(e) => {
+                    const next = e.target.value as "in" | "out";
+                    setDirection(next);
+                    if (next === "out") {
+                      setFeeEdited(false);
+                      setFee("0");
+                    }
+                  }}
                 >
                   <option value="in">Uang masuk</option>
                   <option value="out">Uang keluar</option>
@@ -236,22 +256,47 @@ export function Dashboard() {
                     onChange={(e) => setAmount(e.target.value)}
                   />
                 </Field>
-                <Field
-                  label={t.feeLabel}
-                  htmlFor="tx-fee"
-                  hint={t.feeHint}
-                >
-                  <input
-                    id="tx-fee"
-                    type="number"
-                    min="0"
-                    step="1"
-                    placeholder={t.feePlaceholder}
-                    className={inputClassName()}
-                    value={fee}
-                    onChange={(e) => setFee(e.target.value)}
-                  />
-                </Field>
+                <div className="flex flex-col gap-2">
+                  {direction === "in" && recommendedFee && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                      <span>
+                        {t.feeRecommendBanner}{" "}
+                        <strong>{formatRupiah(recommendedFee)}</strong>
+                      </span>
+                      {(!feeEdited || fee !== recommendedFee) && (
+                        <button
+                          type="button"
+                          className="rounded-md border border-sky-300 bg-white px-2 py-1 text-xs font-medium hover:bg-sky-100"
+                          onClick={() => {
+                            setFee(recommendedFee);
+                            setFeeEdited(false);
+                          }}
+                        >
+                          {t.feeRecommendUse}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <Field
+                    label={t.feeLabel}
+                    htmlFor="tx-fee"
+                    hint={t.feeHint}
+                  >
+                    <input
+                      id="tx-fee"
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder={t.feePlaceholder}
+                      className={inputClassName()}
+                      value={fee}
+                      onChange={(e) => {
+                        setFee(e.target.value);
+                        setFeeEdited(true);
+                      }}
+                    />
+                  </Field>
+                </div>
               </div>
             </FormSection>
 

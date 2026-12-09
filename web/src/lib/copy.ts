@@ -30,6 +30,8 @@ export const copy = {
     feeLabel: "Komisi (untung Anda)",
     feePlaceholder: "2000",
     feeHint: "Uang yang Anda terima sebagai untung/komisi. Isi 0 jika tidak ada.",
+    feeRecommendBanner: "Rekomendasi admin:",
+    feeRecommendUse: "Pakai rekomendasi",
     externalRefPlaceholder: "TRX123456789",
     externalRefHint: "Nomor transaksi dari aplikasi PPOB (Payzone, dll.) — opsional.",
     notePlaceholder: "Budi — pulsa 50rb",
@@ -91,6 +93,9 @@ export const copy = {
     userEmailPlaceholder: "kasir@konteranda.com",
     userHpPlaceholder: "081234567890",
     userPasswordHint: "Minimal 8 karakter — kasir pakai untuk masuk.",
+    userInviteHint:
+      "Password awal dibuat otomatis dan dikirim ke email di atas. SMTP harus sudah diatur di menu Pengaturan.",
+    userInviteSent: "Akun dibuat — password awal dikirim ke email pengguna.",
     smtpHostHint: "Mis. smtp.gmail.com atau smtp host penyedia email.",
     smtpHostPlaceholder: "smtp.gmail.com",
     smtpPortHint: "Biasanya 587 (TLS) atau 465 (SSL).",
@@ -101,6 +106,14 @@ export const copy = {
     variantNameHint: "Nama yang muncul di layar kasir, mis. Voucher kosong XL.",
     variantCostHint: "HPP / modal per lembar dalam rupiah.",
     profileActHint: "Shortcut di menu Voucher — isi nominal PPOB & jual otomatis.",
+    feeRecSubtitle:
+      "Atur komisi rekomendasi per jenis transaksi dan rentang nominal — kasir tetap bisa ubah manual.",
+    feeRecRangeHint:
+      "Rentang nominal inklusif, mis. 1.000 – 50.000 → komisi 2.000 untuk pulsa.",
+    feeRecAmountMin: "Nominal minimal (Rp)",
+    feeRecAmountMax: "Nominal maksimal (Rp)",
+    feeRecFee: "Komisi rekomendasi (Rp)",
+    feeRecDeleteConfirm: "Hapus aturan rekomendasi ini?",
   },
 } as const;
 

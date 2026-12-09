@@ -45,6 +45,9 @@ func (fakeRepo) ListTransactionsInRange(context.Context, string, time.Time, time
 func (fakeRepo) ReportSummaryRange(context.Context, string, time.Time, time.Time) ([]model.ReportSummaryDay, error) {
 	return nil, nil
 }
+func (fakeRepo) ListFeeRecommendations(context.Context) ([]model.FeeRecommendation, error) {
+	return nil, nil
+}
 
 func TestCreateTransactionValidation(t *testing.T) {
 	svc := New(fakeRepo{})

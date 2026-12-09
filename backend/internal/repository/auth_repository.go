@@ -79,6 +79,11 @@ func (r *AuthRepository) CreateUser(ctx context.Context, name, email, phone, pas
 	return r.GetUserByID(ctx, u.ID)
 }
 
+func (r *AuthRepository) DeleteUser(ctx context.Context, id string) error {
+	_, err := r.pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, id)
+	return err
+}
+
 func (r *AuthRepository) ListUsers(ctx context.Context) ([]model.User, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT u.id::text, u.name, u.email, u.phone, u.role::text, u.branch_id::text, b.name,
@@ -210,7 +215,8 @@ func (r *AuthRepository) BranchDeleteBlockers(ctx context.Context, branchID stri
 	var b BranchDeleteBlockers
 	err := r.pool.QueryRow(ctx, `
 		SELECT
-			EXISTS (SELECT 1 FROM user_branches WHERE branch_id = $1::uuid),
+			EXISTS (SELECT 1 FROM user_branches WHERE branch_id = $1::uuid)
+				OR EXISTS (SELECT 1 FROM users WHERE branch_id = $1::uuid),
 			EXISTS (SELECT 1 FROM voucher_sales WHERE branch_id = $1::uuid),
 			EXISTS (SELECT 1 FROM stock_movements WHERE branch_id = $1::uuid),
 			EXISTS (SELECT 1 FROM stock_levels WHERE branch_id = $1::uuid AND qty > 0)
@@ -219,6 +225,11 @@ func (r *AuthRepository) BranchDeleteBlockers(ctx context.Context, branchID stri
 }
 
 func (r *AuthRepository) DeleteBranch(ctx context.Context, id string) error {
+	if _, err := r.pool.Exec(ctx, `
+		UPDATE sessions SET active_branch_id = NULL WHERE active_branch_id = $1::uuid
+	`, id); err != nil {
+		return err
+	}
 	tag, err := r.pool.Exec(ctx, `DELETE FROM branches WHERE id = $1::uuid`, id)
 	if err != nil {
 		return err

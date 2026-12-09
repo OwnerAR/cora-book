@@ -22,6 +22,7 @@ type Repository interface {
 	CurrentBalance(ctx context.Context, branchID, sourceID string) (decimal.Decimal, error)
 	ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int) ([]model.Transaction, error)
 	ReportSummaryRange(ctx context.Context, branchID string, from, to time.Time) ([]model.ReportSummaryDay, error)
+	ListFeeRecommendations(ctx context.Context) ([]model.FeeRecommendation, error)
 }
 
 func branchFromContext(ctx context.Context) (string, error) {

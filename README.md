@@ -39,6 +39,14 @@ go run ./cmd/server
 
 Server: `http://localhost:8080` — `GET /health`
 
+### Cabang & hapus cabang
+
+- Cabang baru otomatis mendapat sumber saldo default (Kas, PPOB, Bank, Lakupandai).
+- Hapus cabang hanya jika tidak ada pengguna (termasuk cabang utama di profil), stok tersisa, atau riwayat penjualan/mutasi.
+- Jalankan migrasi hingga versi terbaru (mis. `000006_sessions_branch_fk`) agar sesi login tidak memblokir hapus cabang.
+
+**Reset penuh (hanya dev/staging, bukan production tanpa backup):** drop database, buat lagi, jalankan API dengan `RUN_MIGRATIONS=true`, lalu bootstrap admin lewat endpoint `/api/auth/bootstrap`.
+
 **Binary rilis** (`qora-book-api`): letakkan file `.env` di folder yang sama dengan binary (atau jalankan dari folder yang berisi `.env`). Isi minimal:
 
 ```bash

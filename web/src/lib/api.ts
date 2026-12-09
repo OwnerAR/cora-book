@@ -16,6 +16,7 @@ import type {
   Transaction,
   User,
   VoucherSale,
+  FeeRecommendation,
 } from "./types";
 
 const base = () =>
@@ -105,6 +106,42 @@ export const getTransactions = () => apiList<Transaction>("/api/transactions");
 export const getProductTypes = () =>
   apiList<ProductType>("/api/meta/product-types");
 
+export const getFeeRecommendations = () =>
+  apiList<FeeRecommendation>("/api/meta/fee-recommendations");
+
+export const getAdminFeeRecommendations = () =>
+  apiList<FeeRecommendation>("/api/admin/fee-recommendations");
+
+export const createFeeRecommendation = (body: {
+  productType: string;
+  amountMin: string;
+  amountMax: string;
+  recommendedFee: string;
+}) =>
+  api<FeeRecommendation>("/api/admin/fee-recommendations", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const patchFeeRecommendation = (
+  id: string,
+  body: {
+    productType: string;
+    amountMin: string;
+    amountMax: string;
+    recommendedFee: string;
+  },
+) =>
+  api<FeeRecommendation>(`/api/admin/fee-recommendations/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+
+export const deleteFeeRecommendation = (id: string) =>
+  api<{ ok: boolean }>(`/api/admin/fee-recommendations/${id}`, {
+    method: "DELETE",
+  });
+
 export const getAdminDailyReport = (date?: string) =>
   api<DailyReport>(
     date
@@ -153,7 +190,6 @@ export const createAdminUser = (body: {
   nama: string;
   email: string;
   nomorHp: string;
-  password: string;
   role: string;
   cabangId?: string;
   cabangIds?: string[];

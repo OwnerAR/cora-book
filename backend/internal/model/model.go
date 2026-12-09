@@ -91,3 +91,20 @@ var ProductTypes = []ProductType{
 	{Value: "cash_withdrawal", Label: "Tarik tunai"},
 	{Value: "other", Label: "Lainnya"},
 }
+
+type FeeRecommendation struct {
+	ID              string          `json:"id"`
+	ProductType     string          `json:"productType"`
+	AmountMin       decimal.Decimal `json:"amountMin"`
+	AmountMax       decimal.Decimal `json:"amountMax"`
+	RecommendedFee  decimal.Decimal `json:"recommendedFee"`
+}
+
+func IsKnownProductType(value string) bool {
+	for _, p := range ProductTypes {
+		if p.Value == value {
+			return true
+		}
+	}
+	return false
+}

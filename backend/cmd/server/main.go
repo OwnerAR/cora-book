@@ -42,7 +42,7 @@ func main() {
 	authRepo := repository.NewAuth(pool)
 	svc := service.New(repo)
 	authSvc := service.NewAuthService(authRepo, cfg, logger)
-	adminSvc := service.NewAdminService(authRepo, authSvc, cfg)
+	adminSvc := service.NewAdminService(authRepo, repo, authSvc, cfg)
 	invSvc := service.NewInventory(repo)
 	h := handler.New(svc, authSvc, adminSvc, invSvc, cfg, logger, version)
 

@@ -39,6 +39,10 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/settings/smtp", h.getSMTP)
 	r.Put("/settings/smtp", h.putSMTP)
 	r.Post("/settings/smtp/test", h.testSMTP)
+	r.Get("/fee-recommendations", h.listFeeRecommendations)
+	r.Post("/fee-recommendations", h.createFeeRecommendation)
+	r.Patch("/fee-recommendations/{id}", h.patchFeeRecommendation)
+	r.Delete("/fee-recommendations/{id}", h.deleteFeeRecommendation)
 }
 
 func (h *AdminHandler) listBranches(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +128,7 @@ func (h *AdminHandler) createUser(w http.ResponseWriter, r *http.Request) {
 	}
 	u, err := h.admin.CreateUser(r.Context(), service.CreateUserInput{
 		Name: body.Nama, Email: body.Email, Phone: body.NomorHp,
-		Password: body.Password, Role: body.Role, CabangID: body.CabangID, CabangIDs: body.CabangIDs,
+		Role: body.Role, CabangID: body.CabangID, CabangIDs: body.CabangIDs,
 	})
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
@@ -358,3 +362,85 @@ type reportRangeError struct{}
 func (reportRangeError) Error() string { return "rentang tanggal tidak valid" }
 
 func reportDateErr() error { return reportRangeError{} }
+
+func (h *AdminHandler) listFeeRecommendations(w http.ResponseWriter, r *http.Request) {
+	list, err := h.admin.ListFeeRecommendations(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type feeRecommendationBody struct {
+	ProductType    string `json:"productType"`
+	AmountMin      string `json:"amountMin"`
+	AmountMax      string `json:"amountMax"`
+	RecommendedFee string `json:"recommendedFee"`
+}
+
+func parseFeeRecommendationBody(body feeRecommendationBody) (service.FeeRecommendationInput, error) {
+	minAmt, err := decimal.NewFromString(body.AmountMin)
+	if err != nil {
+		return service.FeeRecommendationInput{}, reportRangeError{}
+	}
+	maxAmt, err := decimal.NewFromString(body.AmountMax)
+	if err != nil {
+		return service.FeeRecommendationInput{}, reportRangeError{}
+	}
+	fee, err := decimal.NewFromString(body.RecommendedFee)
+	if err != nil {
+		return service.FeeRecommendationInput{}, reportRangeError{}
+	}
+	return service.FeeRecommendationInput{
+		ProductType: body.ProductType, AmountMin: minAmt, AmountMax: maxAmt, RecommendedFee: fee,
+	}, nil
+}
+
+func (h *AdminHandler) createFeeRecommendation(w http.ResponseWriter, r *http.Request) {
+	var body feeRecommendationBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	in, err := parseFeeRecommendationBody(body)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "nominal tidak valid")
+		return
+	}
+	fr, err := h.admin.CreateFeeRecommendation(r.Context(), in)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, fr)
+}
+
+func (h *AdminHandler) patchFeeRecommendation(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body feeRecommendationBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	in, err := parseFeeRecommendationBody(body)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "nominal tidak valid")
+		return
+	}
+	fr, err := h.admin.UpdateFeeRecommendation(r.Context(), id, in)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, fr)
+}
+
+func (h *AdminHandler) deleteFeeRecommendation(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if err := h.admin.DeleteFeeRecommendation(r.Context(), id); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}

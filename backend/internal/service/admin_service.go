@@ -17,12 +17,13 @@ import (
 
 type AdminService struct {
 	authRepo *repository.AuthRepository
+	bookRepo *repository.Repository
 	authSvc  *AuthService
 	cfg      config.Config
 }
 
-func NewAdminService(authRepo *repository.AuthRepository, authSvc *AuthService, cfg config.Config) *AdminService {
-	return &AdminService{authRepo: authRepo, authSvc: authSvc, cfg: cfg}
+func NewAdminService(authRepo *repository.AuthRepository, bookRepo *repository.Repository, authSvc *AuthService, cfg config.Config) *AdminService {
+	return &AdminService{authRepo: authRepo, bookRepo: bookRepo, authSvc: authSvc, cfg: cfg}
 }
 
 func (s *AdminService) ListUsers(ctx context.Context) ([]model.User, error) {
@@ -71,13 +72,24 @@ func (s *AdminService) DeleteBranch(ctx context.Context, id string) error {
 	if block.HasSales || block.HasMoves || block.HasStock {
 		return fmt.Errorf("cabang masih punya riwayat penjualan atau stok — tidak bisa dihapus")
 	}
-	return s.authRepo.DeleteBranch(ctx, id)
+	if err := s.authRepo.DeleteBranch(ctx, id); err != nil {
+		return mapBranchDeleteErr(err)
+	}
+	return nil
 }
 
 func mapBranchDBErr(err error) error {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return fmt.Errorf("nama cabang sudah dipakai")
+	}
+	return err
+}
+
+func mapBranchDeleteErr(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+		return fmt.Errorf("cabang masih terhubung ke data lain — pastikan tidak ada pengguna, transaksi, atau stok di cabang ini")
 	}
 	return err
 }
@@ -97,11 +109,12 @@ func (s *AdminService) CreateUser(ctx context.Context, in CreateUserInput) (mode
 	if len(branchIDs) == 0 && in.CabangID != "" {
 		branchIDs = []string{in.CabangID}
 	}
-	if in.Name == "" || in.Email == "" || in.Password == "" || len(branchIDs) == 0 {
-		return model.User{}, fmt.Errorf("nama, email, password, dan minimal satu cabang wajib diisi")
+	if in.Name == "" || in.Email == "" || len(branchIDs) == 0 {
+		return model.User{}, fmt.Errorf("nama, email, dan minimal satu cabang wajib diisi")
 	}
-	if len(in.Password) < 8 {
-		return model.User{}, fmt.Errorf("password minimal 8 karakter")
+	mcfg, err := s.authSvc.resolveMailer(ctx)
+	if err != nil || !mcfg.Valid() {
+		return model.User{}, fmt.Errorf("SMTP belum dikonfigurasi — atur di Pengaturan agar password bisa dikirim ke email")
 	}
 	role := in.Role
 	if role == "" {
@@ -110,18 +123,33 @@ func (s *AdminService) CreateUser(ctx context.Context, in CreateUserInput) (mode
 	if role != "admin" && role != "operator" {
 		return model.User{}, fmt.Errorf("role tidak valid")
 	}
-	hash, err := auth.HashPassword(in.Password)
+	plain, err := auth.NewTemporaryPassword()
+	if err != nil {
+		return model.User{}, fmt.Errorf("gagal membuat password")
+	}
+	hash, err := auth.HashPassword(plain)
 	if err != nil {
 		return model.User{}, err
 	}
-	u, err := s.authRepo.CreateUser(ctx, in.Name, strings.TrimSpace(in.Email), in.Phone, hash, role, branchIDs[0])
+	email := strings.TrimSpace(in.Email)
+	u, err := s.authRepo.CreateUser(ctx, in.Name, email, in.Phone, hash, role, branchIDs[0])
 	if err != nil {
 		return u, err
 	}
 	if err := s.authRepo.ReplaceUserBranches(ctx, u.ID, branchIDs); err != nil {
+		_ = s.authRepo.DeleteUser(ctx, u.ID)
 		return u, err
 	}
-	return s.authRepo.GetUserByID(ctx, u.ID)
+	u, err = s.authRepo.GetUserByID(ctx, u.ID)
+	if err != nil {
+		_ = s.authRepo.DeleteUser(ctx, u.ID)
+		return model.User{}, err
+	}
+	if err := mailer.SendWelcomeCredentials(mcfg, email, in.Name, plain); err != nil {
+		_ = s.authRepo.DeleteUser(ctx, u.ID)
+		return model.User{}, fmt.Errorf("gagal mengirim email password — periksa pengaturan SMTP")
+	}
+	return u, nil
 }
 
 type UpdateUserInput struct {

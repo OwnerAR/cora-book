@@ -53,6 +53,14 @@ export type ReportSummaryDay = {
 
 export type ProductType = { value: string; label: string };
 
+export type FeeRecommendation = {
+  id: string;
+  productType: string;
+  amountMin: string;
+  amountMax: string;
+  recommendedFee: string;
+};
+
 export type CreateTransactionPayload = {
   balanceSourceId: string;
   direction: "in" | "out";

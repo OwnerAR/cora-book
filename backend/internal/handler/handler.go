@@ -74,6 +74,7 @@ func (h *Handler) Router() http.Handler {
 		r.Use(requireAuth)
 		h.invH.MountAPI(r)
 		r.Get("/meta/product-types", h.productTypes)
+		r.Get("/meta/fee-recommendations", h.feeRecommendations)
 		r.Get("/balance-sources", h.listBalanceSources)
 		r.Get("/balances", h.balanceSummaries)
 		r.Get("/transactions", h.listTransactions)
@@ -92,6 +93,15 @@ func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) productTypes(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, h.svc.ProductTypes())
+}
+
+func (h *Handler) feeRecommendations(w http.ResponseWriter, r *http.Request) {
+	list, err := h.svc.ListFeeRecommendations(r.Context())
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
 }
 
 func (h *Handler) listBalanceSources(w http.ResponseWriter, r *http.Request) {
