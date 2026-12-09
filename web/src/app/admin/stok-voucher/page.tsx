@@ -4,6 +4,14 @@ import { useCallback, useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/AuthGate";
+import { Alert } from "@/components/ui/Alert";
+import {
+  Field,
+  inputClassName,
+  selectClassName,
+} from "@/components/ui/Field";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { copy } from "@/lib/copy";
 import {
   createAdminActivationProfile,
   createAdminVariant,
@@ -135,36 +143,52 @@ function AdminStokVoucherContent() {
     }
   }
 
+  const a = copy.admin;
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-8">
-      <h1 className="text-xl font-bold">Stok & voucher (admin)</h1>
-      {error && <p className="text-sm text-red-700">{error}</p>}
-      {ok && <p className="text-sm text-emerald-700">{ok}</p>}
+      <PageHeader title="Stok & voucher" subtitle={a.stokSubtitle} />
+      {error && (
+        <Alert variant="error">{error}</Alert>
+      )}
+      {ok && <Alert variant="success">{ok}</Alert>}
 
-      <form onSubmit={addVariant} className="rounded-xl border bg-white p-4 space-y-2">
+      <form
+        onSubmit={addVariant}
+        className="rounded-xl border bg-white p-4 flex flex-col gap-4"
+      >
         <h2 className="font-semibold text-sm">Tambah varian</h2>
-        <input
-          placeholder="Nama"
-          required
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-          value={vName}
-          onChange={(e) => setVName(e.target.value)}
-        />
-        <div className="grid grid-cols-2 gap-2">
-          <select
-            className="border rounded-lg px-3 py-2 text-sm"
-            value={vType}
-            onChange={(e) => setVType(e.target.value)}
-          >
-            <option value="voucher_blank">Voucher kosong</option>
-            <option value="voucher_ready">Voucher sudah jadi</option>
-          </select>
+        <Field label="Nama varian" htmlFor="var-name" hint={a.variantNameHint}>
           <input
-            placeholder="Provider"
-            className="border rounded-lg px-3 py-2 text-sm"
-            value={vProvider}
-            onChange={(e) => setVProvider(e.target.value)}
+            id="var-name"
+            required
+            placeholder="Voucher kosong Telkomsel"
+            className={inputClassName()}
+            value={vName}
+            onChange={(e) => setVName(e.target.value)}
           />
+        </Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Jenis" htmlFor="var-type" hint="Kosong = diisi kuota; jadi = stok siap jual.">
+            <select
+              id="var-type"
+              className={selectClassName()}
+              value={vType}
+              onChange={(e) => setVType(e.target.value)}
+            >
+              <option value="voucher_blank">Voucher kosong</option>
+              <option value="voucher_ready">Voucher sudah jadi</option>
+            </select>
+          </Field>
+          <Field label="Provider" htmlFor="var-provider" hint="Mis. Telkomsel, XL.">
+            <input
+              id="var-provider"
+              placeholder="Telkomsel"
+              className={inputClassName()}
+              value={vProvider}
+              onChange={(e) => setVProvider(e.target.value)}
+            />
+          </Field>
         </div>
         <CostSellInputs
           cost={vCost}
@@ -177,56 +201,78 @@ function AdminStokVoucherContent() {
         </button>
       </form>
 
-      <form onSubmit={saveStock} className="rounded-xl border bg-white p-4 space-y-2">
-        <h2 className="font-semibold text-sm">Set stok (qty)</h2>
-        <select
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-          value={stockVariantId}
-          onChange={(e) => setStockVariantId(e.target.value)}
-        >
-          {variants.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.name}
-            </option>
-          ))}
-        </select>
-        <select
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-          value={stockBranchId}
-          onChange={(e) => setStockBranchId(e.target.value)}
-        >
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-        <input
-          type="number"
-          min={0}
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-          value={stockQty}
-          onChange={(e) => setStockQty(e.target.value)}
-        />
+      <form
+        onSubmit={saveStock}
+        className="rounded-xl border bg-white p-4 flex flex-col gap-4"
+      >
+        <h2 className="font-semibold text-sm">Set stok (jumlah lembar)</h2>
+        <Field label="Varian" htmlFor="stock-var" hint="Produk yang stoknya dihitung.">
+          <select
+            id="stock-var"
+            className={selectClassName()}
+            value={stockVariantId}
+            onChange={(e) => setStockVariantId(e.target.value)}
+          >
+            {variants.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Cabang" htmlFor="stock-branch">
+          <select
+            id="stock-branch"
+            className={selectClassName()}
+            value={stockBranchId}
+            onChange={(e) => setStockBranchId(e.target.value)}
+          >
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Jumlah stok" htmlFor="stock-qty" hint="Total lembar di cabang ini.">
+          <input
+            id="stock-qty"
+            type="number"
+            min={0}
+            placeholder="50"
+            className={inputClassName()}
+            value={stockQty}
+            onChange={(e) => setStockQty(e.target.value)}
+          />
+        </Field>
         <button type="submit" className="bg-zinc-900 text-white rounded-lg px-4 py-2 text-sm">
           Update stok
         </button>
       </form>
 
-      <form onSubmit={addProfile} className="rounded-xl border bg-white p-4 space-y-2">
+      <form
+        onSubmit={addProfile}
+        className="rounded-xl border bg-white p-4 flex flex-col gap-4"
+      >
         <h2 className="font-semibold text-sm">Profil act voucher fisik</h2>
-        <input
-          placeholder="Nama paket (mis. Telkomsel 2GB)"
-          required
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-          value={pName}
-          onChange={(e) => setPName(e.target.value)}
-        />
-        <select
-          className="w-full border rounded-lg px-3 py-2 text-sm"
-          value={pBlankId}
-          onChange={(e) => setPBlankId(e.target.value)}
-        >
+        <p className="text-xs text-zinc-500 -mt-2">{a.profileActHint}</p>
+        <Field label="Nama paket" htmlFor="prof-name" hint="Tampil di menu Voucher kasir.">
+          <input
+            id="prof-name"
+            required
+            placeholder="Telkomsel 2GB"
+            className={inputClassName()}
+            value={pName}
+            onChange={(e) => setPName(e.target.value)}
+          />
+        </Field>
+        <Field label="Voucher kosong" htmlFor="prof-blank">
+          <select
+            id="prof-blank"
+            className={selectClassName()}
+            value={pBlankId}
+            onChange={(e) => setPBlankId(e.target.value)}
+          >
           {variants
             .filter((v) => v.variantType === "voucher_blank")
             .map((v) => (
@@ -234,7 +280,8 @@ function AdminStokVoucherContent() {
                 {v.name}
               </option>
             ))}
-        </select>
+          </select>
+        </Field>
         <CostSellInputs
           cost={pPpob}
           sell={pSell}
@@ -351,23 +398,41 @@ function CostSellInputs({
   onSell: (v: string) => void;
   ppob?: boolean;
 }) {
+  const a = copy.admin;
+  const costId = ppob ? "prof-ppob" : "var-cost";
+  const sellId = ppob ? "prof-sell" : "var-sell";
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <input
-        type="number"
-        placeholder={ppob ? "Default PPOB" : "HPP (Rp)"}
-        required
-        className="border rounded-lg px-3 py-2 text-sm"
-        value={cost}
-        onChange={(e) => onCost(e.target.value)}
-      />
-      <input
-        type="number"
-        placeholder="Harga jual default"
-        className="border rounded-lg px-3 py-2 text-sm"
-        value={sell}
-        onChange={(e) => onSell(e.target.value)}
-      />
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <Field
+        label={ppob ? "Default potongan PPOB (Rp)" : "HPP / modal (Rp)"}
+        htmlFor={costId}
+        hint={ppob ? "Terisi otomatis di form kasir." : a.variantCostHint}
+      >
+        <input
+          id={costId}
+          type="number"
+          required
+          placeholder={ppob ? "8000" : "500"}
+          className={inputClassName()}
+          value={cost}
+          onChange={(e) => onCost(e.target.value)}
+        />
+      </Field>
+      <Field
+        label="Harga jual default (Rp)"
+        htmlFor={sellId}
+        optional
+        hint="Opsional — mempercepat entri kasir."
+      >
+        <input
+          id={sellId}
+          type="number"
+          placeholder="10000"
+          className={inputClassName()}
+          value={sell}
+          onChange={(e) => onSell(e.target.value)}
+        />
+      </Field>
     </div>
   );
 }

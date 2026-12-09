@@ -50,7 +50,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex flex-wrap gap-3 text-sm">
             <Link href="/" className="text-zinc-700 hover:text-zinc-900">
-              Beranda
+              Catat
             </Link>
             <Link href="/voucher" className="text-zinc-700 hover:text-zinc-900">
               Voucher

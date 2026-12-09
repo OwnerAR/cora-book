@@ -4,6 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
+import { Alert } from "@/components/ui/Alert";
+import { Field, inputClassName } from "@/components/ui/Field";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { copy } from "@/lib/copy";
 import {
   formatRupiah,
   getAdminDailyReport,
@@ -92,12 +96,14 @@ function AdminLaporanContent() {
     }
   }, [from, to, router]);
 
+  const a = copy.admin;
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-xl font-bold text-zinc-900">Laporan</h1>
-      <p className="mt-1 text-sm text-zinc-600">
-        Hanya admin. Transaksi operasional (tanpa penyesuaian saldo di ringkasan).
-      </p>
+      <PageHeader
+        title="Laporan"
+        subtitle={`${a.laporanSubtitle} (tanpa penyesuaian saldo manual).`}
+      />
 
       <form
         className="mt-4 flex flex-wrap items-end gap-3"
@@ -106,27 +112,27 @@ function AdminLaporanContent() {
           void load();
         }}
       >
-        <label className="text-sm">
-          Dari
+        <Field label="Dari tanggal" htmlFor="lap-from" hint={a.laporanFromHint}>
           <input
+            id="lap-from"
             type="date"
-            className="mt-1 block rounded-lg border px-3 py-2"
+            className={inputClassName()}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
           />
-        </label>
-        <label className="text-sm">
-          Sampai
+        </Field>
+        <Field label="Sampai tanggal" htmlFor="lap-to" hint="Akhir rentang (inklusif).">
           <input
+            id="lap-to"
             type="date"
-            className="mt-1 block rounded-lg border px-3 py-2"
+            className={inputClassName()}
             value={to}
             onChange={(e) => setTo(e.target.value)}
           />
-        </label>
+        </Field>
         <button
           type="submit"
-          className="rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white"
+          className="min-h-11 rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white"
           disabled={loading}
         >
           {loading ? "Memuat…" : "Tampilkan"}
@@ -134,9 +140,9 @@ function AdminLaporanContent() {
       </form>
 
       {error && (
-        <p className="mt-3 text-sm text-red-700" role="alert">
-          {error}
-        </p>
+        <div className="mt-3">
+          <Alert variant="error">{error}</Alert>
+        </div>
       )}
 
       {today && (
@@ -154,7 +160,7 @@ function AdminLaporanContent() {
               <dd className="font-medium">{formatRupiah(today.totalOut)}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Admin</dt>
+              <dt className="text-zinc-500">Komisi / untung</dt>
               <dd>{formatRupiah(today.totalFee)}</dd>
             </div>
             <div>

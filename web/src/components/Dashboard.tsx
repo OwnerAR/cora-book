@@ -1,6 +1,16 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { Alert } from "@/components/ui/Alert";
+import {
+  Field,
+  FormSection,
+  inputClassName,
+  selectClassName,
+} from "@/components/ui/Field";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { copy, productTypeHint } from "@/lib/copy";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   createTransaction,
@@ -17,6 +27,8 @@ import type {
   ProductType,
   Transaction,
 } from "@/lib/types";
+
+const t = copy.transaction;
 
 export function Dashboard() {
   const [sources, setSources] = useState<BalanceSource[]>([]);
@@ -35,30 +47,27 @@ export function Dashboard() {
   const [externalRef, setExternalRef] = useState("");
   const [note, setNote] = useState("");
 
-  const applyDashboard = useCallback(
-    async (isActive: () => boolean) => {
-      const [s, b, t, p] = await Promise.all([
-        getBalanceSources(),
-        getBalances(),
-        getTransactions(),
-        getProductTypes(),
-      ]);
-      if (!isActive()) return;
-      setSources(s);
-      setBalances(b);
-      setTransactions(t);
-      setProductTypes(p);
-      setBalanceSourceId((prev) => prev || s[0]?.id || "");
-    },
-    [],
-  );
+  const applyDashboard = useCallback(async (isActive: () => boolean) => {
+    const [s, b, tx, p] = await Promise.all([
+      getBalanceSources(),
+      getBalances(),
+      getTransactions(),
+      getProductTypes(),
+    ]);
+    if (!isActive()) return;
+    setSources(s);
+    setBalances(b);
+    setTransactions(tx);
+    setProductTypes(p);
+    setBalanceSourceId((prev) => prev || s[0]?.id || "");
+  }, []);
 
   useAsyncMount(async (isActive) => {
     try {
       await applyDashboard(isActive);
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat data");
+        setError(e instanceof Error ? e.message : t.errorGeneric);
       }
     } finally {
       if (isActive()) setLoading(false);
@@ -70,7 +79,7 @@ export function Dashboard() {
     try {
       await applyDashboard(() => true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat data");
+      setError(e instanceof Error ? e.message : t.errorGeneric);
     } finally {
       setLoading(false);
     }
@@ -110,147 +119,177 @@ export function Dashboard() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8">
-      <header>
-        <h1 className="text-2xl font-bold text-zinc-900">Qora Book</h1>
-        <p className="text-sm text-zinc-600">
-          Pembukuan konter — cepat dan tanpa ribet
-        </p>
-      </header>
+      <PageHeader title="Qora Book" subtitle={t.pageSubtitle} />
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {error}
-          <p className="mt-1 text-xs text-red-700">
-            Pastikan Anda sudah masuk dan API berjalan di{" "}
-            {process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"}
-          </p>
-        </div>
-      )}
+      {error && <Alert variant="error">{error}</Alert>}
 
       <section>
         <h2 className="mb-3 text-sm font-semibold text-zinc-800">
           Sisa saldo per sumber
         </h2>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {balances.map((b) => (
-            <li
-              key={b.balanceSourceId}
-              className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3"
-            >
-              <p className="text-sm text-zinc-600">{b.balanceSourceName}</p>
-              <p className="text-lg font-semibold text-zinc-900">
-                {formatRupiah(b.balance)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        {balances.length === 0 ? (
+          <EmptyState title={t.emptySourcesTitle}>{t.emptySourcesBody}</EmptyState>
+        ) : (
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {balances.map((b) => (
+              <li
+                key={b.balanceSourceId}
+                className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3"
+              >
+                <p className="text-sm text-zinc-600">{b.balanceSourceName}</p>
+                <p className="text-lg font-semibold text-zinc-900">
+                  {formatRupiah(b.balance)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
         <h2 className="text-sm font-semibold text-zinc-800">Catat transaksi</h2>
-        <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-zinc-600">Sumber saldo</span>
-            <select
-              className="rounded-lg border border-zinc-300 px-3 py-2"
-              value={balanceSourceId}
-              onChange={(e) => setBalanceSourceId(e.target.value)}
-              required
+        {sources.length === 0 ? (
+          <InputEmptyInForm />
+        ) : (
+          <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-5">
+            <FormSection title="Sumber & arah">
+              <Field
+                label="Sumber saldo"
+                htmlFor="tx-source"
+                hint={t.balanceSourceHint}
+              >
+                <select
+                  id="tx-source"
+                  className={selectClassName()}
+                  value={balanceSourceId}
+                  onChange={(e) => setBalanceSourceId(e.target.value)}
+                  required
+                >
+                  {sources.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field
+                label="Arah uang"
+                htmlFor="tx-direction"
+                hint={t.directionHint}
+              >
+                <select
+                  id="tx-direction"
+                  className={selectClassName()}
+                  value={direction}
+                  onChange={(e) =>
+                    setDirection(e.target.value as "in" | "out")
+                  }
+                >
+                  <option value="in">Uang masuk</option>
+                  <option value="out">Uang keluar</option>
+                </select>
+              </Field>
+            </FormSection>
+
+            <FormSection title="Jenis layanan">
+              <Field
+                label="Jenis transaksi"
+                htmlFor="tx-type"
+                hint={productTypeHint(productType)}
+              >
+                <select
+                  id="tx-type"
+                  className={selectClassName()}
+                  value={productType}
+                  onChange={(e) => setProductType(e.target.value)}
+                >
+                  {productTypes.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </FormSection>
+
+            <FormSection title="Nominal">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field
+                  label="Nominal (Rp)"
+                  htmlFor="tx-amount"
+                  hint={t.amountHint}
+                >
+                  <input
+                    id="tx-amount"
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                    placeholder={t.amountPlaceholder}
+                    className={inputClassName()}
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                  />
+                </Field>
+                <Field
+                  label={t.feeLabel}
+                  htmlFor="tx-fee"
+                  hint={t.feeHint}
+                >
+                  <input
+                    id="tx-fee"
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder={t.feePlaceholder}
+                    className={inputClassName()}
+                    value={fee}
+                    onChange={(e) => setFee(e.target.value)}
+                  />
+                </Field>
+              </div>
+            </FormSection>
+
+            <FormSection title="Tambahan">
+              <Field
+                label="ID transaksi PPOB"
+                htmlFor="tx-ref"
+                optional
+                hint={t.externalRefHint}
+              >
+                <input
+                  id="tx-ref"
+                  className={inputClassName()}
+                  placeholder={t.externalRefPlaceholder}
+                  value={externalRef}
+                  onChange={(e) => setExternalRef(e.target.value)}
+                />
+              </Field>
+              <Field
+                label="Catatan"
+                htmlFor="tx-note"
+                optional
+                hint={t.noteHint}
+              >
+                <input
+                  id="tx-note"
+                  className={inputClassName()}
+                  placeholder={t.notePlaceholder}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </Field>
+            </FormSection>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-11 rounded-lg bg-zinc-900 px-4 py-3 text-sm font-medium text-white disabled:opacity-60"
             >
-              {sources.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-zinc-600">Arah</span>
-              <select
-                className="rounded-lg border border-zinc-300 px-3 py-2"
-                value={direction}
-                onChange={(e) =>
-                  setDirection(e.target.value as "in" | "out")
-                }
-              >
-                <option value="in">Uang masuk</option>
-                <option value="out">Uang keluar</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-zinc-600">Jenis</span>
-              <select
-                className="rounded-lg border border-zinc-300 px-3 py-2"
-                value={productType}
-                onChange={(e) => setProductType(e.target.value)}
-              >
-                {productTypes.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-zinc-600">Nominal (Rp)</span>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                required
-                className="rounded-lg border border-zinc-300 px-3 py-2"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-zinc-600">Biaya admin (Rp)</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                className="rounded-lg border border-zinc-300 px-3 py-2"
-                value={fee}
-                onChange={(e) => setFee(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-zinc-600">ID transaksi app (opsional)</span>
-            <input
-              className="rounded-lg border border-zinc-300 px-3 py-2"
-              value={externalRef}
-              onChange={(e) => setExternalRef(e.target.value)}
-              placeholder="Payzone / PPOB"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-zinc-600">Catatan</span>
-            <input
-              className="rounded-lg border border-zinc-300 px-3 py-2"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="mt-2 rounded-lg bg-zinc-900 px-4 py-3 text-sm font-medium text-white disabled:opacity-60"
-          >
-            {submitting ? "Menyimpan…" : "Simpan"}
-          </button>
-        </form>
+              {submitting ? "Menyimpan…" : "Simpan transaksi"}
+            </button>
+          </form>
+        )}
       </section>
 
       <section>
@@ -260,38 +299,46 @@ export function Dashboard() {
         <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
           {transactions.length === 0 && (
             <li className="px-4 py-6 text-center text-sm text-zinc-500">
-              Belum ada transaksi
+              Belum ada transaksi — catat transaksi pertama di atas.
             </li>
           )}
-          {transactions.map((t) => (
+          {transactions.map((tx) => (
             <li
-              key={t.id}
+              key={tx.id}
               className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
                 <p className="text-sm font-medium text-zinc-900">
-                  {productTypeLabel(t.productType, productTypes)} ·{" "}
-                  {t.balanceSourceName}
+                  {productTypeLabel(tx.productType, productTypes)} ·{" "}
+                  {tx.balanceSourceName}
                 </p>
                 <p className="text-xs text-zinc-500">
-                  {t.direction === "in" ? "Uang masuk" : "Uang keluar"}
-                  {t.note ? ` — ${t.note}` : ""}
+                  {tx.direction === "in" ? "Uang masuk" : "Uang keluar"}
+                  {tx.note ? ` — ${tx.note}` : ""}
                 </p>
               </div>
               <p
                 className={
-                  t.direction === "in"
+                  tx.direction === "in"
                     ? "font-semibold text-emerald-700"
                     : "font-semibold text-amber-800"
                 }
               >
-                {t.direction === "in" ? "+" : "-"}
-                {formatRupiah(t.amount)}
+                {tx.direction === "in" ? "+" : "-"}
+                {formatRupiah(tx.amount)}
               </p>
             </li>
           ))}
         </ul>
       </section>
+    </div>
+  );
+}
+
+function InputEmptyInForm() {
+  return (
+    <div className="mt-4">
+      <EmptyState title={t.emptySourcesTitle}>{t.emptySourcesBody}</EmptyState>
     </div>
   );
 }

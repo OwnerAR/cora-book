@@ -1,9 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Alert } from "@/components/ui/Alert";
+import { Field, inputClassName } from "@/components/ui/Field";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { copy } from "@/lib/copy";
 import { getAuthConfig, login, verifyOtp } from "@/lib/api";
+
+const c = copy.login;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,7 +23,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     getAuthConfig()
-      .then((c) => setEmailOtpRequired(c.emailOtpRequired))
+      .then((cfg) => setEmailOtpRequired(cfg.emailOtpRequired))
       .catch(() => {});
   }, []);
 
@@ -58,95 +63,101 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-100 px-4">
       <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-bold text-zinc-900">Masuk Qora Book</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Pembukuan konter pulsa
-        </p>
+        <PageHeader
+          title="Masuk Qora Book"
+          subtitle="Pembukuan konter pulsa — akun dari admin cabang"
+        />
 
-        {!emailOtpRequired && step === "login" && (
-          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            2FA email nonaktif — disarankan aktifkan di pengaturan admin setelah
-            SMTP siap.
-          </p>
+        {emailOtpRequired && step === "login" && (
+          <div className="mt-4">
+            <Alert variant="info">
+              Setelah password, kode 6 digit akan dikirim ke email Anda.
+            </Alert>
+          </div>
         )}
 
         {error && (
-          <p className="mt-4 text-sm text-red-700" role="alert">
-            {error}
-          </p>
+          <div className="mt-4">
+            <Alert variant="error">{error}</Alert>
+          </div>
         )}
 
         {step === "login" ? (
-          <form onSubmit={onLogin} className="mt-6 flex flex-col gap-3">
-            <label className="text-sm">
-              <span className="text-zinc-600">Email</span>
+          <form onSubmit={onLogin} className="mt-6 flex flex-col gap-4">
+            <Field label="Email" htmlFor="login-email" hint={c.emailHint}>
               <input
+                id="login-email"
                 type="email"
                 required
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
+                autoComplete="email"
+                placeholder={c.emailPlaceholder}
+                className={inputClassName()}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-            </label>
-            <label className="text-sm">
-              <span className="text-zinc-600">Password</span>
+            </Field>
+            <Field label="Password" htmlFor="login-password" hint={c.passwordHint}>
               <input
+                id="login-password"
                 type="password"
                 required
                 minLength={8}
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
+                autoComplete="current-password"
+                placeholder={c.passwordPlaceholder}
+                className={inputClassName()}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-            </label>
+            </Field>
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 rounded-lg bg-zinc-900 py-3 text-sm font-medium text-white disabled:opacity-60"
+              className="min-h-11 rounded-lg bg-zinc-900 py-3 text-sm font-medium text-white disabled:opacity-60"
             >
-              {loading ? "Memproses…" : "Lanjut"}
+              {loading ? "Memproses…" : "Masuk"}
             </button>
           </form>
         ) : (
-          <form onSubmit={onVerifyOtp} className="mt-6 flex flex-col gap-3">
+          <form onSubmit={onVerifyOtp} className="mt-6 flex flex-col gap-4">
             <p className="text-sm text-zinc-600">
               Kode 6 digit dikirim ke <strong>{otpEmail}</strong>
             </p>
-            <label className="text-sm">
-              <span className="text-zinc-600">Kode OTP</span>
+            <Field
+              label="Kode OTP"
+              htmlFor="login-otp"
+              hint="Cek inbox atau folder spam."
+            >
               <input
+                id="login-otp"
                 inputMode="numeric"
                 pattern="[0-9]{6}"
                 maxLength={6}
                 required
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 tracking-widest"
+                placeholder="123456"
+                className={`${inputClassName()} tracking-widest`}
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               />
-            </label>
+            </Field>
             <button
               type="submit"
               disabled={loading}
-              className="rounded-lg bg-zinc-900 py-3 text-sm font-medium text-white disabled:opacity-60"
+              className="min-h-11 rounded-lg bg-zinc-900 py-3 text-sm font-medium text-white disabled:opacity-60"
             >
-              {loading ? "Memverifikasi…" : "Masuk"}
+              {loading ? "Memverifikasi…" : "Verifikasi & masuk"}
             </button>
             <button
               type="button"
               className="text-sm text-zinc-600 underline"
               onClick={() => setStep("login")}
             >
-              Kembali
+              Kembali ke password
             </button>
           </form>
         )}
 
         <p className="mt-6 text-center text-xs text-zinc-500">
-          Instalasi baru? Hubungi admin untuk akun pertama (
-          <Link href="/" className="underline">
-            beranda
-          </Link>
-          ).
+          Belum punya akun? Hubungi admin cabang.
         </p>
       </div>
     </div>

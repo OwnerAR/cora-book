@@ -3,6 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
+import { Alert } from "@/components/ui/Alert";
+import { Field, inputClassName } from "@/components/ui/Field";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { copy } from "@/lib/copy";
 import {
   getMe,
   getSecuritySettings,
@@ -97,18 +101,20 @@ function AdminSettingsContent() {
     }
   }
 
+  const a = copy.admin;
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-xl font-bold text-zinc-900">Pengaturan</h1>
+      <PageHeader title="Pengaturan" subtitle={a.settingsSubtitle} />
       {error && (
-        <p className="mt-2 text-sm text-red-700" role="alert">
-          {error}
-        </p>
+        <div className="mt-2">
+          <Alert variant="error">{error}</Alert>
+        </div>
       )}
       {ok && (
-        <p className="mt-2 text-sm text-emerald-700" role="status">
-          {ok}
-        </p>
+        <div className="mt-2">
+          <Alert variant="success">{ok}</Alert>
+        </div>
       )}
 
       <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-4">
@@ -128,81 +134,111 @@ function AdminSettingsContent() {
 
       <form
         onSubmit={saveSmtp}
-        className="mt-6 space-y-3 rounded-xl border border-zinc-200 bg-white p-4"
+        className="mt-6 flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4"
       >
-        <h2 className="text-sm font-semibold">SMTP</h2>
-        <input
-          placeholder="Host"
-          required
-          className="w-full rounded-lg border px-3 py-2 text-sm"
-          value={host}
-          onChange={(e) => setHost(e.target.value)}
-        />
-        <input
-          type="number"
-          placeholder="Port"
-          required
-          className="w-full rounded-lg border px-3 py-2 text-sm"
-          value={port}
-          onChange={(e) => setPort(Number(e.target.value))}
-        />
-        <input
-          placeholder="Username"
-          className="w-full rounded-lg border px-3 py-2 text-sm"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-        <input
-          type="password"
-          placeholder="Password SMTP (kosongkan jika tidak diubah)"
-          className="w-full rounded-lg border px-3 py-2 text-sm"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <input
-          type="email"
-          placeholder="Email pengirim"
-          required
-          className="w-full rounded-lg border px-3 py-2 text-sm"
-          value={fromEmail}
-          onChange={(e) => setFromEmail(e.target.value)}
-        />
-        <input
-          placeholder="Nama pengirim"
-          className="w-full rounded-lg border px-3 py-2 text-sm"
-          value={fromName}
-          onChange={(e) => setFromName(e.target.value)}
-        />
-        <label className="flex items-center gap-2 text-sm">
+        <h2 className="text-sm font-semibold">SMTP (kirim email OTP)</h2>
+        <Field label="Host SMTP" htmlFor="smtp-host" hint={a.smtpHostHint}>
+          <input
+            id="smtp-host"
+            required
+            placeholder={a.smtpHostPlaceholder}
+            className={inputClassName()}
+            value={host}
+            onChange={(e) => setHost(e.target.value)}
+          />
+        </Field>
+        <Field label="Port" htmlFor="smtp-port" hint={a.smtpPortHint}>
+          <input
+            id="smtp-port"
+            type="number"
+            required
+            placeholder="587"
+            className={inputClassName()}
+            value={port}
+            onChange={(e) => setPort(Number(e.target.value))}
+          />
+        </Field>
+        <Field label="Username SMTP" htmlFor="smtp-user" hint={a.smtpUserHint}>
+          <input
+            id="smtp-user"
+            placeholder="user@email.com"
+            className={inputClassName()}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </Field>
+        <Field
+          label="Password SMTP"
+          htmlFor="smtp-pass"
+          optional
+          hint="Kosongkan jika tidak mengubah password yang sudah tersimpan."
+        >
+          <input
+            id="smtp-pass"
+            type="password"
+            placeholder="••••••••"
+            className={inputClassName()}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </Field>
+        <Field label="Email pengirim" htmlFor="smtp-from" hint={a.smtpFromHint}>
+          <input
+            id="smtp-from"
+            type="email"
+            required
+            placeholder="noreply@konteranda.com"
+            className={inputClassName()}
+            value={fromEmail}
+            onChange={(e) => setFromEmail(e.target.value)}
+          />
+        </Field>
+        <Field label="Nama pengirim" htmlFor="smtp-from-name">
+          <input
+            id="smtp-from-name"
+            placeholder="Qora Book"
+            className={inputClassName()}
+            value={fromName}
+            onChange={(e) => setFromName(e.target.value)}
+          />
+        </Field>
+        <label className="flex items-center gap-2 text-sm text-zinc-800">
           <input
             type="checkbox"
             checked={useTls}
             onChange={(e) => setUseTls(e.target.checked)}
           />
-          Gunakan TLS
+          Gunakan TLS (disarankan untuk port 587)
         </label>
         <button
           type="submit"
-          className="w-full rounded-lg bg-zinc-900 py-2 text-sm text-white"
+          className="min-h-11 w-full rounded-lg bg-zinc-900 py-2 text-sm text-white"
         >
           Simpan SMTP
         </button>
-        <div className="flex gap-2">
-          <input
-            type="email"
-            placeholder="Email tujuan tes"
-            className="flex-1 rounded-lg border px-3 py-2 text-sm"
-            value={testTo}
-            onChange={(e) => setTestTo(e.target.value)}
-          />
-          <button
-            type="button"
-            onClick={() => void onTestSmtp()}
-            className="rounded-lg border px-4 py-2 text-sm"
-          >
-            Tes kirim
-          </button>
-        </div>
+        <Field
+          label="Tes kirim email"
+          htmlFor="smtp-test"
+          hint={a.smtpTestHint}
+        >
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="smtp-test"
+              type="email"
+              placeholder="admin@konteranda.com"
+              className={inputClassName("flex-1")}
+              value={testTo}
+              onChange={(e) => setTestTo(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => void onTestSmtp()}
+              className="min-h-11 shrink-0 rounded-lg border px-4 py-2 text-sm"
+            >
+              Tes kirim
+            </button>
+          </div>
+        </Field>
       </form>
     </div>
   );
