@@ -11,16 +11,15 @@ import (
 )
 
 type ConsignmentSaleInput struct {
-	SupplierName   string
-	ItemNote       string
-	SaleAmount     decimal.Decimal
-	Commission     decimal.Decimal
-	CashSourceID   string
+	StockID      string
+	SaleAmount   decimal.Decimal
+	Commission   decimal.Decimal
+	CashSourceID string
 }
 
 func (s *Service) RecordConsignmentSale(ctx context.Context, in ConsignmentSaleInput) (model.ConsignmentPayable, error) {
-	if strings.TrimSpace(in.SupplierName) == "" {
-		return model.ConsignmentPayable{}, fmt.Errorf("nama penitip wajib diisi")
+	if strings.TrimSpace(in.StockID) == "" {
+		return model.ConsignmentPayable{}, fmt.Errorf("pilih barang titip dari stok")
 	}
 	if in.SaleAmount.LessThanOrEqual(decimal.Zero) {
 		return model.ConsignmentPayable{}, fmt.Errorf("harga laku harus lebih dari nol")
@@ -43,8 +42,45 @@ func (s *Service) RecordConsignmentSale(ctx context.Context, in ConsignmentSaleI
 	if !ok {
 		return model.ConsignmentPayable{}, fmt.Errorf("sumber kas tidak ditemukan")
 	}
-	return s.repo.ConsignmentSale(ctx, bid, in.CashSourceID,
-		strings.TrimSpace(in.SupplierName), strings.TrimSpace(in.ItemNote), in.SaleAmount, in.Commission)
+	return s.repo.ConsignmentSale(ctx, bid, in.StockID, in.CashSourceID, in.SaleAmount, in.Commission)
+}
+
+func (s *Service) ListConsignmentStock(ctx context.Context, includeZero bool) ([]model.ConsignmentStock, error) {
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListConsignmentStock(ctx, bid, includeZero)
+}
+
+func (s *Service) ReceiveConsignmentStock(ctx context.Context, supplierName, productName, note string, qty int) (model.ConsignmentStock, error) {
+	if strings.TrimSpace(supplierName) == "" || strings.TrimSpace(productName) == "" {
+		return model.ConsignmentStock{}, fmt.Errorf("nama penitip dan produk wajib diisi")
+	}
+	if qty < 1 {
+		return model.ConsignmentStock{}, fmt.Errorf("jumlah minimal 1")
+	}
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return model.ConsignmentStock{}, err
+	}
+	return s.repo.ReceiveConsignmentStock(ctx, bid,
+		strings.TrimSpace(supplierName), strings.TrimSpace(productName), strings.TrimSpace(note), qty)
+}
+
+func (s *Service) PatchConsignmentStock(ctx context.Context, id string, qty int, note string) (model.ConsignmentStock, error) {
+	if qty < 0 {
+		return model.ConsignmentStock{}, fmt.Errorf("stok tidak boleh negatif")
+	}
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return model.ConsignmentStock{}, err
+	}
+	sRow, err := s.repo.PatchConsignmentStock(ctx, bid, id, qty, note)
+	if err == repository.ErrNotFound {
+		return model.ConsignmentStock{}, fmt.Errorf("stok tidak ditemukan")
+	}
+	return sRow, err
 }
 
 func (s *Service) ListConsignmentPayables(ctx context.Context, status string) ([]model.ConsignmentPayable, error) {

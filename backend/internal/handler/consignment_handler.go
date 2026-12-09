@@ -9,8 +9,7 @@ import (
 )
 
 type consignmentSaleBody struct {
-	SupplierName string `json:"supplierName"`
-	ItemNote     string `json:"itemNote"`
+	StockID      string `json:"stockId"`
 	SaleAmount   string `json:"saleAmount"`
 	Commission   string `json:"commission"`
 	CashSourceID string `json:"cashSourceId"`
@@ -33,17 +32,44 @@ func (h *Handler) consignmentSale(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := h.svc.RecordConsignmentSale(r.Context(), service.ConsignmentSaleInput{
-		SupplierName: body.SupplierName,
-		ItemNote:     body.ItemNote,
-		SaleAmount:   sale,
-		Commission:   commission,
-		CashSourceID: body.CashSourceID,
+		StockID: body.StockID, SaleAmount: sale, Commission: commission, CashSourceID: body.CashSourceID,
 	})
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusCreated, p)
+}
+
+func (h *Handler) listConsignmentStock(w http.ResponseWriter, r *http.Request) {
+	includeZero := r.URL.Query().Get("all") == "1"
+	list, err := h.svc.ListConsignmentStock(r.Context(), includeZero)
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type consignmentReceiveBody struct {
+	SupplierName string `json:"supplierName"`
+	ProductName  string `json:"productName"`
+	Qty          int    `json:"qty"`
+	Note         string `json:"note"`
+}
+
+func (h *Handler) receiveConsignmentStock(w http.ResponseWriter, r *http.Request) {
+	var body consignmentReceiveBody
+	if err := jsonNewDecoder(r, &body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	s, err := h.svc.ReceiveConsignmentStock(r.Context(), body.SupplierName, body.ProductName, body.Note, body.Qty)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, s)
 }
 
 func (h *Handler) listConsignmentPayables(w http.ResponseWriter, r *http.Request) {

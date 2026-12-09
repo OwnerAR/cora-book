@@ -63,14 +63,27 @@ const ProductTypePenyesuaian = "penyesuaian_saldo"
 const ProductTypeSaldoAwal = "saldo_awal"
 
 type CreateTransactionInput struct {
-	BranchID        string
-	BalanceSourceID string
-	Direction       string
-	ProductType     string
-	Amount          decimal.Decimal
-	Fee             decimal.Decimal
-	ExternalRef     string
-	Note            string
+	BranchID         string
+	BalanceSourceID  string
+	ModalSourceID    string
+	InflowSourceID   string
+	Direction        string
+	ProductType      string
+	Amount           decimal.Decimal
+	Fee              decimal.Decimal
+	ExternalRef      string
+	Note             string
+}
+
+type ConsignmentStock struct {
+	ID           string    `json:"id"`
+	BranchID     string    `json:"branchId"`
+	SupplierName string    `json:"supplierName"`
+	ProductName  string    `json:"productName"`
+	Qty          int       `json:"qty"`
+	Note         string    `json:"note,omitempty"`
+	CreatedAt    time.Time `json:"createdAt"`
+	UpdatedAt    time.Time `json:"updatedAt"`
 }
 
 // ProductType daftar jenis layanan konter (ubah di sini + productTypeHints di web).
@@ -104,6 +117,7 @@ type ConsignmentPayable struct {
 	Status                    string          `json:"status"`
 	SaleTransactionID         string          `json:"saleTransactionId,omitempty"`
 	SettlementTransactionID   string          `json:"settlementTransactionId,omitempty"`
+	ConsignmentStockID        string          `json:"consignmentStockId,omitempty"`
 	CreatedAt                 time.Time       `json:"createdAt"`
 	SettledAt                 *time.Time      `json:"settledAt,omitempty"`
 }

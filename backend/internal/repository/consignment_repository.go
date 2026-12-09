@@ -15,10 +15,10 @@ func (r *Repository) InsertConsignmentPayable(ctx context.Context, tx pgx.Tx, p 
 	err := tx.QueryRow(ctx, `
 		INSERT INTO consignment_payables (
 			branch_id, supplier_name, item_note, sale_amount, commission, modal_amount,
-			status, sale_transaction_id
-		) VALUES ($1::uuid, $2, $3, $4, $5, $6, 'open', $7)
+			status, sale_transaction_id, consignment_stock_id
+		) VALUES ($1::uuid, $2, $3, $4, $5, $6, 'open', $7, NULLIF($8, '')::uuid)
 		RETURNING id::text, created_at
-	`, p.BranchID, p.SupplierName, p.ItemNote, p.SaleAmount, p.Commission, p.ModalAmount, p.SaleTransactionID).
+	`, p.BranchID, p.SupplierName, p.ItemNote, p.SaleAmount, p.Commission, p.ModalAmount, p.SaleTransactionID, p.ConsignmentStockID).
 		Scan(&p.ID, &p.CreatedAt)
 	p.Status = "open"
 	return p, err
@@ -30,6 +30,7 @@ func (r *Repository) ListConsignmentPayables(ctx context.Context, branchID, stat
 			sale_amount, commission, modal_amount, status::text,
 			COALESCE(sale_transaction_id::text, ''),
 			COALESCE(settlement_transaction_id::text, ''),
+			COALESCE(consignment_stock_id::text, ''),
 			created_at, settled_at
 		FROM consignment_payables
 		WHERE branch_id = $1::uuid AND ($2 = '' OR status::text = $2)
@@ -45,7 +46,7 @@ func (r *Repository) ListConsignmentPayables(ctx context.Context, branchID, stat
 		var settledAt *time.Time
 		if err := rows.Scan(&p.ID, &p.BranchID, &p.SupplierName, &p.ItemNote,
 			&p.SaleAmount, &p.Commission, &p.ModalAmount, &p.Status,
-			&p.SaleTransactionID, &p.SettlementTransactionID, &p.CreatedAt, &settledAt); err != nil {
+			&p.SaleTransactionID, &p.SettlementTransactionID, &p.ConsignmentStockID, &p.CreatedAt, &settledAt); err != nil {
 			return nil, err
 		}
 		p.SettledAt = settledAt
@@ -62,12 +63,13 @@ func (r *Repository) GetConsignmentPayable(ctx context.Context, branchID, id str
 			sale_amount, commission, modal_amount, status::text,
 			COALESCE(sale_transaction_id::text, ''),
 			COALESCE(settlement_transaction_id::text, ''),
+			COALESCE(consignment_stock_id::text, ''),
 			created_at, settled_at
 		FROM consignment_payables
 		WHERE id = $1 AND branch_id = $2::uuid
 	`, id, branchID).Scan(&p.ID, &p.BranchID, &p.SupplierName, &p.ItemNote,
 		&p.SaleAmount, &p.Commission, &p.ModalAmount, &p.Status,
-		&p.SaleTransactionID, &p.SettlementTransactionID, &p.CreatedAt, &settledAt)
+		&p.SaleTransactionID, &p.SettlementTransactionID, &p.ConsignmentStockID, &p.CreatedAt, &settledAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, ErrNotFound
 	}
@@ -90,7 +92,7 @@ func (r *Repository) SettleConsignmentPayable(ctx context.Context, branchID, id,
 	return nil
 }
 
-func (r *Repository) ConsignmentSale(ctx context.Context, branchID, cashSourceID, supplierName, itemNote string,
+func (r *Repository) ConsignmentSale(ctx context.Context, branchID, stockID, cashSourceID string,
 	saleAmount, commission decimal.Decimal) (model.ConsignmentPayable, error) {
 
 	modal := saleAmount.Sub(commission)
@@ -99,6 +101,16 @@ func (r *Repository) ConsignmentSale(ctx context.Context, branchID, cashSourceID
 		return model.ConsignmentPayable{}, err
 	}
 	defer tx.Rollback(ctx)
+
+	stock, err := r.DecrementConsignmentStockTx(ctx, tx, branchID, stockID)
+	if err == ErrNotFound {
+		return model.ConsignmentPayable{}, fmt.Errorf("stok titip tidak cukup atau tidak ditemukan")
+	}
+	if err != nil {
+		return model.ConsignmentPayable{}, err
+	}
+	itemNote := stock.ProductName
+	supplierName := stock.SupplierName
 
 	var t model.Transaction
 	err = tx.QueryRow(ctx, `
@@ -112,13 +124,14 @@ func (r *Repository) ConsignmentSale(ctx context.Context, branchID, cashSourceID
 	}
 
 	p := model.ConsignmentPayable{
-		BranchID:          branchID,
-		SupplierName:      supplierName,
-		ItemNote:          itemNote,
-		SaleAmount:        saleAmount,
-		Commission:        commission,
-		ModalAmount:       modal,
-		SaleTransactionID: t.ID,
+		BranchID:           branchID,
+		SupplierName:       supplierName,
+		ItemNote:           itemNote,
+		SaleAmount:         saleAmount,
+		Commission:         commission,
+		ModalAmount:        modal,
+		SaleTransactionID:  t.ID,
+		ConsignmentStockID: stock.ID,
 	}
 	p, err = r.InsertConsignmentPayable(ctx, tx, p)
 	if err != nil {

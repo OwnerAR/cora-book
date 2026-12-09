@@ -24,6 +24,10 @@ export const copy = {
   transaction: {
     pageSubtitle: "Catat uang masuk atau keluar — kurang dari 30 detik.",
     balanceSourceHint: "Dari mana uangnya? Mis. Kas laci, Saldo Payzone.",
+    modalSourceLabel: "Modal dipotong dari",
+    modalSourceHint: "Sumber yang terpotong, mis. Saldo PPOB saat isi pulsa.",
+    inflowSourceLabel: "Uang masuk ke",
+    inflowSourceHint: "Tempat uang pelanggan masuk, biasanya Kas laci.",
     directionHint: "Uang masuk = ke konter. Uang keluar = keluar dari sumber ini.",
     productHint: "Pilih jenis layanan yang baru dilayani.",
     amountPlaceholder: "50000",

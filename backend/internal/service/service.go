@@ -14,6 +14,7 @@ type Repository interface {
 	ListBalanceSources(ctx context.Context, branchID string) ([]model.BalanceSource, error)
 	ListTransactions(ctx context.Context, branchID string, limit int) ([]model.Transaction, error)
 	CreateTransaction(ctx context.Context, in model.CreateTransactionInput) (model.Transaction, error)
+	CreateSplitInflowTransaction(ctx context.Context, branchID, modalSourceID, inflowSourceID, productType string, buyAmount, fee decimal.Decimal, externalRef, note string) (model.Transaction, error)
 	BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error)
 	DailyReport(ctx context.Context, branchID string, day time.Time) (model.DailyReport, error)
 	BalanceSourceExists(ctx context.Context, branchID, id string) (bool, error)
@@ -30,9 +31,12 @@ type Repository interface {
 	BalanceSourceHasTransactions(ctx context.Context, branchID, id string) (bool, error)
 	BalanceSourceReferencedByInventory(ctx context.Context, id string) (bool, error)
 	LakupandaiTransfer(ctx context.Context, branchID, bankSourceID, lakupandaiSourceID string, amount, commission decimal.Decimal, externalRef, note string) error
-	ConsignmentSale(ctx context.Context, branchID, cashSourceID, supplierName, itemNote string, saleAmount, commission decimal.Decimal) (model.ConsignmentPayable, error)
+	ConsignmentSale(ctx context.Context, branchID, stockID, cashSourceID string, saleAmount, commission decimal.Decimal) (model.ConsignmentPayable, error)
 	ListConsignmentPayables(ctx context.Context, branchID, status string) ([]model.ConsignmentPayable, error)
 	ConsignmentSettle(ctx context.Context, branchID, payableID, cashSourceID, note string) (model.ConsignmentPayable, error)
+	ListConsignmentStock(ctx context.Context, branchID string, includeZero bool) ([]model.ConsignmentStock, error)
+	ReceiveConsignmentStock(ctx context.Context, branchID, supplierName, productName, note string, qty int) (model.ConsignmentStock, error)
+	PatchConsignmentStock(ctx context.Context, branchID, id string, qty int, note string) (model.ConsignmentStock, error)
 }
 
 func branchFromContext(ctx context.Context) (string, error) {
@@ -112,5 +116,31 @@ func (s *Service) CreateTransaction(ctx context.Context, in model.CreateTransact
 	if !ok {
 		return model.Transaction{}, fmt.Errorf("sumber saldo tidak ditemukan")
 	}
+
+	modal := in.ModalSourceID
+	inflow := in.InflowSourceID
+	if in.Direction == "in" && modal != "" && inflow != "" && modal != inflow {
+		okModal, err := s.repo.BalanceSourceExists(ctx, bid, modal)
+		if err != nil {
+			return model.Transaction{}, err
+		}
+		okIn, err := s.repo.BalanceSourceExists(ctx, bid, inflow)
+		if err != nil {
+			return model.Transaction{}, err
+		}
+		if !okModal || !okIn {
+			return model.Transaction{}, fmt.Errorf("sumber saldo tidak ditemukan")
+		}
+		buyAmount := in.Amount.Sub(in.Fee)
+		if buyAmount.LessThanOrEqual(decimal.Zero) {
+			return model.Transaction{}, fmt.Errorf("harga beli harus lebih dari nol")
+		}
+		if !buyAmount.Add(in.Fee).Equal(in.Amount) {
+			return model.Transaction{}, fmt.Errorf("harga jual harus sama dengan beli plus komisi")
+		}
+		return s.repo.CreateSplitInflowTransaction(ctx, bid, modal, inflow,
+			in.ProductType, buyAmount, in.Fee, in.ExternalRef, in.Note)
+	}
+
 	return s.repo.CreateTransaction(ctx, in)
 }

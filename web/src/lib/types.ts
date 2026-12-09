@@ -78,12 +78,25 @@ export type FeeRecommendation = {
 
 export type CreateTransactionPayload = {
   balanceSourceId: string;
+  modalSourceId?: string;
+  inflowSourceId?: string;
   direction: "in" | "out";
   productType: string;
   amount: string;
   fee?: string;
   externalRef?: string;
   note?: string;
+};
+
+export type ConsignmentStock = {
+  id: string;
+  branchId: string;
+  supplierName: string;
+  productName: string;
+  qty: number;
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type User = {

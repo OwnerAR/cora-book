@@ -46,6 +46,27 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Post("/fee-recommendations", h.createFeeRecommendation)
 	r.Patch("/fee-recommendations/{id}", h.patchFeeRecommendation)
 	r.Delete("/fee-recommendations/{id}", h.deleteFeeRecommendation)
+	r.Patch("/consignment/stock/{id}", h.patchConsignmentStock)
+}
+
+type patchConsignmentStockBody struct {
+	Qty  int    `json:"qty"`
+	Note string `json:"note"`
+}
+
+func (h *AdminHandler) patchConsignmentStock(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body patchConsignmentStockBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	s, err := h.book.PatchConsignmentStock(r.Context(), id, body.Qty, body.Note)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, s)
 }
 
 func (h *AdminHandler) listBranches(w http.ResponseWriter, r *http.Request) {

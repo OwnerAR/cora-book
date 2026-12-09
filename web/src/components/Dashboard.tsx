@@ -54,6 +54,8 @@ export function Dashboard() {
   const [submitting, setSubmitting] = useState(false);
 
   const [balanceSourceId, setBalanceSourceId] = useState("");
+  const [modalSourceId, setModalSourceId] = useState("");
+  const [inflowSourceId, setInflowSourceId] = useState("");
   const [direction, setDirection] = useState<"in" | "out">("in");
   const [productType, setProductType] = useState("pulsa");
   const [amount, setAmount] = useState("");
@@ -83,6 +85,10 @@ export function Dashboard() {
       );
     }
     setBalanceSourceId((prev) => prev || s[0]?.id || "");
+    const ppob = s.find((x) => x.kind === "ppob");
+    const cash = s.find((x) => x.kind === "cash");
+    setModalSourceId((prev) => prev || ppob?.id || s[0]?.id || "");
+    setInflowSourceId((prev) => prev || cash?.id || s[0]?.id || "");
   }, []);
 
   useAsyncMount(async (isActive) => {
@@ -137,9 +143,17 @@ export function Dashboard() {
     setSubmitting(true);
     setError(null);
     const txAmount = direction === "in" ? sellPrice : amount;
+    const split =
+      direction === "in" &&
+      modalSourceId &&
+      inflowSourceId &&
+      modalSourceId !== inflowSourceId;
     try {
       await createTransaction({
-        balanceSourceId,
+        balanceSourceId:
+          direction === "in" ? inflowSourceId : balanceSourceId,
+        modalSourceId: split ? modalSourceId : undefined,
+        inflowSourceId: split ? inflowSourceId : undefined,
         direction,
         productType,
         amount: txAmount,
@@ -204,25 +218,68 @@ export function Dashboard() {
         ) : (
           <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-5">
             <FormSection title="Sumber & arah">
-              <Field
-                label="Sumber saldo"
-                htmlFor="tx-source"
-                hint={t.balanceSourceHint}
-              >
-                <select
-                  id="tx-source"
-                  className={selectClassName()}
-                  value={balanceSourceId}
-                  onChange={(e) => setBalanceSourceId(e.target.value)}
-                  required
+              {direction === "in" ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label={t.modalSourceLabel}
+                    htmlFor="tx-modal"
+                    hint={t.modalSourceHint}
+                  >
+                    <select
+                      id="tx-modal"
+                      className={selectClassName()}
+                      value={modalSourceId}
+                      onChange={(e) => setModalSourceId(e.target.value)}
+                      required
+                    >
+                      {sources.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field
+                    label={t.inflowSourceLabel}
+                    htmlFor="tx-inflow"
+                    hint={t.inflowSourceHint}
+                  >
+                    <select
+                      id="tx-inflow"
+                      className={selectClassName()}
+                      value={inflowSourceId}
+                      onChange={(e) => setInflowSourceId(e.target.value)}
+                      required
+                    >
+                      {sources.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+              ) : (
+                <Field
+                  label="Sumber saldo"
+                  htmlFor="tx-source"
+                  hint={t.balanceSourceHint}
                 >
-                  {sources.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+                  <select
+                    id="tx-source"
+                    className={selectClassName()}
+                    value={balanceSourceId}
+                    onChange={(e) => setBalanceSourceId(e.target.value)}
+                    required
+                  >
+                    {sources.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
               <Field
                 label="Arah uang"
                 htmlFor="tx-direction"

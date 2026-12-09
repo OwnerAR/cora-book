@@ -81,6 +81,8 @@ func (h *Handler) Router() http.Handler {
 		r.Post("/transactions", h.createTransaction)
 		r.Post("/agent/lakupandai/tarik-tunai", h.lakupandaiTarikTunai)
 		r.Post("/agent/lakupandai/transfer", h.lakupandaiTransfer)
+		r.Get("/consignment/stock", h.listConsignmentStock)
+		r.Post("/consignment/stock/receive", h.receiveConsignmentStock)
 		r.Post("/consignment/sales", h.consignmentSale)
 		r.Get("/consignment/payables", h.listConsignmentPayables)
 		r.Post("/consignment/payables/{id}/settle", h.settleConsignmentPayable)
@@ -138,6 +140,8 @@ func (h *Handler) listTransactions(w http.ResponseWriter, r *http.Request) {
 
 type createTransactionBody struct {
 	BalanceSourceID string `json:"balanceSourceId"`
+	ModalSourceID   string `json:"modalSourceId"`
+	InflowSourceID  string `json:"inflowSourceId"`
 	Direction       string `json:"direction"`
 	ProductType     string `json:"productType"`
 	Amount          string `json:"amount"`
@@ -165,8 +169,14 @@ func (h *Handler) createTransaction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	balanceID := body.BalanceSourceID
+	if body.InflowSourceID != "" {
+		balanceID = body.InflowSourceID
+	}
 	tx, err := h.svc.CreateTransaction(r.Context(), model.CreateTransactionInput{
-		BalanceSourceID: body.BalanceSourceID,
+		BalanceSourceID: balanceID,
+		ModalSourceID:   body.ModalSourceID,
+		InflowSourceID:  body.InflowSourceID,
 		Direction:       body.Direction,
 		ProductType:     body.ProductType,
 		Amount:          amount,

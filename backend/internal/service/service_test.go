@@ -21,6 +21,11 @@ func (fakeRepo) ListTransactions(context.Context, string, int) ([]model.Transact
 func (fakeRepo) CreateTransaction(context.Context, model.CreateTransactionInput) (model.Transaction, error) {
 	return model.Transaction{}, nil
 }
+func (fakeRepo) CreateSplitInflowTransaction(
+	context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, string, string,
+) (model.Transaction, error) {
+	return model.Transaction{}, nil
+}
 func (fakeRepo) BalanceSummaries(context.Context, string) ([]model.BalanceSummary, error) {
 	return nil, nil
 }
@@ -67,7 +72,7 @@ func (fakeRepo) BalanceSourceReferencedByInventory(context.Context, string) (boo
 func (fakeRepo) LakupandaiTransfer(context.Context, string, string, string, decimal.Decimal, decimal.Decimal, string, string) error {
 	return nil
 }
-func (fakeRepo) ConsignmentSale(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal) (model.ConsignmentPayable, error) {
+func (fakeRepo) ConsignmentSale(context.Context, string, string, string, decimal.Decimal, decimal.Decimal) (model.ConsignmentPayable, error) {
 	return model.ConsignmentPayable{}, nil
 }
 func (fakeRepo) ListConsignmentPayables(context.Context, string, string) ([]model.ConsignmentPayable, error) {
@@ -75,6 +80,15 @@ func (fakeRepo) ListConsignmentPayables(context.Context, string, string) ([]mode
 }
 func (fakeRepo) ConsignmentSettle(context.Context, string, string, string, string) (model.ConsignmentPayable, error) {
 	return model.ConsignmentPayable{}, nil
+}
+func (fakeRepo) ListConsignmentStock(context.Context, string, bool) ([]model.ConsignmentStock, error) {
+	return nil, nil
+}
+func (fakeRepo) ReceiveConsignmentStock(context.Context, string, string, string, string, int) (model.ConsignmentStock, error) {
+	return model.ConsignmentStock{}, nil
+}
+func (fakeRepo) PatchConsignmentStock(context.Context, string, string, int, string) (model.ConsignmentStock, error) {
+	return model.ConsignmentStock{}, nil
 }
 
 func TestCreateTransactionValidation(t *testing.T) {

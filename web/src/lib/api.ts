@@ -18,6 +18,7 @@ import type {
   VoucherSale,
   FeeRecommendation,
   ConsignmentPayable,
+  ConsignmentStock,
 } from "./types";
 
 const base = () =>
@@ -212,9 +213,33 @@ export const lakupandaiTransfer = (body: {
     body: JSON.stringify(body),
   });
 
-export const recordConsignmentSale = (body: {
+export const getConsignmentStock = (all = false) =>
+  apiList<ConsignmentStock>(
+    `/api/consignment/stock${all ? "?all=1" : ""}`,
+  );
+
+export const receiveConsignmentStock = (body: {
   supplierName: string;
-  itemNote: string;
+  productName: string;
+  qty: number;
+  note?: string;
+}) =>
+  api<ConsignmentStock>("/api/consignment/stock/receive", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const patchAdminConsignmentStock = (
+  id: string,
+  body: { qty: number; note?: string },
+) =>
+  api<ConsignmentStock>(`/api/admin/consignment/stock/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+
+export const recordConsignmentSale = (body: {
+  stockId: string;
   saleAmount: string;
   commission: string;
   cashSourceId: string;
