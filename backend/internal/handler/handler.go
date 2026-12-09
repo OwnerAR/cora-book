@@ -52,11 +52,15 @@ func (h *Handler) Router() http.Handler {
 
 	r.Get("/health", h.health)
 
+	requireAuth := auth.RequireAuth(h.authSvc.SessionUser)
+
 	r.Route("/api/auth", func(r chi.Router) {
 		h.authH.MountPublic(r)
+		r.Group(func(r chi.Router) {
+			r.Use(requireAuth)
+			r.Patch("/me", h.authH.PatchMe)
+		})
 	})
-
-	requireAuth := auth.RequireAuth(h.authSvc.SessionUser)
 
 	r.Route("/api/admin", func(r chi.Router) {
 		r.Use(requireAuth)

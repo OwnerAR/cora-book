@@ -56,6 +56,21 @@ export const copy = {
     emptyVariantsBody:
       "Minta admin mengatur varian dan stok di menu Stok voucher.",
   },
+  profile: {
+    title: "Profil akun",
+    subtitle: "Kelola email login dan password Anda.",
+    currentPasswordHint: "Wajib untuk mengubah email atau password.",
+    emailLabel: "Email login baru",
+    emailPlaceholder: "kasir@konteranda.com",
+    newPasswordLabel: "Password baru",
+    newPasswordConfirm: "Ulangi password baru",
+    saveEmail: "Simpan email",
+    savePassword: "Simpan password",
+    logout: "Keluar dari akun",
+    successEmail: "Email berhasil diperbarui.",
+    successPassword: "Password berhasil diperbarui.",
+    passwordMismatch: "Password baru tidak sama.",
+  },
   admin: {
     saldoSubtitle: "Atur saldo awal dan penyesuaian per Kas / PPOB / rekening.",
     openingHint: "Saldo saat pertama kali pakai Qora Book di sumber ini.",

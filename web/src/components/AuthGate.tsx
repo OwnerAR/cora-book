@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AppSidebar } from "@/components/AppSidebar";
+import { ProfileModal } from "@/components/ProfileModal";
 import { getMe, logout } from "@/lib/api";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import type { User } from "@/lib/types";
@@ -11,6 +12,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   useAsyncMount(async (isActive) => {
     try {
@@ -38,68 +41,37 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-zinc-100">
-      <nav className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div className="text-sm">
-            <span className="font-medium text-zinc-900">{user.nama}</span>
-            <span className="text-zinc-500">
-              {" "}
-              · {user.cabangName ?? "Cabang"} · {user.role}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-3 text-sm">
-            <Link href="/" className="text-zinc-700 hover:text-zinc-900">
-              Catat
-            </Link>
-            <Link href="/voucher" className="text-zinc-700 hover:text-zinc-900">
-              Voucher
-            </Link>
-            {user.role === "admin" && (
-              <>
-                <Link
-                  href="/admin/users"
-                  className="text-zinc-700 hover:text-zinc-900"
-                >
-                  Pengguna
-                </Link>
-                <Link
-                  href="/admin/saldo"
-                  className="text-zinc-700 hover:text-zinc-900"
-                >
-                  Saldo
-                </Link>
-                <Link
-                  href="/admin/laporan"
-                  className="text-zinc-700 hover:text-zinc-900"
-                >
-                  Laporan
-                </Link>
-                <Link
-                  href="/admin/stok-voucher"
-                  className="text-zinc-700 hover:text-zinc-900"
-                >
-                  Stok voucher
-                </Link>
-                <Link
-                  href="/admin/settings"
-                  className="text-zinc-700 hover:text-zinc-900"
-                >
-                  Pengaturan
-                </Link>
-              </>
-            )}
-            <button
-              type="button"
-              onClick={() => void onLogout()}
-              className="text-red-700 hover:text-red-900"
-            >
-              Keluar
-            </button>
-          </div>
-        </div>
-      </nav>
-      {children}
+    <div className="flex min-h-screen bg-zinc-100">
+      <AppSidebar
+        user={user}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
+        onOpenProfile={() => setProfileOpen(true)}
+      />
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3 md:hidden">
+          <button
+            type="button"
+            aria-label="Buka menu"
+            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+            onClick={() => setMobileNavOpen(true)}
+          >
+            Menu
+          </button>
+          <span className="font-semibold text-zinc-900">Qora Book</span>
+        </header>
+        <main className="min-w-0 flex-1 overflow-auto">{children}</main>
+      </div>
+      {profileOpen && (
+        <ProfileModal
+          key={user.id}
+          open
+          user={user}
+          onClose={() => setProfileOpen(false)}
+          onUserUpdated={(u) => setUser(u)}
+          onLogout={() => void onLogout()}
+        />
+      )}
     </div>
   );
 }

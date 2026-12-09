@@ -108,6 +108,40 @@ func (r *AuthRepository) UpdateUser(ctx context.Context, id, name, phone, role, 
 	return err
 }
 
+func (r *AuthRepository) GetPasswordHash(ctx context.Context, userID string) (string, error) {
+	var hash string
+	err := r.pool.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1`, userID).Scan(&hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return hash, err
+}
+
+func (r *AuthRepository) EmailTakenByOther(ctx context.Context, email, userID string) (bool, error) {
+	var id string
+	err := r.pool.QueryRow(ctx, `
+		SELECT id::text FROM users WHERE LOWER(email) = LOWER($1)
+	`, email).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return id != userID, nil
+}
+
+func (r *AuthRepository) UpdateOwnCredentials(ctx context.Context, userID string, email *string, passwordHash *string) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE users SET
+			email = CASE WHEN $2::text IS NOT NULL THEN $2 ELSE email END,
+			password_hash = COALESCE($3, password_hash),
+			updated_at = now()
+		WHERE id = $1
+	`, userID, email, passwordHash)
+	return err
+}
+
 func (r *AuthRepository) DefaultBranchID(ctx context.Context) (string, error) {
 	var id string
 	err := r.pool.QueryRow(ctx, `SELECT id::text FROM branches ORDER BY created_at LIMIT 1`).Scan(&id)

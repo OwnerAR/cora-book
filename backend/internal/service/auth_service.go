@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/mail"
 	"strings"
 	"time"
 
@@ -158,6 +159,62 @@ func (s *AuthService) Me(ctx context.Context, tokenRaw string) (model.User, erro
 
 func (s *AuthService) SessionUser(ctx context.Context, tokenHash string) (model.User, error) {
 	return s.authRepo.GetUserBySession(ctx, tokenHash)
+}
+
+func (s *AuthService) UpdateProfile(ctx context.Context, userID, currentPassword, newEmail, newPassword string) (model.User, error) {
+	if currentPassword == "" {
+		return model.User{}, fmt.Errorf("password saat ini wajib diisi")
+	}
+	u, err := s.authRepo.GetUserByID(ctx, userID)
+	if err != nil {
+		return model.User{}, fmt.Errorf("pengguna tidak ditemukan")
+	}
+	if !u.IsActive {
+		return model.User{}, fmt.Errorf("akun nonaktif")
+	}
+	hash, err := s.authRepo.GetPasswordHash(ctx, userID)
+	if err != nil {
+		return model.User{}, err
+	}
+	if !auth.CheckPassword(hash, currentPassword) {
+		return model.User{}, fmt.Errorf("password saat ini salah")
+	}
+
+	newEmail = strings.TrimSpace(newEmail)
+	newPassword = strings.TrimSpace(newPassword)
+	emailChange := newEmail != "" && !strings.EqualFold(newEmail, u.Email)
+	var emailPtr *string
+	if emailChange {
+		if _, err := mail.ParseAddress(newEmail); err != nil {
+			return model.User{}, fmt.Errorf("format email tidak valid")
+		}
+		taken, err := s.authRepo.EmailTakenByOther(ctx, newEmail, userID)
+		if err != nil {
+			return model.User{}, err
+		}
+		if taken {
+			return model.User{}, fmt.Errorf("email sudah dipakai")
+		}
+		emailPtr = &newEmail
+	}
+	var passPtr *string
+	if newPassword != "" {
+		if len(newPassword) < 8 {
+			return model.User{}, fmt.Errorf("password minimal 8 karakter")
+		}
+		h, err := auth.HashPassword(newPassword)
+		if err != nil {
+			return model.User{}, err
+		}
+		passPtr = &h
+	}
+	if emailPtr == nil && passPtr == nil {
+		return model.User{}, fmt.Errorf("tidak ada perubahan")
+	}
+	if err := s.authRepo.UpdateOwnCredentials(ctx, userID, emailPtr, passPtr); err != nil {
+		return model.User{}, err
+	}
+	return s.authRepo.GetUserByID(ctx, userID)
 }
 
 func (s *AuthService) resolveMailer(ctx context.Context) (mailer.Config, error) {

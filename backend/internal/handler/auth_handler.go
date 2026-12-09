@@ -131,3 +131,28 @@ func (h *AuthHandler) me(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, u)
 }
+
+type patchMeBody struct {
+	CurrentPassword string `json:"currentPassword"`
+	Email           string `json:"email"`
+	NewPassword     string `json:"newPassword"`
+}
+
+func (h *AuthHandler) PatchMe(w http.ResponseWriter, r *http.Request) {
+	u, ok := auth.UserFromContext(r.Context())
+	if !ok {
+		writeErr(w, http.StatusUnauthorized, "Anda harus masuk terlebih dahulu")
+		return
+	}
+	var body patchMeBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	updated, err := h.authSvc.UpdateProfile(r.Context(), u.ID, body.CurrentPassword, body.Email, body.NewPassword)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}

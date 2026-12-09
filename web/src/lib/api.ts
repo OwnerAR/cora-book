@@ -79,6 +79,16 @@ export const logout = () =>
 
 export const getMe = () => api<User>("/api/auth/me");
 
+export const patchMyProfile = (body: {
+  currentPassword: string;
+  email?: string;
+  newPassword?: string;
+}) =>
+  api<User>("/api/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+
 export const getBalanceSources = () =>
   apiList<BalanceSource>("/api/balance-sources");
 
