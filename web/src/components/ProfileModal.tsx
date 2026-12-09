@@ -15,7 +15,6 @@ type ProfileModalProps = {
   user: User;
   onClose: () => void;
   onUserUpdated: (u: User) => void;
-  onLogout: () => void;
 };
 
 export function ProfileModal({
@@ -23,7 +22,6 @@ export function ProfileModal({
   user,
   onClose,
   onUserUpdated,
-  onLogout,
 }: ProfileModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -203,14 +201,6 @@ export function ProfileModal({
           {passSaving ? "Menyimpan…" : p.savePassword}
         </button>
       </form>
-
-      <button
-        type="button"
-        onClick={onLogout}
-        className="mt-6 min-h-11 w-full rounded-lg border border-red-200 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
-      >
-        {p.logout}
-      </button>
     </Modal>
   );
 }

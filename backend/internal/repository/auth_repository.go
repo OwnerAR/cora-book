@@ -173,6 +173,45 @@ func (r *AuthRepository) CreateBranch(ctx context.Context, name string) (model.B
 	return b, err
 }
 
+func (r *AuthRepository) UpdateBranch(ctx context.Context, id, name string) (model.Branch, error) {
+	var b model.Branch
+	err := r.pool.QueryRow(ctx, `
+		UPDATE branches SET name = $2 WHERE id = $1::uuid
+		RETURNING id::text, name
+	`, id, name).Scan(&b.ID, &b.Name)
+	return b, err
+}
+
+type BranchDeleteBlockers struct {
+	HasUsers   bool
+	HasSales   bool
+	HasMoves   bool
+	HasStock   bool
+}
+
+func (r *AuthRepository) BranchDeleteBlockers(ctx context.Context, branchID string) (BranchDeleteBlockers, error) {
+	var b BranchDeleteBlockers
+	err := r.pool.QueryRow(ctx, `
+		SELECT
+			EXISTS (SELECT 1 FROM users WHERE branch_id = $1::uuid),
+			EXISTS (SELECT 1 FROM voucher_sales WHERE branch_id = $1::uuid),
+			EXISTS (SELECT 1 FROM stock_movements WHERE branch_id = $1::uuid),
+			EXISTS (SELECT 1 FROM stock_levels WHERE branch_id = $1::uuid AND qty > 0)
+	`, branchID).Scan(&b.HasUsers, &b.HasSales, &b.HasMoves, &b.HasStock)
+	return b, err
+}
+
+func (r *AuthRepository) DeleteBranch(ctx context.Context, id string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM branches WHERE id = $1::uuid`, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("cabang tidak ditemukan")
+	}
+	return nil
+}
+
 func (r *AuthRepository) CreateSession(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error {
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)

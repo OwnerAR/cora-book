@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
+import { AppTopBar } from "@/components/AppTopBar";
 import { ProfileModal } from "@/components/ProfileModal";
 import { getMe, logout } from "@/lib/api";
 import { useAsyncMount } from "@/lib/useAsyncMount";
@@ -41,26 +42,20 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <div className="flex min-h-screen bg-zinc-100">
+    <div className="flex h-screen overflow-hidden bg-zinc-100">
       <AppSidebar
         user={user}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
-        onOpenProfile={() => setProfileOpen(true)}
       />
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3 md:hidden">
-          <button
-            type="button"
-            aria-label="Buka menu"
-            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-            onClick={() => setMobileNavOpen(true)}
-          >
-            Menu
-          </button>
-          <span className="font-semibold text-zinc-900">Qora Book</span>
-        </header>
-        <main className="min-w-0 flex-1 overflow-auto">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <AppTopBar
+          user={user}
+          onOpenMenu={() => setMobileNavOpen(true)}
+          onOpenProfile={() => setProfileOpen(true)}
+          onLogout={() => void onLogout()}
+        />
+        <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
       </div>
       {profileOpen && (
         <ProfileModal
@@ -69,7 +64,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           user={user}
           onClose={() => setProfileOpen(false)}
           onUserUpdated={(u) => setUser(u)}
-          onLogout={() => void onLogout()}
         />
       )}
     </div>

@@ -59,6 +59,8 @@ export const copy = {
   profile: {
     title: "Profil akun",
     subtitle: "Kelola email login dan password Anda.",
+    menuAccountInfo: "Info akun",
+    menuLogout: "Keluar",
     currentPasswordHint: "Wajib untuk mengubah email atau password.",
     emailLabel: "Email login baru",
     emailPlaceholder: "kasir@konteranda.com",
@@ -77,6 +79,9 @@ export const copy = {
     targetHint: "Sesuaikan jika saldo di app tidak sama dengan catatan.",
     notePlaceholder: "Koreksi setelah cek Payzone",
     usersSubtitle: "Tambah kasir atau admin per cabang.",
+    branchesSubtitle: "Kelola nama cabang konter — dipakai saat atur pengguna dan stok.",
+    branchNameHint: "Nama unik, mis. Pusat atau Cabang Sudirman.",
+    branchDeleteConfirm: "Hapus cabang ini? Hanya bisa jika tidak ada pengguna, stok, atau riwayat penjualan.",
     settingsSubtitle: "Email OTP dan SMTP untuk pengiriman kode login.",
     laporanSubtitle: "Ringkasan uang masuk/keluar dan untung per hari.",
     stokSubtitle: "Varian voucher, stok, dan profil act untuk kasir.",

@@ -180,6 +180,17 @@ export const createBranch = (name: string) =>
     body: JSON.stringify({ name }),
   });
 
+export const patchBranch = (id: string, name: string) =>
+  api<Branch>(`/api/admin/branches/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ name }),
+  });
+
+export const deleteBranch = (id: string) =>
+  api<{ ok: boolean }>(`/api/admin/branches/${id}`, {
+    method: "DELETE",
+  });
+
 export const getSecuritySettings = () =>
   api<SecuritySettings>("/api/admin/settings/security");
 

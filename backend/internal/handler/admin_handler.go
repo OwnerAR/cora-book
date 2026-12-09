@@ -29,6 +29,8 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/reports/summary", h.reportSummary)
 	r.Get("/branches", h.listBranches)
 	r.Post("/branches", h.createBranch)
+	r.Patch("/branches/{id}", h.patchBranch)
+	r.Delete("/branches/{id}", h.deleteBranch)
 	r.Get("/users", h.listUsers)
 	r.Post("/users", h.createUser)
 	r.Patch("/users/{id}", h.updateUser)
@@ -64,6 +66,35 @@ func (h *AdminHandler) createBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, b)
+}
+
+func (h *AdminHandler) patchBranch(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body branchBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	b, err := h.admin.UpdateBranch(r.Context(), id, body.Name)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, b)
+}
+
+func (h *AdminHandler) deleteBranch(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if err := h.admin.DeleteBranch(r.Context(), id); err != nil {
+		msg := err.Error()
+		if msg == "cabang tidak ditemukan" {
+			writeErr(w, http.StatusNotFound, msg)
+			return
+		}
+		writeErr(w, http.StatusBadRequest, msg)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (h *AdminHandler) listUsers(w http.ResponseWriter, r *http.Request) {

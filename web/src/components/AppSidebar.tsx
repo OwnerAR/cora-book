@@ -12,6 +12,7 @@ const operatorLinks: NavItem[] = [
 ];
 
 const adminLinks: NavItem[] = [
+  { href: "/admin/cabang", label: "Cabang" },
   { href: "/admin/users", label: "Pengguna" },
   { href: "/admin/saldo", label: "Saldo" },
   { href: "/admin/laporan", label: "Laporan" },
@@ -23,14 +24,12 @@ type AppSidebarProps = {
   user: User;
   mobileOpen: boolean;
   onCloseMobile: () => void;
-  onOpenProfile: () => void;
 };
 
 export function AppSidebar({
   user,
   mobileOpen,
   onCloseMobile,
-  onOpenProfile,
 }: AppSidebarProps) {
   const pathname = usePathname();
 
@@ -55,28 +54,6 @@ export function AppSidebar({
           </div>
         )}
       </nav>
-      <div className="border-t border-zinc-200 p-3">
-        <button
-          type="button"
-          onClick={() => {
-            onCloseMobile();
-            onOpenProfile();
-          }}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-zinc-100"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-sm font-medium text-white">
-            {user.nama.charAt(0).toUpperCase()}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate font-medium text-zinc-900">
-              {user.nama}
-            </span>
-            <span className="block truncate text-xs text-zinc-500">
-              {user.cabangName ?? "Cabang"} · {user.role === "admin" ? "Admin" : "Kasir"}
-            </span>
-          </span>
-        </button>
-      </div>
     </aside>
   );
 

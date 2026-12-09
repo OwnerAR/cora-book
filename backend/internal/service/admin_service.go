@@ -2,9 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/config"
 	"github.com/qora-book/qora-book/backend/internal/mailer"
@@ -35,7 +38,48 @@ func (s *AdminService) CreateBranch(ctx context.Context, name string) (model.Bra
 	if name == "" {
 		return model.Branch{}, fmt.Errorf("nama cabang wajib diisi")
 	}
-	return s.authRepo.CreateBranch(ctx, name)
+	b, err := s.authRepo.CreateBranch(ctx, name)
+	if err != nil {
+		return model.Branch{}, mapBranchDBErr(err)
+	}
+	return b, nil
+}
+
+func (s *AdminService) UpdateBranch(ctx context.Context, id, name string) (model.Branch, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return model.Branch{}, fmt.Errorf("nama cabang wajib diisi")
+	}
+	b, err := s.authRepo.UpdateBranch(ctx, id, name)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return model.Branch{}, fmt.Errorf("cabang tidak ditemukan")
+		}
+		return model.Branch{}, mapBranchDBErr(err)
+	}
+	return b, nil
+}
+
+func (s *AdminService) DeleteBranch(ctx context.Context, id string) error {
+	block, err := s.authRepo.BranchDeleteBlockers(ctx, id)
+	if err != nil {
+		return err
+	}
+	if block.HasUsers {
+		return fmt.Errorf("cabang masih dipakai pengguna — pindahkan atau nonaktifkan dulu")
+	}
+	if block.HasSales || block.HasMoves || block.HasStock {
+		return fmt.Errorf("cabang masih punya riwayat penjualan atau stok — tidak bisa dihapus")
+	}
+	return s.authRepo.DeleteBranch(ctx, id)
+}
+
+func mapBranchDBErr(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return fmt.Errorf("nama cabang sudah dipakai")
+	}
+	return err
 }
 
 type CreateUserInput struct {

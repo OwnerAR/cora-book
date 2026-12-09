@@ -1,0 +1,105 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { copy } from "@/lib/copy";
+import type { User } from "@/lib/types";
+
+const p = copy.profile;
+
+type AppTopBarProps = {
+  user: User;
+  onOpenMenu: () => void;
+  onOpenProfile: () => void;
+  onLogout: () => void;
+};
+
+export function AppTopBar({
+  user,
+  onOpenMenu,
+  onOpenProfile,
+  onLogout,
+}: AppTopBarProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    function onPointer(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
+    };
+  }, [menuOpen]);
+
+  return (
+    <header className="flex shrink-0 items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3">
+      <button
+        type="button"
+        aria-label="Buka menu"
+        className="rounded-lg border border-zinc-300 px-3 py-2 text-sm md:hidden"
+        onClick={onOpenMenu}
+      >
+        Menu
+      </button>
+      <span className="font-semibold text-zinc-900 md:hidden">Qora Book</span>
+      <span className="hidden min-w-0 flex-1 truncate text-sm text-zinc-500 md:block">
+        {user.cabangName ?? "Cabang"} ·{" "}
+        {user.role === "admin" ? "Admin" : "Kasir"}
+      </span>
+      <div className="relative ml-auto" ref={wrapRef}>
+        <button
+          type="button"
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-zinc-100"
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-sm font-medium text-white">
+            {user.nama.charAt(0).toUpperCase()}
+          </span>
+          <span className="hidden max-w-[10rem] truncate text-sm font-medium text-zinc-900 sm:block">
+            {user.nama}
+          </span>
+        </button>
+        {menuOpen && (
+          <div
+            role="menu"
+            className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-zinc-200 bg-white py-1 shadow-lg"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className="block w-full px-4 py-2.5 text-left text-sm text-zinc-800 hover:bg-zinc-50"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenProfile();
+              }}
+            >
+              {p.menuAccountInfo}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="block w-full px-4 py-2.5 text-left text-sm text-red-700 hover:bg-red-50"
+              onClick={() => {
+                setMenuOpen(false);
+                onLogout();
+              }}
+            >
+              {p.menuLogout}
+            </button>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
