@@ -76,6 +76,24 @@ export type FeeRecommendation = {
   recommendedFee: string;
 };
 
+export type BranchLoan = {
+  id: string;
+  fromBranchId: string;
+  fromBranchName: string;
+  toBranchId: string;
+  toBranchName: string;
+  fromBalanceSourceId: string;
+  fromBalanceSourceName: string;
+  toBalanceSourceId: string;
+  toBalanceSourceName: string;
+  amount: string;
+  externalRef?: string;
+  note?: string;
+  status: "open" | "settled";
+  createdAt: string;
+  settledAt?: string;
+};
+
 export type CreateTransactionPayload = {
   balanceSourceId: string;
   modalSourceId?: string;

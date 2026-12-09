@@ -37,6 +37,9 @@ type Repository interface {
 	ListConsignmentStock(ctx context.Context, branchID string, includeZero bool) ([]model.ConsignmentStock, error)
 	ReceiveConsignmentStock(ctx context.Context, branchID, supplierName, productName, note string, qty int) (model.ConsignmentStock, error)
 	PatchConsignmentStock(ctx context.Context, branchID, id string, qty int, note string) (model.ConsignmentStock, error)
+	ListBranchLoans(ctx context.Context, status, branchID string) ([]model.BranchLoan, error)
+	DisburseBranchLoan(ctx context.Context, in model.BranchLoanDisburseInput) (model.BranchLoan, error)
+	SettleBranchLoan(ctx context.Context, loanID, borrowerBalanceSourceID, externalRef, note string) (model.BranchLoan, error)
 }
 
 func branchFromContext(ctx context.Context) (string, error) {

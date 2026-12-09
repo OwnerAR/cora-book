@@ -92,6 +92,11 @@ export const copy = {
   },
   admin: {
     saldoSubtitle: "Atur saldo awal dan penyesuaian per Kas / PPOB / rekening.",
+    pinjamSaldoTitle: "Pinjam saldo antar cabang",
+    pinjamSaldoSubtitle:
+      "Catat setelah transfer nyata di Payzone/kas — piutang antar cabang hingga dilunasi.",
+    pinjamSaldoAmountHint: "Nominal yang dipindahkan antar akun cabang.",
+    pinjamSaldoRefHint: "ID transaksi Payzone atau bukti transfer — opsional.",
     openingHint: "Saldo saat pertama kali pakai Qora Book di sumber ini.",
     targetHint: "Sesuaikan jika saldo di app tidak sama dengan catatan.",
     notePlaceholder: "Koreksi setelah cek Payzone",

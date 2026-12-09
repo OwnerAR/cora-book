@@ -41,6 +41,7 @@ const adminLinks: NavItem[] = [
   { href: "/admin/rekomendasi-komisi", label: "Rekomendasi komisi", icon: IconKomisi },
   { href: "/admin/daftar-akun", label: "Daftar akun", icon: IconAkun },
   { href: "/admin/saldo", label: "Saldo", icon: IconSaldo },
+  { href: "/admin/pinjam-saldo", label: "Pinjam saldo", icon: IconCabang },
   { href: "/admin/laporan", label: "Laporan", icon: IconLaporan },
   { href: "/admin/stok-voucher", label: "Stok voucher", icon: IconStok },
   { href: "/admin/settings", label: "Pengaturan", icon: IconSettings },

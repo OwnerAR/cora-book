@@ -47,6 +47,9 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Patch("/fee-recommendations/{id}", h.patchFeeRecommendation)
 	r.Delete("/fee-recommendations/{id}", h.deleteFeeRecommendation)
 	r.Patch("/consignment/stock/{id}", h.patchConsignmentStock)
+	r.Get("/branch-loans", h.listBranchLoans)
+	r.Post("/branch-loans", h.createBranchLoan)
+	r.Post("/branch-loans/{id}/settle", h.settleBranchLoan)
 }
 
 type patchConsignmentStockBody struct {
@@ -254,7 +257,7 @@ func (h *AdminHandler) testSMTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) listBalanceSourcesAdmin(w http.ResponseWriter, r *http.Request) {
-	list, err := h.book.ListBalanceSourcesAdmin(r.Context())
+	list, err := h.book.ListBalanceSourcesAdmin(r.Context(), r.URL.Query().Get("branchId"))
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
 		return

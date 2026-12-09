@@ -90,6 +90,15 @@ func (fakeRepo) ReceiveConsignmentStock(context.Context, string, string, string,
 func (fakeRepo) PatchConsignmentStock(context.Context, string, string, int, string) (model.ConsignmentStock, error) {
 	return model.ConsignmentStock{}, nil
 }
+func (fakeRepo) ListBranchLoans(context.Context, string, string) ([]model.BranchLoan, error) {
+	return nil, nil
+}
+func (fakeRepo) DisburseBranchLoan(context.Context, model.BranchLoanDisburseInput) (model.BranchLoan, error) {
+	return model.BranchLoan{}, nil
+}
+func (fakeRepo) SettleBranchLoan(context.Context, string, string, string, string) (model.BranchLoan, error) {
+	return model.BranchLoan{}, nil
+}
 
 func TestCreateTransactionValidation(t *testing.T) {
 	svc := New(fakeRepo{})

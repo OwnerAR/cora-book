@@ -61,6 +61,7 @@ type ReportSummaryDay struct {
 
 const ProductTypePenyesuaian = "penyesuaian_saldo"
 const ProductTypeSaldoAwal = "saldo_awal"
+const ProductTypePinjamanAntarCabang = "pinjaman_antar_cabang"
 
 type CreateTransactionInput struct {
 	BranchID         string
@@ -120,6 +121,35 @@ type ConsignmentPayable struct {
 	ConsignmentStockID        string          `json:"consignmentStockId,omitempty"`
 	CreatedAt                 time.Time       `json:"createdAt"`
 	SettledAt                 *time.Time      `json:"settledAt,omitempty"`
+}
+
+type BranchLoanDisburseInput struct {
+	FromBranchID        string
+	ToBranchID          string
+	FromBalanceSourceID string
+	ToBalanceSourceID   string
+	Amount              decimal.Decimal
+	ExternalRef         string
+	Note                string
+	CreatedByUserID     string
+}
+
+type BranchLoan struct {
+	ID                      string          `json:"id"`
+	FromBranchID            string          `json:"fromBranchId"`
+	FromBranchName          string          `json:"fromBranchName"`
+	ToBranchID              string          `json:"toBranchId"`
+	ToBranchName            string          `json:"toBranchName"`
+	FromBalanceSourceID     string          `json:"fromBalanceSourceId"`
+	FromBalanceSourceName   string          `json:"fromBalanceSourceName"`
+	ToBalanceSourceID       string          `json:"toBalanceSourceId"`
+	ToBalanceSourceName     string          `json:"toBalanceSourceName"`
+	Amount                  decimal.Decimal `json:"amount"`
+	ExternalRef             string          `json:"externalRef,omitempty"`
+	Note                    string          `json:"note,omitempty"`
+	Status                  string          `json:"status"`
+	CreatedAt               time.Time       `json:"createdAt"`
+	SettledAt               *time.Time      `json:"settledAt,omitempty"`
 }
 
 type FeeRecommendation struct {

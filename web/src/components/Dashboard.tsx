@@ -66,6 +66,26 @@ export function Dashboard() {
   const [externalRef, setExternalRef] = useState("");
   const [note, setNote] = useState("");
 
+  const balanceBySource = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const b of balances) {
+      m.set(b.balanceSourceId, b.balance);
+    }
+    return m;
+  }, [balances]);
+
+  const outSourceBalanceHint = useMemo(() => {
+    if (direction !== "out" || !balanceSourceId) return null;
+    const bal = balanceBySource.get(balanceSourceId);
+    return bal != null ? `Sisa saldo: ${formatRupiah(bal)}` : null;
+  }, [balanceBySource, balanceSourceId, direction]);
+
+  const splitModalBalanceHint = useMemo(() => {
+    if (direction !== "in" || !modalSourceId) return null;
+    const bal = balanceBySource.get(modalSourceId);
+    return bal != null ? `Sisa modal (PPOB): ${formatRupiah(bal)}` : null;
+  }, [balanceBySource, direction, modalSourceId]);
+
   const applyDashboard = useCallback(async (isActive: () => boolean) => {
     const [s, b, tx, p, feeRec] = await Promise.all([
       getBalanceSources(),
@@ -224,7 +244,7 @@ export function Dashboard() {
                   <Field
                     label={t.modalSourceLabel}
                     htmlFor="tx-modal"
-                    hint={t.modalSourceHint}
+                    hint={splitModalBalanceHint ?? t.modalSourceHint}
                   >
                     <select
                       id="tx-modal"
@@ -264,7 +284,7 @@ export function Dashboard() {
                 <Field
                   label="Sumber saldo"
                   htmlFor="tx-source"
-                  hint={t.balanceSourceHint}
+                  hint={outSourceBalanceHint ?? t.balanceSourceHint}
                 >
                   <select
                     id="tx-source"

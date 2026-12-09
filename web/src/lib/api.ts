@@ -20,6 +20,7 @@ import type {
   FeeRecommendation,
   ConsignmentPayable,
   ConsignmentStock,
+  BranchLoan,
 } from "./types";
 
 const base = () =>
@@ -162,8 +163,41 @@ export const getAdminReportSummary = (from: string, to: string) =>
     `/api/admin/reports/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
   );
 
-export const getAdminBalanceSources = () =>
-  apiList<BalanceSourceAdmin>("/api/admin/balance-sources");
+export const getAdminBalanceSources = (branchId?: string) => {
+  const q = branchId ? `?branchId=${encodeURIComponent(branchId)}` : "";
+  return apiList<BalanceSourceAdmin>(`/api/admin/balance-sources${q}`);
+};
+
+export const getBranchLoans = (status: "open" | "settled" | "", branchId?: string) => {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (branchId) params.set("branchId", branchId);
+  const q = params.toString();
+  return apiList<BranchLoan>(`/api/admin/branch-loans${q ? `?${q}` : ""}`);
+};
+
+export const createBranchLoan = (body: {
+  fromBranchId: string;
+  toBranchId: string;
+  fromBalanceSourceId: string;
+  toBalanceSourceId: string;
+  amount: string;
+  externalRef?: string;
+  note?: string;
+}) =>
+  api<BranchLoan>("/api/admin/branch-loans", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const settleBranchLoan = (
+  id: string,
+  body?: { borrowerBalanceSourceId?: string; externalRef?: string; note?: string },
+) =>
+  api<BranchLoan>(`/api/admin/branch-loans/${id}/settle`, {
+    method: "POST",
+    body: JSON.stringify(body ?? {}),
+  });
 
 export const createBalanceSource = (body: {
   name: string;

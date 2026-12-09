@@ -78,6 +78,11 @@ func (r *Repository) ListTransactions(ctx context.Context, branchID string, limi
 }
 
 func (r *Repository) CreateTransaction(ctx context.Context, in model.CreateTransactionInput) (model.Transaction, error) {
+	if in.Direction == "out" && !productTypeSkipsBalanceGuard(in.ProductType) {
+		if err := r.ensureSufficientBalance(ctx, r.pool, in.BranchID, in.BalanceSourceID, outflowTotal(in.Amount, in.Fee)); err != nil {
+			return model.Transaction{}, err
+		}
+	}
 	var t model.Transaction
 	var sourceName string
 	err := r.pool.QueryRow(ctx, `

@@ -247,12 +247,24 @@ func (r *Repository) CreateActivationProfile(ctx context.Context, p model.Activa
 }
 
 func (r *Repository) insertTransactionTx(ctx context.Context, tx pgx.Tx, in model.CreateTransactionInput, saleGroupID *string) error {
-	_, err := tx.Exec(ctx, `
+	_, err := r.insertTransactionTxReturningID(ctx, tx, in, saleGroupID)
+	return err
+}
+
+func (r *Repository) insertTransactionTxReturningID(ctx context.Context, tx pgx.Tx, in model.CreateTransactionInput, saleGroupID *string) (string, error) {
+	if in.Direction == "out" && !productTypeSkipsBalanceGuard(in.ProductType) {
+		if err := r.ensureSufficientBalance(ctx, tx, in.BranchID, in.BalanceSourceID, outflowTotal(in.Amount, in.Fee)); err != nil {
+			return "", err
+		}
+	}
+	var id string
+	err := tx.QueryRow(ctx, `
 		INSERT INTO transactions (
 			branch_id, balance_source_id, direction, product_type, amount, fee, external_ref, note, sale_group_id
 		) VALUES ($1::uuid, $2, $3::transaction_direction, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''), $9)
-	`, in.BranchID, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note, saleGroupID)
-	return err
+		RETURNING id::text
+	`, in.BranchID, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note, saleGroupID).Scan(&id)
+	return id, err
 }
 
 func (r *Repository) SellActVoucherFisik(ctx context.Context, branchID, blankVariantID, ppobSourceID, cashSourceID string,

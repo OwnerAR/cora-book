@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/qora-book/qora-book/backend/internal/model"
@@ -10,10 +11,14 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func (s *Service) ListBalanceSourcesAdmin(ctx context.Context) ([]model.BalanceSourceAdmin, error) {
-	bid, err := branchFromContext(ctx)
-	if err != nil {
-		return nil, err
+func (s *Service) ListBalanceSourcesAdmin(ctx context.Context, branchID string) ([]model.BalanceSourceAdmin, error) {
+	bid := strings.TrimSpace(branchID)
+	if bid == "" {
+		var err error
+		bid, err = branchFromContext(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return s.repo.ListBalanceSourcesAdmin(ctx, bid)
 }
