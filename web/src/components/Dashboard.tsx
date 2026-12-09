@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Alert } from "@/components/ui/Alert";
 import {
   Field,
   FormSection,
@@ -10,6 +9,9 @@ import {
 } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
+import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy, productTypeHint } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
 import { useAsyncMount } from "@/lib/useAsyncMount";
@@ -42,6 +44,7 @@ function marginFromPrices(buy: string, sell: string): string | null {
 }
 
 export function Dashboard() {
+  const flash = useFlash();
   const [sources, setSources] = useState<BalanceSource[]>([]);
   const [balances, setBalances] = useState<BalanceSummary[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -51,7 +54,6 @@ export function Dashboard() {
   >([]);
   const [feeEdited, setFeeEdited] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [balanceSourceId, setBalanceSourceId] = useState("");
@@ -117,23 +119,22 @@ export function Dashboard() {
       await applyDashboard(isActive);
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : t.errorGeneric);
+        flash.showError(e instanceof Error ? e.message : t.errorGeneric);
       }
     } finally {
       if (isActive()) setLoading(false);
     }
-  }, [applyDashboard]);
+  }, [applyDashboard, flash]);
 
   const refresh = useCallback(async () => {
-    setError(null);
     try {
       await applyDashboard(() => true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.errorGeneric);
+      flash.showError(e instanceof Error ? e.message : t.errorGeneric);
     } finally {
       setLoading(false);
     }
-  }, [applyDashboard]);
+  }, [applyDashboard, flash]);
 
   const recommendedFee = useMemo(() => {
     if (direction !== "in" || !sellPrice.trim()) return null;
@@ -162,7 +163,6 @@ export function Dashboard() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
-    setError(null);
     const txAmount = direction === "in" ? sellPrice : amount;
     const split =
       direction === "in" &&
@@ -189,9 +189,10 @@ export function Dashboard() {
       setFeeEdited(false);
       setExternalRef("");
       setNote("");
+      flash.showSuccess("Transaksi tercatat");
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
+      flash.showError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
       setSubmitting(false);
     }
@@ -204,10 +205,8 @@ export function Dashboard() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8">
+    <PageContainer className="flex flex-col gap-8">
       <PageHeader title="Qora Book" subtitle={t.pageSubtitle} />
-
-      {error && <Alert variant="error">{error}</Alert>}
 
       <section>
         <h2 className="mb-3 text-sm font-semibold text-zinc-800">
@@ -255,7 +254,7 @@ export function Dashboard() {
                     >
                       {sources.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.name}
+                          {balanceSourceOptionLabel(s)}
                         </option>
                       ))}
                     </select>
@@ -274,7 +273,7 @@ export function Dashboard() {
                     >
                       {sources.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.name}
+                          {balanceSourceOptionLabel(s)}
                         </option>
                       ))}
                     </select>
@@ -295,7 +294,7 @@ export function Dashboard() {
                   >
                     {sources.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name}
+                        {balanceSourceOptionLabel(s)}
                       </option>
                     ))}
                   </select>
@@ -528,7 +527,7 @@ export function Dashboard() {
           ))}
         </ul>
       </section>
-    </div>
+    </PageContainer>
   );
 }
 

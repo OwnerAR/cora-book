@@ -56,15 +56,15 @@ func (s *Service) LakupandaiTransfer(ctx context.Context, in LakupandaiTransferI
 	if err != nil {
 		return err
 	}
-	bank, err := s.repo.GetBalanceSource(ctx, bid, in.BankSourceID)
+	dest, err := s.repo.GetBalanceSource(ctx, bid, in.BankSourceID)
 	if err == repository.ErrNotFound {
-		return fmt.Errorf("rekening tidak ditemukan")
+		return fmt.Errorf("akun penerima tidak ditemukan")
 	}
 	if err != nil {
 		return err
 	}
-	if bank.Kind != "bank" {
-		return fmt.Errorf("sumber transfer harus rekening / m-banking")
+	if dest.Kind != "bank" && dest.Kind != "ppob" {
+		return fmt.Errorf("akun penerima harus rekening atau saldo PPOB")
 	}
 	if err := s.assertAgentSource(ctx, bid, in.LakupandaiSourceID); err != nil {
 		return err

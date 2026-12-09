@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import {
   Field,
   inputClassName,
@@ -11,6 +10,9 @@ import {
 } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
+import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -28,14 +30,13 @@ import {
 import type { BalanceSourceAdmin, Branch, BranchLoan } from "@/lib/types";
 
 function AdminPinjamSaldoContent() {
+  const flash = useFlash();
   const router = useRouter();
   const a = copy.admin;
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loans, setLoans] = useState<BranchLoan[]>([]);
   const [fromSources, setFromSources] = useState<BalanceSourceAdmin[]>([]);
   const [toSources, setToSources] = useState<BalanceSourceAdmin[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"open" | "settled">("open");
   const [search, setSearch] = useState("");
@@ -72,7 +73,7 @@ function AdminPinjamSaldoContent() {
       await load();
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
   }, [load]);
@@ -119,8 +120,6 @@ function AdminPinjamSaldoContent() {
   );
 
   function openLoanForm() {
-    setError(null);
-    setOk(null);
     const fb = branches[0]?.id ?? "";
     const tb = branches[1]?.id ?? branches[0]?.id ?? "";
     setFromBranchId(fb);
@@ -134,8 +133,6 @@ function AdminPinjamSaldoContent() {
   async function onSubmitLoan(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setError(null);
-    setOk(null);
     try {
       await createBranchLoan({
         fromBranchId,
@@ -146,11 +143,11 @@ function AdminPinjamSaldoContent() {
         externalRef: externalRef || undefined,
         note: note || undefined,
       });
-      setOk("Pinjaman saldo tercatat");
+      flash.showSuccess("Pinjaman saldo tercatat");
       setLoanOpen(false);
       await loadLoans();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -160,28 +157,24 @@ function AdminPinjamSaldoContent() {
     e.preventDefault();
     if (!settleTarget) return;
     setSaving(true);
-    setError(null);
-    setOk(null);
     try {
       await settleBranchLoan(settleTarget.id, {
         externalRef: settleRef || undefined,
         note: settleNote || undefined,
       });
-      setOk("Pelunasan tercatat");
+      flash.showSuccess("Pelunasan tercatat");
       setSettleTarget(null);
       await loadLoans();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal pelunasan");
+      flash.showError(e instanceof Error ? e.message : "Gagal pelunasan");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-  <>
+    <PageContainer width="wide">
       <PageHeader title={a.pinjamSaldoTitle} subtitle={a.pinjamSaldoSubtitle} />
-      {error && <Alert variant="error">{error}</Alert>}
-      {ok && <Alert variant="success">{ok}</Alert>}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
@@ -297,7 +290,8 @@ function AdminPinjamSaldoContent() {
           >
             {fromSources.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} — sisa {formatRupiah(s.currentBalance)}
+                {balanceSourceOptionLabel(s)} — sisa{" "}
+                {formatRupiah(s.currentBalance)}
               </option>
             ))}
           </select>
@@ -330,7 +324,7 @@ function AdminPinjamSaldoContent() {
           >
             {toSources.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {balanceSourceOptionLabel(s)}
               </option>
             ))}
           </select>
@@ -400,7 +394,7 @@ function AdminPinjamSaldoContent() {
           />
         </Field>
       </FormModal>
-    </>
+    </PageContainer>
   );
 }
 

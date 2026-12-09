@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import {
   Field,
   inputClassName,
@@ -10,6 +9,9 @@ import {
 } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
+import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
 import {
@@ -44,14 +46,12 @@ function parseNum(s: string): number | null {
 }
 
 function VoucherSellContent() {
+  const flash = useFlash();
   const [tab, setTab] = useState<"act" | "ready" | "accessory">("act");
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [stock, setStock] = useState<StockLevel[]>([]);
   const [profiles, setProfiles] = useState<ActivationProfile[]>([]);
   const [sources, setSources] = useState<BalanceSource[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
-
   const [profileId, setProfileId] = useState("");
   const [blankVariantId, setBlankVariantId] = useState("");
   const [ppobSourceId, setPpobSourceId] = useState("");
@@ -109,7 +109,7 @@ function VoucherSellContent() {
       }
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
   }, []);
@@ -153,8 +153,6 @@ function VoucherSellContent() {
 
   async function onAct(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setOk(null);
     try {
       const sale = await sellActVoucher({
         blankVariantId,
@@ -166,19 +164,17 @@ function VoucherSellContent() {
         externalRef: externalRef || undefined,
         note: note || undefined,
       });
-      setOk(
+      flash.showSuccess(
         `Act voucher fisik tersimpan. Untung ${formatRupiah(sale.margin)}`,
       );
       setStock(await getInventoryStock());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
+      flash.showError(err instanceof Error ? err.message : "Gagal menyimpan");
     }
   }
 
   async function onAccessory(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setOk(null);
     try {
       const sale = await sellAccessory({
         variantId: accessoryVariantId,
@@ -187,17 +183,15 @@ function VoucherSellContent() {
         qty: Number(accessoryQty) || 1,
         note: note || undefined,
       });
-      setOk(`Aksesoris terjual. Untung ${formatRupiah(sale.margin)}`);
+      flash.showSuccess(`Aksesoris terjual. Untung ${formatRupiah(sale.margin)}`);
       setStock(await getInventoryStock());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
+      flash.showError(err instanceof Error ? err.message : "Gagal menyimpan");
     }
   }
 
   async function onReady(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setOk(null);
     try {
       const sale = await sellReadyVoucher({
         readyVariantId,
@@ -205,10 +199,10 @@ function VoucherSellContent() {
         sellAmount: readySell,
         note: note || undefined,
       });
-      setOk(`Voucher jadi terjual. Untung ${formatRupiah(sale.margin)}`);
+      flash.showSuccess(`Voucher jadi terjual. Untung ${formatRupiah(sale.margin)}`);
       setStock(await getInventoryStock());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan");
+      flash.showError(err instanceof Error ? err.message : "Gagal menyimpan");
     }
   }
 
@@ -223,7 +217,7 @@ function VoucherSellContent() {
     accessoryOptions.length === 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <PageContainer>
       <PageHeader title={v.pageTitle} subtitle={v.pageSubtitle} />
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -249,17 +243,6 @@ function VoucherSellContent() {
           {v.accessoryTab}
         </button>
       </div>
-
-      {error && (
-        <div className="mt-3">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
-      {ok && (
-        <div className="mt-3">
-          <Alert variant="success">{ok}</Alert>
-        </div>
-      )}
 
       {noVariants ? (
         <VoucherEmpty />
@@ -328,7 +311,7 @@ function VoucherSellContent() {
               >
                 {ppobSources.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name}
+                    {balanceSourceOptionLabel(s)}
                   </option>
                 ))}
               </select>
@@ -358,7 +341,7 @@ function VoucherSellContent() {
               >
                 {cashSources.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name}
+                    {balanceSourceOptionLabel(s)}
                   </option>
                 ))}
               </select>
@@ -471,7 +454,7 @@ function VoucherSellContent() {
               >
                 {cashSources.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name}
+                    {balanceSourceOptionLabel(s)}
                   </option>
                 ))}
               </select>
@@ -539,7 +522,7 @@ function VoucherSellContent() {
             >
               {cashSources.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}
+                  {balanceSourceOptionLabel(s)}
                 </option>
               ))}
             </select>
@@ -569,7 +552,7 @@ function VoucherSellContent() {
           </Button>
         </form>
       )}
-    </div>
+    </PageContainer>
   );
 }
 

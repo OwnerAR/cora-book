@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
 import { copy } from "@/lib/copy";
 import {
@@ -18,9 +19,8 @@ import {
 } from "@/lib/api";
 
 function AdminSettingsContent() {
+  const flash = useFlash();
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
   const [emailOtpRequired, setEmailOtpRequired] = useState(false);
   const [host, setHost] = useState("");
   const [port, setPort] = useState(587);
@@ -52,15 +52,13 @@ function AdminSettingsContent() {
         setFromName(smtp.fromName || "Qora Book");
         setUseTls(smtp.useTls);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     })();
-  }, [router]);
+  }, [router, flash]);
 
   async function saveSmtp(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setOk(null);
     try {
       await putSmtpSettings({
         host,
@@ -72,51 +70,37 @@ function AdminSettingsContent() {
         useTls,
       });
       setPassword("");
-      setOk("Pengaturan SMTP disimpan");
+      flash.showSuccess("Pengaturan SMTP disimpan");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan SMTP");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan SMTP");
     }
   }
 
   async function onTestSmtp() {
-    setError(null);
-    setOk(null);
     try {
       await testSmtp(testTo);
-      setOk("Email uji terkirim");
+      flash.showSuccess("Email uji terkirim");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Tes SMTP gagal");
+      flash.showError(e instanceof Error ? e.message : "Tes SMTP gagal");
     }
   }
 
   async function onToggle2fa() {
-    setError(null);
-    setOk(null);
     const next = !emailOtpRequired;
     try {
       await patchSecuritySettings(next);
       setEmailOtpRequired(next);
-      setOk(next ? "2FA email diaktifkan" : "2FA email dinonaktifkan");
+      flash.showSuccess(next ? "2FA email diaktifkan" : "2FA email dinonaktifkan");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal mengubah 2FA");
+      flash.showError(e instanceof Error ? e.message : "Gagal mengubah 2FA");
     }
   }
 
   const a = copy.admin;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <PageContainer>
       <PageHeader title="Pengaturan" subtitle={a.settingsSubtitle} />
-      {error && (
-        <div className="mt-2">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
-      {ok && (
-        <div className="mt-2">
-          <Alert variant="success">{ok}</Alert>
-        </div>
-      )}
 
       <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-4">
         <h2 className="text-sm font-semibold">Keamanan (2FA email)</h2>
@@ -238,7 +222,7 @@ function AdminSettingsContent() {
           </div>
         </Field>
       </form>
-    </div>
+    </PageContainer>
   );
 }
 

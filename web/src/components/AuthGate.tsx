@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
 import { AppFooter } from "@/components/AppFooter";
+import { FlashProvider } from "@/components/flash/FlashProvider";
 import { ProfileModal } from "@/components/ProfileModal";
 import { getMe, logout, patchActiveCabang } from "@/lib/api";
 import { useAsyncMount } from "@/lib/useAsyncMount";
@@ -53,6 +54,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const cabangOptions = user.cabangOptions ?? [];
 
   return (
+    <FlashProvider>
     <div className="flex h-screen overflow-hidden bg-zinc-100">
       <AppSidebar
         user={user}
@@ -83,5 +85,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         />
       )}
     </div>
+    </FlashProvider>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import {
   Field,
   inputClassName,
@@ -11,6 +10,9 @@ import {
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
+import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -30,12 +32,11 @@ import {
 import type { BalanceSource, ConsignmentPayable, ConsignmentStock, User } from "@/lib/types";
 
 function TitipJualContent() {
+  const flash = useFlash();
   const [me, setMe] = useState<User | null>(null);
   const [sources, setSources] = useState<BalanceSource[]>([]);
   const [stock, setStock] = useState<ConsignmentStock[]>([]);
   const [payables, setPayables] = useState<ConsignmentPayable[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [cashId, setCashId] = useState("");
@@ -74,7 +75,7 @@ function TitipJualContent() {
       await loadPayables();
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
   }, [loadPayables, loadStock]);
@@ -95,8 +96,6 @@ function TitipJualContent() {
   async function onReceive(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setError(null);
-    setOk(null);
     try {
       await receiveConsignmentStock({
         supplierName: recvSupplier.trim(),
@@ -104,7 +103,7 @@ function TitipJualContent() {
         qty: Number(recvQty) || 1,
         note: recvNote.trim() || undefined,
       });
-      setOk("Barang titip ditambahkan ke stok");
+      flash.showSuccess("Barang titip ditambahkan ke stok");
       setRecvSupplier("");
       setRecvProduct("");
       setRecvQty("1");
@@ -112,7 +111,7 @@ function TitipJualContent() {
       setReceiveOpen(false);
       await loadStock(me?.role === "admin");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -121,8 +120,6 @@ function TitipJualContent() {
   async function onSale(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setError(null);
-    setOk(null);
     try {
       await recordConsignmentSale({
         stockId,
@@ -130,14 +127,14 @@ function TitipJualContent() {
         commission,
         cashSourceId: cashId,
       });
-      setOk("Laku tercatat — stok berkurang, hutang modal aktif");
+      flash.showSuccess("Laku tercatat — stok berkurang, hutang modal aktif");
       setSaleAmount("");
       setCommission("");
       setStockId("");
       await loadStock(me?.role === "admin");
       await loadPayables();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -146,14 +143,12 @@ function TitipJualContent() {
   async function onSettle(id: string, modal: string) {
     if (!confirm(`Setor modal ${formatRupiah(modal)} dari kas?`)) return;
     setSaving(true);
-    setError(null);
-    setOk(null);
     try {
       await settleConsignmentPayable(id, { cashSourceId: cashId });
-      setOk("Modal disetor — hutang lunas");
+      flash.showSuccess("Modal disetor — hutang lunas");
       await loadPayables();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal setor");
+      flash.showError(e instanceof Error ? e.message : "Gagal setor");
     } finally {
       setSaving(false);
     }
@@ -169,30 +164,27 @@ function TitipJualContent() {
     e.preventDefault();
     if (!editRow) return;
     setSaving(true);
-    setError(null);
     try {
       await patchAdminConsignmentStock(editRow.id, {
         qty: Number(editQty),
         note: editNote.trim() || undefined,
       });
       setEditRow(null);
-      setOk("Stok diperbarui");
+      flash.showSuccess("Stok diperbarui");
       await loadStock(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memperbarui");
+      flash.showError(e instanceof Error ? e.message : "Gagal memperbarui");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-8">
+    <PageContainer>
       <PageHeader
         title="Titip jual"
         subtitle="Terima barang, catat laku dari stok, setor modal ke penitip."
       />
-      {error && <Alert variant="error">{error}</Alert>}
-      {ok && <Alert variant="success">{ok}</Alert>}
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput
@@ -291,7 +283,7 @@ function TitipJualContent() {
           >
             {cashSources.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {balanceSourceOptionLabel(s)}
               </option>
             ))}
           </select>
@@ -412,7 +404,7 @@ function TitipJualContent() {
           </Button>
         </form>
       </Modal>
-    </div>
+    </PageContainer>
   );
 }
 

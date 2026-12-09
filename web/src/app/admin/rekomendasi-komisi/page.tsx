@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -26,11 +27,11 @@ import { useAsyncMount } from "@/lib/useAsyncMount";
 import type { FeeRecommendation, ProductType } from "@/lib/types";
 
 function AdminFeeRecContent() {
+  const flash = useFlash();
   const router = useRouter();
   const a = copy.admin;
   const [rules, setRules] = useState<FeeRecommendation[]>([]);
   const [productTypes, setProductTypes] = useState<ProductType[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [productType, setProductType] = useState("pulsa");
@@ -73,14 +74,13 @@ function AdminFeeRecContent() {
       await load();
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
   }, [load]);
 
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
     setSaving(true);
     try {
       await createFeeRecommendation({
@@ -95,7 +95,7 @@ function AdminFeeRecContent() {
       setCreateOpen(false);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -112,7 +112,6 @@ function AdminFeeRecContent() {
   async function onSaveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editRow) return;
-    setError(null);
     setSaving(true);
     try {
       await patchFeeRecommendation(editRow.id, {
@@ -124,7 +123,7 @@ function AdminFeeRecContent() {
       setEditRow(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memperbarui");
+      flash.showError(e instanceof Error ? e.message : "Gagal memperbarui");
     } finally {
       setSaving(false);
     }
@@ -132,14 +131,13 @@ function AdminFeeRecContent() {
 
   async function onConfirmDelete() {
     if (!deleteTarget) return;
-    setError(null);
     setSaving(true);
     try {
       await deleteFeeRecommendation(deleteTarget.id);
       setDeleteTarget(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menghapus");
+      flash.showError(e instanceof Error ? e.message : "Gagal menghapus");
     } finally {
       setSaving(false);
     }
@@ -159,13 +157,8 @@ function AdminFeeRecContent() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <PageContainer>
       <PageHeader title="Rekomendasi komisi" subtitle={a.feeRecSubtitle} />
-      {error && (
-        <div className="mt-2">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
@@ -375,7 +368,7 @@ function AdminFeeRecContent() {
           </button>
         </div>
       </Modal>
-    </div>
+    </PageContainer>
   );
 }
 

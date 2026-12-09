@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import {
   Field,
   inputClassName,
@@ -13,6 +12,8 @@ import {
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -32,14 +33,13 @@ function branchIdsOf(u: User): string[] {
 }
 
 function AdminUsersContent() {
+  const flash = useFlash();
   const router = useRouter();
   const [users, setUsers] = useState<User[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
   const [nomorHp, setNomorHp] = useState("");
-  const [success, setSuccess] = useState<string | null>(null);
   const [role, setRole] = useState("operator");
   const [cabangIds, setCabangIds] = useState<string[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
@@ -68,16 +68,16 @@ function AdminUsersContent() {
       setBranches(b);
       setCabangIds((prev) => (prev.length === 0 && b[0] ? [b[0].id] : prev));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat");
+      flash.showError(e instanceof Error ? e.message : "Gagal memuat");
     }
-  }, [router]);
+  }, [router, flash]);
 
   useAsyncMount(async (isActive) => {
     try {
       await load();
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
   }, [load]);
@@ -91,10 +91,8 @@ function AdminUsersContent() {
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setError(null);
-    setSuccess(null);
     if (cabangIds.length === 0) {
-      setError("Pilih minimal satu cabang");
+      flash.showError("Pilih minimal satu cabang");
       setSaving(false);
       return;
     }
@@ -109,11 +107,11 @@ function AdminUsersContent() {
       setNama("");
       setEmail("");
       setNomorHp("");
-      setSuccess(a.userInviteSent);
+      flash.showSuccess(a.userInviteSent);
       setCreateOpen(false);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -138,12 +136,10 @@ function AdminUsersContent() {
     e.preventDefault();
     if (!actionUser) return;
     if (editCabangIds.length === 0) {
-      setError("Pilih minimal satu cabang");
+      flash.showError("Pilih minimal satu cabang");
       return;
     }
     setSaving(true);
-    setError(null);
-    setSuccess(null);
     try {
       await patchAdminUser(actionUser.id, {
         nama: editNama.trim(),
@@ -154,10 +150,10 @@ function AdminUsersContent() {
       });
       setEditOpen(false);
       setActionUser(null);
-      setSuccess("Data pengguna diperbarui");
+      flash.showSuccess("Data pengguna diperbarui");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memperbarui");
+      flash.showError(e instanceof Error ? e.message : "Gagal memperbarui");
     } finally {
       setSaving(false);
     }
@@ -171,18 +167,17 @@ function AdminUsersContent() {
   async function onConfirmToggle() {
     if (!confirmToggle) return;
     setSaving(true);
-    setError(null);
     try {
       await patchAdminUser(confirmToggle.id, {
         isActive: !confirmToggle.isActive,
       });
       setConfirmToggle(null);
-      setSuccess(
+      flash.showSuccess(
         confirmToggle.isActive ? "Pengguna dinonaktifkan" : "Pengguna diaktifkan",
       );
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memperbarui");
+      flash.showError(e instanceof Error ? e.message : "Gagal memperbarui");
     } finally {
       setSaving(false);
     }
@@ -191,18 +186,8 @@ function AdminUsersContent() {
   const a = copy.admin;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <PageContainer>
       <PageHeader title="Pengguna & kasir" subtitle={a.usersSubtitle} />
-      {error && (
-        <div className="mt-2">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
-      {success && (
-        <div className="mt-2">
-          <Alert variant="success">{success}</Alert>
-        </div>
-      )}
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
@@ -470,7 +455,7 @@ function AdminUsersContent() {
           </>
         )}
       </Modal>
-    </div>
+    </PageContainer>
   );
 }
 

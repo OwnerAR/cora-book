@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -23,10 +24,10 @@ import { useAsyncMount } from "@/lib/useAsyncMount";
 import type { Branch } from "@/lib/types";
 
 function AdminCabangContent() {
+  const flash = useFlash();
   const router = useRouter();
   const a = copy.admin;
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [editBranch, setEditBranch] = useState<Branch | null>(null);
   const [editName, setEditName] = useState("");
@@ -50,14 +51,13 @@ function AdminCabangContent() {
       await load();
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
   }, [load]);
 
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
     setSaving(true);
     try {
       await createBranch(name.trim());
@@ -65,7 +65,7 @@ function AdminCabangContent() {
       setCreateOpen(false);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -74,14 +74,13 @@ function AdminCabangContent() {
   async function onSaveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editBranch) return;
-    setError(null);
     setSaving(true);
     try {
       await patchBranch(editBranch.id, editName.trim());
       setEditBranch(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memperbarui");
+      flash.showError(e instanceof Error ? e.message : "Gagal memperbarui");
     } finally {
       setSaving(false);
     }
@@ -89,14 +88,13 @@ function AdminCabangContent() {
 
   async function onConfirmDelete() {
     if (!deleteTarget) return;
-    setError(null);
     setSaving(true);
     try {
       await deleteBranch(deleteTarget.id);
       setDeleteTarget(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menghapus");
+      flash.showError(e instanceof Error ? e.message : "Gagal menghapus");
     } finally {
       setSaving(false);
     }
@@ -113,13 +111,8 @@ function AdminCabangContent() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <PageContainer>
       <PageHeader title="Cabang" subtitle={a.branchesSubtitle} />
-      {error && (
-        <div className="mt-2">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
@@ -222,7 +215,7 @@ function AdminCabangContent() {
           </button>
         </div>
       </Modal>
-    </div>
+    </PageContainer>
   );
 }
 

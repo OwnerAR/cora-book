@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import {
   Field,
   inputClassName,
@@ -12,6 +11,8 @@ import {
 } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { filterByQuery } from "@/lib/filterByQuery";
@@ -46,6 +47,7 @@ function variantTypeLabel(t: string) {
 }
 
 function AdminStokVoucherContent() {
+  const flash = useFlash();
   const router = useRouter();
   const a = copy.admin;
   const [variants, setVariants] = useState<ProductVariant[]>([]);
@@ -54,8 +56,6 @@ function AdminStokVoucherContent() {
   const [profiles, setProfiles] = useState<ActivationProfile[]>([]);
   const [sales, setSales] = useState<VoucherSale[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [batchSearch, setBatchSearch] = useState("");
@@ -112,7 +112,7 @@ function AdminStokVoucherContent() {
       await load();
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
   }, [load]);
@@ -162,7 +162,6 @@ function AdminStokVoucherContent() {
   async function addVariant(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setError(null);
     try {
       await createAdminVariant({
         name: vName,
@@ -171,12 +170,12 @@ function AdminStokVoucherContent() {
         costPrice: vCost,
         defaultSellPrice: vSell || undefined,
       });
-      setOk("Varian ditambahkan");
+      flash.showSuccess("Varian ditambahkan");
       setVName("");
       setVariantOpen(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal");
+      flash.showError(err instanceof Error ? err.message : "Gagal");
     } finally {
       setSaving(false);
     }
@@ -185,7 +184,6 @@ function AdminStokVoucherContent() {
   async function onReceive(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setError(null);
     try {
       await receiveAdminStock({
         variantId: stockVariantId,
@@ -194,14 +192,14 @@ function AdminStokVoucherContent() {
         unitCost: fifoVariant ? receiveUnitCost : undefined,
         note: receiveNote || undefined,
       });
-      setOk("Stok diterima");
+      flash.showSuccess("Stok diterima");
       setReceiveQty("1");
       setReceiveUnitCost("");
       setReceiveNote("");
       setReceiveOpen(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal");
+      flash.showError(err instanceof Error ? err.message : "Gagal");
     } finally {
       setSaving(false);
     }
@@ -218,22 +216,20 @@ function AdminStokVoucherContent() {
         defaultPpobAmount: pPpob,
         defaultSellPrice: pSell || undefined,
       });
-      setOk("Profil act ditambahkan");
+      flash.showSuccess("Profil act ditambahkan");
       setPName("");
       setProfileOpen(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal");
+      flash.showError(err instanceof Error ? err.message : "Gagal");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 space-y-8">
+    <PageContainer width="wide" className="space-y-8">
       <PageHeader title="Stok & voucher" subtitle={a.stokSubtitle} />
-      {error && <Alert variant="error">{error}</Alert>}
-      {ok && <Alert variant="success">{ok}</Alert>}
 
       <p className="text-sm text-zinc-600">{a.fifoHint}</p>
 
@@ -609,7 +605,7 @@ function AdminStokVoucherContent() {
           ppob
         />
       </FormModal>
-    </div>
+    </PageContainer>
   );
 }
 

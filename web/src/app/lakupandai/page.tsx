@@ -2,15 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import {
   Field,
   inputClassName,
   selectClassName,
 } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
 import { tabActive } from "@/lib/uiClasses";
+import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   getBalanceSources,
@@ -20,18 +22,17 @@ import {
 import type { BalanceSource } from "@/lib/types";
 
 function LakupandaiContent() {
+  const flash = useFlash();
   const [tab, setTab] = useState<"tarik" | "transfer">("tarik");
   const [sources, setSources] = useState<BalanceSource[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const agentSources = useMemo(
     () => sources.filter((s) => s.kind === "agent"),
     [sources],
   );
-  const bankSources = useMemo(
-    () => sources.filter((s) => s.kind === "bank"),
+  const transferDestSources = useMemo(
+    () => sources.filter((s) => s.kind === "bank" || s.kind === "ppob"),
     [sources],
   );
 
@@ -49,21 +50,20 @@ function LakupandaiContent() {
       if (!isActive()) return;
       setSources(b);
       const lp = b.find((x) => x.kind === "agent");
-      const bank = b.find((x) => x.kind === "bank");
+      const dest =
+        b.find((x) => x.kind === "bank") ?? b.find((x) => x.kind === "ppob");
       if (lp) setLakupandaiId(lp.id);
-      if (bank) setBankId(bank.id);
+      if (dest) setBankId(dest.id);
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
-  }, []);
+  }, [flash]);
 
   async function onSubmitTarik(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setError(null);
-    setOk(null);
     try {
       await lakupandaiTarikTunai({
         lakupandaiSourceId: lakupandaiId,
@@ -72,13 +72,13 @@ function LakupandaiContent() {
         externalRef: externalRef || undefined,
         note: note || undefined,
       });
-      setOk("Tarik tunai tercatat");
+      flash.showSuccess("Tarik tunai tercatat");
       setAmount("");
       setFee("0");
       setExternalRef("");
       setNote("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -87,8 +87,6 @@ function LakupandaiContent() {
   async function onSubmitTransfer(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setError(null);
-    setOk(null);
     try {
       await lakupandaiTransfer({
         bankSourceId: bankId,
@@ -98,26 +96,26 @@ function LakupandaiContent() {
         externalRef: externalRef || undefined,
         note: note || undefined,
       });
-      setOk("Transfer tercatat — saldo rekening + komisi Lakupandai");
+      flash.showSuccess(
+        "Transfer tercatat — saldo penerima dan komisi Lakupandai",
+      );
       setAmount("");
       setCommission("0");
       setExternalRef("");
       setNote("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-8">
+    <PageContainer>
       <PageHeader
         title="Laku Pandai"
         subtitle="Tarik tunai atau transfer — saldo tercatat ke akun yang benar."
       />
-      {error && <Alert variant="error">{error}</Alert>}
-      {ok && <Alert variant="success">{ok}</Alert>}
 
       <div className="mt-4 flex gap-2">
         <button
@@ -148,7 +146,7 @@ function LakupandaiContent() {
             >
               {agentSources.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}
+                  {balanceSourceOptionLabel(s)}
                 </option>
               ))}
             </select>
@@ -196,7 +194,7 @@ function LakupandaiContent() {
         </form>
       ) : (
         <form onSubmit={onSubmitTransfer} className="mt-6 flex flex-col gap-3">
-          <Field label="Rekening penerima" htmlFor="lp-bank">
+          <Field label="Rekening / saldo PPOB penerima" htmlFor="lp-bank">
             <select
               id="lp-bank"
               className={selectClassName()}
@@ -204,9 +202,9 @@ function LakupandaiContent() {
               onChange={(e) => setBankId(e.target.value)}
               required
             >
-              {bankSources.map((s) => (
+              {transferDestSources.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}
+                  {balanceSourceOptionLabel(s)}
                 </option>
               ))}
             </select>
@@ -221,7 +219,7 @@ function LakupandaiContent() {
             >
               {agentSources.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}
+                  {balanceSourceOptionLabel(s)}
                 </option>
               ))}
             </select>
@@ -268,7 +266,7 @@ function LakupandaiContent() {
           </Button>
         </form>
       )}
-    </div>
+    </PageContainer>
   );
 }
 

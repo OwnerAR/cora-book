@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
 import { copy } from "@/lib/copy";
 import {
@@ -34,6 +35,7 @@ function defaultRange() {
 }
 
 function AdminLaporanContent() {
+  const flash = useFlash();
   const router = useRouter();
   const { from: fromDefault, to: toDefault } = defaultRange();
   const [from, setFrom] = useState(fromDefault);
@@ -42,12 +44,10 @@ function AdminLaporanContent() {
   const [rows, setRows] = useState<Transaction[]>([]);
   const [today, setToday] = useState<DailyReport | null>(null);
   const [productTypes, setProductTypes] = useState<ProductType[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function load() {
     setLoading(true);
-    setError(null);
     try {
       const me = await getMe();
       if (me.role !== "admin") {
@@ -65,7 +65,7 @@ function AdminLaporanContent() {
       setToday(r);
       setProductTypes(p);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat laporan");
+      flash.showError(e instanceof Error ? e.message : "Gagal memuat laporan");
     } finally {
       setLoading(false);
     }
@@ -92,7 +92,7 @@ function AdminLaporanContent() {
       setProductTypes(p);
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat laporan");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat laporan");
       }
     }
   }, [from, to, router]);
@@ -100,7 +100,7 @@ function AdminLaporanContent() {
   const a = copy.admin;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    <PageContainer width="wide">
       <PageHeader
         title="Laporan"
         subtitle={`${a.laporanSubtitle} (tanpa penyesuaian saldo manual).`}
@@ -135,12 +135,6 @@ function AdminLaporanContent() {
           Tampilkan
         </Button>
       </form>
-
-      {error && (
-        <div className="mt-3">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
 
       {today && (
         <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-4">
@@ -231,7 +225,7 @@ function AdminLaporanContent() {
           </tbody>
         </table>
       </section>
-    </div>
+    </PageContainer>
   );
 }
 

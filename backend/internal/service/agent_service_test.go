@@ -1,0 +1,63 @@
+package service
+
+import (
+	"context"
+	"testing"
+
+	"github.com/qora-book/qora-book/backend/internal/auth"
+	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/repository"
+	"github.com/shopspring/decimal"
+)
+
+type lakupandaiTransferFake struct {
+	fakeRepo
+	destKind      string
+	transferCalls int
+}
+
+func (f *lakupandaiTransferFake) GetBalanceSource(_ context.Context, _, id string) (model.BalanceSource, error) {
+	if id == "dest" {
+		return model.BalanceSource{ID: id, Kind: f.destKind}, nil
+	}
+	if id == "agent" {
+		return model.BalanceSource{ID: id, Kind: "agent"}, nil
+	}
+	return model.BalanceSource{}, repository.ErrNotFound
+}
+
+func (f *lakupandaiTransferFake) LakupandaiTransfer(context.Context, string, string, string, decimal.Decimal, decimal.Decimal, string, string) error {
+	f.transferCalls++
+	return nil
+}
+
+func TestLakupandaiTransfer_ppobDest(t *testing.T) {
+	f := &lakupandaiTransferFake{destKind: "ppob"}
+	svc := New(f)
+	ctx := auth.WithUser(context.Background(), model.User{CabangID: "b1"})
+	err := svc.LakupandaiTransfer(ctx, LakupandaiTransferInput{
+		BankSourceID:       "dest",
+		LakupandaiSourceID: "agent",
+		Amount:             decimal.NewFromInt(100_000),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.transferCalls != 1 {
+		t.Fatalf("expected transfer, calls=%d", f.transferCalls)
+	}
+}
+
+func TestLakupandaiTransfer_rejectsCashDest(t *testing.T) {
+	f := &lakupandaiTransferFake{destKind: "cash"}
+	svc := New(f)
+	ctx := auth.WithUser(context.Background(), model.User{CabangID: "b1"})
+	err := svc.LakupandaiTransfer(ctx, LakupandaiTransferInput{
+		BankSourceID:       "dest",
+		LakupandaiSourceID: "agent",
+		Amount:             decimal.NewFromInt(100_000),
+	})
+	if err == nil {
+		t.Fatal("expected error for cash dest")
+	}
+}

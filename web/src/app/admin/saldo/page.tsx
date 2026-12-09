@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
-import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { useFlash } from "@/components/flash/FlashProvider";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -22,10 +23,9 @@ import {
 import type { BalanceSourceAdmin } from "@/lib/types";
 
 function AdminSaldoContent() {
+  const flash = useFlash();
   const router = useRouter();
   const [sources, setSources] = useState<BalanceSourceAdmin[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -53,7 +53,7 @@ function AdminSaldoContent() {
       await load();
     } catch (e) {
       if (isActive()) {
-        setError(e instanceof Error ? e.message : "Gagal memuat");
+        flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
   }, [load]);
@@ -67,15 +67,13 @@ function AdminSaldoContent() {
     e.preventDefault();
     if (!openingModal) return;
     setSaving(true);
-    setError(null);
-    setOk(null);
     try {
       await patchOpeningBalance(openingModal.id, openingValue || "0");
-      setOk("Saldo awal disimpan");
+      flash.showSuccess("Saldo awal disimpan");
       setOpeningModal(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyimpan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -85,15 +83,13 @@ function AdminSaldoContent() {
     e.preventDefault();
     if (!adjustModal) return;
     setSaving(true);
-    setError(null);
-    setOk(null);
     try {
       await setTargetBalance(adjustModal.id, targetValue || "0", adjustNote);
-      setOk("Saldo disesuaikan");
+      flash.showSuccess("Saldo disesuaikan");
       setAdjustModal(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menyesuaikan");
+      flash.showError(e instanceof Error ? e.message : "Gagal menyesuaikan");
     } finally {
       setSaving(false);
     }
@@ -102,18 +98,8 @@ function AdminSaldoContent() {
   const a = copy.admin;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <PageContainer>
       <PageHeader title="Kelola saldo sumber" subtitle={a.saldoSubtitle} />
-      {error && (
-        <div className="mt-3">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
-      {ok && (
-        <div className="mt-3">
-          <Alert variant="success">{ok}</Alert>
-        </div>
-      )}
 
       <div className="mt-6">
         <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
@@ -201,7 +187,7 @@ function AdminSaldoContent() {
           />
         </Field>
       </FormModal>
-    </div>
+    </PageContainer>
   );
 }
 
