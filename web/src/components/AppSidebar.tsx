@@ -2,22 +2,37 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ComponentType } from "react";
+import {
+  IconCabang,
+  IconCatat,
+  IconLaporan,
+  IconSaldo,
+  IconSettings,
+  IconStok,
+  IconUsers,
+  IconVoucher,
+} from "@/components/NavIcons";
 import type { User } from "@/lib/types";
 
-type NavItem = { href: string; label: string };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+};
 
 const operatorLinks: NavItem[] = [
-  { href: "/", label: "Catat" },
-  { href: "/voucher", label: "Voucher" },
+  { href: "/", label: "Catat", icon: IconCatat },
+  { href: "/voucher", label: "Voucher", icon: IconVoucher },
 ];
 
 const adminLinks: NavItem[] = [
-  { href: "/admin/cabang", label: "Cabang" },
-  { href: "/admin/users", label: "Pengguna" },
-  { href: "/admin/saldo", label: "Saldo" },
-  { href: "/admin/laporan", label: "Laporan" },
-  { href: "/admin/stok-voucher", label: "Stok voucher" },
-  { href: "/admin/settings", label: "Pengaturan" },
+  { href: "/admin/cabang", label: "Cabang", icon: IconCabang },
+  { href: "/admin/users", label: "Pengguna", icon: IconUsers },
+  { href: "/admin/saldo", label: "Saldo", icon: IconSaldo },
+  { href: "/admin/laporan", label: "Laporan", icon: IconLaporan },
+  { href: "/admin/stok-voucher", label: "Stok voucher", icon: IconStok },
+  { href: "/admin/settings", label: "Pengaturan", icon: IconSettings },
 ];
 
 type AppSidebarProps = {
@@ -91,18 +106,22 @@ function NavSection({
           item.href === "/"
             ? pathname === "/"
             : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const Icon = item.icon;
         return (
           <li key={item.href}>
             <Link
               href={item.href}
               onClick={onNavigate}
-              className={`block rounded-lg px-3 py-2.5 ${
+              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${
                 active
                   ? "bg-zinc-900 font-medium text-white"
                   : "text-zinc-700 hover:bg-zinc-100"
               }`}
             >
-              {item.label}
+              <Icon
+                className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-zinc-500"}`}
+              />
+              <span className="truncate">{item.label}</span>
             </Link>
           </li>
         );
