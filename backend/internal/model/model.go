@@ -63,6 +63,7 @@ const ProductTypePenyesuaian = "penyesuaian_saldo"
 const ProductTypeSaldoAwal = "saldo_awal"
 
 type CreateTransactionInput struct {
+	BranchID        string
 	BalanceSourceID string
 	Direction       string
 	ProductType     string
@@ -72,10 +73,13 @@ type CreateTransactionInput struct {
 	Note            string
 }
 
-var ProductTypes = []struct {
-	Value string
-	Label string
-}{
+// ProductType daftar jenis layanan konter (ubah di sini + productTypeHints di web).
+type ProductType struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+var ProductTypes = []ProductType{
 	{Value: "pulsa", Label: "Pulsa"},
 	{Value: "data", Label: "Paket data"},
 	{Value: "token_pln", Label: "Token PLN"},

@@ -66,17 +66,45 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.tag }}"
           NAME="qora-book-api_${VERSION}_${{ matrix.goos }}_${{ matrix.goarch }}"
-          mkdir -p artifacts dist
+          mkdir -p artifacts bundle
+          cp -r migrations bundle/migrations
           if [ "${{ matrix.goos }}" = "windows" ]; then
-            cd dist && zip "../artifacts/${NAME}.zip" qora-book-api.exe
+            cp dist/qora-book-api.exe bundle/
+            cd bundle && zip "../artifacts/${NAME}.zip" qora-book-api.exe migrations
           else
-            tar -czf "artifacts/${NAME}.tar.gz" -C dist qora-book-api
+            cp dist/qora-book-api bundle/
+            tar -czf "artifacts/${NAME}.tar.gz" -C bundle qora-book-api migrations
           fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: go-${{ matrix.goos }}-${{ matrix.goarch }}
           path: artifacts/*
+          retention-days: 7
+
+  migrations-pack:
+    name: SQL migrations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require migrations
+        run: test -d migrations
+
+      - name: Derive version
+        id: version
+        run: echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Pack migrations
+        run: |
+          VERSION="${{ steps.version.outputs.tag }}"
+          mkdir -p artifacts
+          tar -czf "artifacts/qora-book-migrations_${VERSION}.tar.gz" migrations
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migrations
+          path: artifacts/qora-book-migrations_*.tar.gz
           retention-days: 7
 
   web-build:
@@ -128,7 +156,7 @@ jobs:
 
   github-release:
     name: Publish GitHub Release
-    needs: [go-binaries, web-build]
+    needs: [go-binaries, migrations-pack, web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

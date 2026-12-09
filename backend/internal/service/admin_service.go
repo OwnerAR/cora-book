@@ -83,17 +83,22 @@ func mapBranchDBErr(err error) error {
 }
 
 type CreateUserInput struct {
-	Name      string
-	Email     string
-	Phone     string
-	Password  string
-	Role      string
-	CabangID  string
+	Name       string
+	Email      string
+	Phone      string
+	Password   string
+	Role       string
+	CabangID   string
+	CabangIDs  []string
 }
 
 func (s *AdminService) CreateUser(ctx context.Context, in CreateUserInput) (model.User, error) {
-	if in.Name == "" || in.Email == "" || in.Password == "" || in.CabangID == "" {
-		return model.User{}, fmt.Errorf("nama, email, password, dan cabang wajib diisi")
+	branchIDs := in.CabangIDs
+	if len(branchIDs) == 0 && in.CabangID != "" {
+		branchIDs = []string{in.CabangID}
+	}
+	if in.Name == "" || in.Email == "" || in.Password == "" || len(branchIDs) == 0 {
+		return model.User{}, fmt.Errorf("nama, email, password, dan minimal satu cabang wajib diisi")
 	}
 	if len(in.Password) < 8 {
 		return model.User{}, fmt.Errorf("password minimal 8 karakter")
@@ -109,16 +114,24 @@ func (s *AdminService) CreateUser(ctx context.Context, in CreateUserInput) (mode
 	if err != nil {
 		return model.User{}, err
 	}
-	return s.authRepo.CreateUser(ctx, in.Name, strings.TrimSpace(in.Email), in.Phone, hash, role, in.CabangID)
+	u, err := s.authRepo.CreateUser(ctx, in.Name, strings.TrimSpace(in.Email), in.Phone, hash, role, branchIDs[0])
+	if err != nil {
+		return u, err
+	}
+	if err := s.authRepo.ReplaceUserBranches(ctx, u.ID, branchIDs); err != nil {
+		return u, err
+	}
+	return s.authRepo.GetUserByID(ctx, u.ID)
 }
 
 type UpdateUserInput struct {
-	Name     string
-	Phone    string
-	Role     string
-	CabangID string
-	IsActive *bool
-	Password string
+	Name      string
+	Phone     string
+	Role      string
+	CabangID  string
+	CabangIDs []string
+	IsActive  *bool
+	Password  string
 }
 
 func (s *AdminService) UpdateUser(ctx context.Context, id string, in UpdateUserInput) error {
@@ -141,8 +154,14 @@ func (s *AdminService) UpdateUser(ctx context.Context, id string, in UpdateUserI
 		}
 		role = in.Role
 	}
+	branchIDs := in.CabangIDs
+	if len(branchIDs) == 0 && in.CabangID != "" {
+		branchIDs = []string{in.CabangID}
+	}
 	cabangID := u.CabangID
-	if in.CabangID != "" {
+	if len(branchIDs) > 0 {
+		cabangID = branchIDs[0]
+	} else if in.CabangID != "" {
 		cabangID = in.CabangID
 	}
 	isActive := u.IsActive
@@ -160,7 +179,13 @@ func (s *AdminService) UpdateUser(ctx context.Context, id string, in UpdateUserI
 		}
 		passHash = &h
 	}
-	return s.authRepo.UpdateUser(ctx, id, name, phone, role, cabangID, isActive, passHash)
+	if err := s.authRepo.UpdateUser(ctx, id, name, phone, role, cabangID, isActive, passHash); err != nil {
+		return err
+	}
+	if len(branchIDs) > 0 {
+		return s.authRepo.ReplaceUserBranches(ctx, id, branchIDs)
+	}
+	return nil
 }
 
 func (s *AdminService) GetSecurity(ctx context.Context) (model.SecuritySettings, error) {

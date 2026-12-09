@@ -30,6 +30,7 @@ func (h *AuthHandler) MountPublic(r chiRouter) {
 type chiRouter interface {
 	Get(pattern string, h http.HandlerFunc)
 	Post(pattern string, h http.HandlerFunc)
+	Patch(pattern string, h http.HandlerFunc)
 }
 
 func (h *AuthHandler) config(w http.ResponseWriter, r *http.Request) {
@@ -127,6 +128,29 @@ func (h *AuthHandler) me(w http.ResponseWriter, r *http.Request) {
 	u, err := h.authSvc.Me(r.Context(), c.Value)
 	if err != nil {
 		writeErr(w, http.StatusUnauthorized, "Anda harus masuk terlebih dahulu")
+		return
+	}
+	writeJSON(w, http.StatusOK, u)
+}
+
+type activeCabangBody struct {
+	CabangID string `json:"cabangId"`
+}
+
+func (h *AuthHandler) PatchActiveCabang(w http.ResponseWriter, r *http.Request) {
+	c, err := r.Cookie(auth.SessionCookieName)
+	if err != nil || c.Value == "" {
+		writeErr(w, http.StatusUnauthorized, "Anda harus masuk terlebih dahulu")
+		return
+	}
+	var body activeCabangBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	u, err := h.authSvc.SetActiveCabang(r.Context(), c.Value, body.CabangID)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, u)

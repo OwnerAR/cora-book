@@ -7,6 +7,7 @@ import {
   IconCabang,
   IconCatat,
   IconLaporan,
+  IconPanduan,
   IconSaldo,
   IconSettings,
   IconStok,
@@ -24,6 +25,7 @@ type NavItem = {
 const operatorLinks: NavItem[] = [
   { href: "/", label: "Catat", icon: IconCatat },
   { href: "/voucher", label: "Voucher", icon: IconVoucher },
+  { href: "/panduan", label: "Panduan", icon: IconPanduan },
 ];
 
 const adminLinks: NavItem[] = [

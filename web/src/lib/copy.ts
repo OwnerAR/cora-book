@@ -79,6 +79,8 @@ export const copy = {
     targetHint: "Sesuaikan jika saldo di app tidak sama dengan catatan.",
     notePlaceholder: "Koreksi setelah cek Payzone",
     usersSubtitle: "Tambah kasir atau admin per cabang.",
+    userBranchesHint:
+      "Centang semua cabang tempat kasir bisa kerja (rolling). Saldo & transaksi mengikuti cabang aktif di bar atas.",
     branchesSubtitle: "Kelola nama cabang konter — dipakai saat atur pengguna dan stok.",
     branchNameHint: "Nama unik, mis. Pusat atau Cabang Sudirman.",
     branchDeleteConfirm: "Hapus cabang ini? Hanya bisa jika tidak ada pengguna, stok, atau riwayat penjualan.",

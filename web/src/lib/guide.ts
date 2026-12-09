@@ -1,0 +1,58 @@
+export type GuideSection = {
+  title: string;
+  intro?: string;
+  steps?: string[];
+  tips?: string[];
+};
+
+export const guide = {
+  pageTitle: "Panduan Qora Book",
+  pageSubtitle:
+    "Cara pakai pembukuan konter — bahasa sederhana, tanpa istilah akuntansi rumit.",
+
+  mulaiCepat: {
+    title: "Mulai cepat",
+    intro:
+      "Qora Book mencatat uang masuk, uang keluar, sisa saldo per Kas / PPOB / rekening, dan untung harian per cabang.",
+    steps: [
+      "Masuk dengan email dan password dari admin.",
+      "Di bar atas, pilih cabang aktif jika Anda kerja di lebih dari satu cabang (rolling). Semua saldo dan transaksi yang Anda lihat mengikuti cabang yang dipilih.",
+      "Menu kiri: Catat (transaksi biasa), Voucher (jual/act voucher), Panduan (halaman ini). Admin punya menu tambahan di bawah.",
+    ],
+  } satisfies GuideSection,
+
+  panduanKasir: {
+    title: "Panduan kasir",
+    steps: [
+      "Buka menu Catat. Pilih arah: uang masuk (pelanggan bayar) atau uang keluar (modal keluar / potong saldo PPOB).",
+      "Pilih sumber dana: Kas laci, Saldo PPOB (Payzone), rekening, atau Lakupandai — sesuai dari mana uangnya.",
+      "Pilih jenis transaksi: Pulsa, paket data, token PLN, dll. Ini hanya label agar laporan rapi.",
+      "Isi nominal transaksi dan biaya admin (untung) jika ada. Untuk transaksi PPOB, isi ID transaksi dari aplikasi Payzone di kolom referensi supaya mudah dicek lagi.",
+      "Setelah simpan, sisa saldo per sumber terupdate. Riwayat transaksi tampil di bawah form.",
+      "Menu Voucher: jual voucher sudah jadi (stok fisik) atau act voucher fisik (kosong + isi kuota lewat PPOB). Pastikan cabang aktif sudah benar sebelum jual.",
+      "Profil: klik avatar kanan atas → Info akun untuk ubah email/password. Keluar dari menu yang sama.",
+    ],
+    tips: [
+      "Ganti cabang di bar atas sebelum mulai shift di lokasi lain.",
+      "Jika daftar jenis transaksi kosong, refresh halaman atau hubungi admin (biasanya masalah koneksi ke server).",
+    ],
+  } satisfies GuideSection,
+
+  panduanAdmin: {
+    title: "Panduan admin — urutan setup",
+    intro:
+      "Lakukan sekali saat pertama pakai, lalu rutin cek saldo dan laporan per cabang.",
+    steps: [
+      "Cabang: tambah nama cabang konter. Cabang baru otomatis dapat sumber saldo default (Kas, PPOB, Bank, Lakupandai).",
+      "Pengguna: buat akun kasir/admin. Centang semua cabang tempat kasir boleh kerja (rolling). Kasir hanya bisa pilih cabang yang ditugaskan; admin bisa pilih semua cabang.",
+      "Saldo: untuk tiap cabang, pilih cabang aktif di bar atas lalu atur saldo awal tiap sumber (Payzone, kas, dll). Koreksi dengan penyesuaian jika saldo di app tidak sama dengan catatan.",
+      "Stok voucher: atur varian, stok per cabang, dan profil act agar kasir cepat di menu Voucher.",
+      "Laporan: pilih rentang tanggal; data mengikuti cabang aktif di bar atas. Cocokkan dengan omzet harian konter.",
+      "Pengaturan: email OTP dan SMTP jika ingin kode verifikasi saat login.",
+    ],
+    tips: [
+      "Jangan hapus cabang yang masih punya pengguna, stok, atau riwayat penjualan.",
+      "Pelatih kasir: arahkan baca bagian Panduan kasir di halaman ini.",
+    ],
+  } satisfies GuideSection,
+};

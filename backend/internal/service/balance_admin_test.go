@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/shopspring/decimal"
 )
@@ -14,7 +15,7 @@ type targetBalanceFake struct {
 	lastIn  model.CreateTransactionInput
 }
 
-func (f *targetBalanceFake) CurrentBalance(context.Context, string) (decimal.Decimal, error) {
+func (f *targetBalanceFake) CurrentBalance(context.Context, string, string) (decimal.Decimal, error) {
 	return f.current, nil
 }
 
@@ -23,10 +24,14 @@ func (f *targetBalanceFake) CreateTransaction(_ context.Context, in model.Create
 	return model.Transaction{}, nil
 }
 
+func testBranchCtx() context.Context {
+	return auth.WithUser(context.Background(), model.User{CabangID: "b1"})
+}
+
 func TestSetTargetBalancePositiveDelta(t *testing.T) {
 	f := &targetBalanceFake{current: decimal.NewFromInt(1000)}
 	svc := New(f)
-	_, err := svc.SetTargetBalance(context.Background(), "id", decimal.NewFromInt(1500), "")
+	_, err := svc.SetTargetBalance(testBranchCtx(), "id", decimal.NewFromInt(1500), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +46,7 @@ func TestSetTargetBalancePositiveDelta(t *testing.T) {
 func TestSetTargetBalanceZeroDelta(t *testing.T) {
 	f := &targetBalanceFake{current: decimal.NewFromInt(1000)}
 	svc := New(f)
-	_, err := svc.SetTargetBalance(context.Background(), "id", decimal.NewFromInt(1000), "")
+	_, err := svc.SetTargetBalance(testBranchCtx(), "id", decimal.NewFromInt(1000), "")
 	if err == nil {
 		t.Fatal("expected error when already at target")
 	}

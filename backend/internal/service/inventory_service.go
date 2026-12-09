@@ -24,7 +24,7 @@ type InventoryRepository interface {
 	SellVoucherReady(ctx context.Context, branchID, readyVariantID, cashSourceID string,
 		sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error)
 	ListVoucherSales(ctx context.Context, branchID string, limit int) ([]model.VoucherSale, error)
-	BalanceSourceExists(ctx context.Context, id string) (bool, error)
+	BalanceSourceExists(ctx context.Context, branchID, id string) (bool, error)
 }
 
 type InventoryService struct {
@@ -123,7 +123,7 @@ func (s *InventoryService) SellAct(ctx context.Context, in SellActInput) (model.
 		return model.VoucherSale{}, fmt.Errorf("nominal PPOB dan jual harus lebih dari nol")
 	}
 	for _, id := range []string{in.PpobSourceID, in.CashSourceID} {
-		ok, err := s.repo.BalanceSourceExists(ctx, id)
+		ok, err := s.repo.BalanceSourceExists(ctx, bid, id)
 		if err != nil || !ok {
 			return model.VoucherSale{}, fmt.Errorf("sumber saldo tidak valid")
 		}
@@ -155,7 +155,7 @@ func (s *InventoryService) SellReady(ctx context.Context, in SellReadyInput) (mo
 	if in.SellAmount.LessThanOrEqual(decimal.Zero) {
 		return model.VoucherSale{}, fmt.Errorf("harga jual harus lebih dari nol")
 	}
-	ok, err := s.repo.BalanceSourceExists(ctx, in.CashSourceID)
+	ok, err := s.repo.BalanceSourceExists(ctx, bid, in.CashSourceID)
 	if err != nil || !ok {
 		return model.VoucherSale{}, fmt.Errorf("sumber kas tidak valid")
 	}

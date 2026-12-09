@@ -71,6 +71,8 @@ export type User = {
   role: "admin" | "operator";
   cabangId: string;
   cabangName?: string;
+  cabangIds?: string[];
+  cabangOptions?: Branch[];
   isActive: boolean;
 };
 

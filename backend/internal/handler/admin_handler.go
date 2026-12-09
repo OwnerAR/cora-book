@@ -107,12 +107,13 @@ func (h *AdminHandler) listUsers(w http.ResponseWriter, r *http.Request) {
 }
 
 type createUserBody struct {
-	Nama     string `json:"nama"`
-	Email    string `json:"email"`
-	NomorHp  string `json:"nomorHp"`
-	Password string `json:"password"`
-	Role     string `json:"role"`
-	CabangID string `json:"cabangId"`
+	Nama      string   `json:"nama"`
+	Email     string   `json:"email"`
+	NomorHp   string   `json:"nomorHp"`
+	Password  string   `json:"password"`
+	Role      string   `json:"role"`
+	CabangID  string   `json:"cabangId"`
+	CabangIDs []string `json:"cabangIds"`
 }
 
 func (h *AdminHandler) createUser(w http.ResponseWriter, r *http.Request) {
@@ -123,7 +124,7 @@ func (h *AdminHandler) createUser(w http.ResponseWriter, r *http.Request) {
 	}
 	u, err := h.admin.CreateUser(r.Context(), service.CreateUserInput{
 		Name: body.Nama, Email: body.Email, Phone: body.NomorHp,
-		Password: body.Password, Role: body.Role, CabangID: body.CabangID,
+		Password: body.Password, Role: body.Role, CabangID: body.CabangID, CabangIDs: body.CabangIDs,
 	})
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
@@ -133,12 +134,13 @@ func (h *AdminHandler) createUser(w http.ResponseWriter, r *http.Request) {
 }
 
 type updateUserBody struct {
-	Nama     string `json:"nama"`
-	NomorHp  string `json:"nomorHp"`
-	Role     string `json:"role"`
-	CabangID string `json:"cabangId"`
-	IsActive *bool  `json:"isActive"`
-	Password string `json:"password"`
+	Nama      string   `json:"nama"`
+	NomorHp   string   `json:"nomorHp"`
+	Role      string   `json:"role"`
+	CabangID  string   `json:"cabangId"`
+	CabangIDs []string `json:"cabangIds"`
+	IsActive  *bool    `json:"isActive"`
+	Password  string   `json:"password"`
 }
 
 func (h *AdminHandler) updateUser(w http.ResponseWriter, r *http.Request) {
@@ -150,7 +152,7 @@ func (h *AdminHandler) updateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.admin.UpdateUser(r.Context(), id, service.UpdateUserInput{
 		Name: body.Nama, Phone: body.NomorHp, Role: body.Role,
-		CabangID: body.CabangID, IsActive: body.IsActive, Password: body.Password,
+		CabangID: body.CabangID, CabangIDs: body.CabangIDs, IsActive: body.IsActive, Password: body.Password,
 	}); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

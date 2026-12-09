@@ -204,9 +204,9 @@ func (r *Repository) CreateActivationProfile(ctx context.Context, p model.Activa
 func (r *Repository) insertTransactionTx(ctx context.Context, tx pgx.Tx, in model.CreateTransactionInput, saleGroupID *string) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO transactions (
-			balance_source_id, direction, product_type, amount, fee, external_ref, note, sale_group_id
-		) VALUES ($1, $2::transaction_direction, $3, $4, $5, NULLIF($6, ''), NULLIF($7, ''), $8)
-	`, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note, saleGroupID)
+			branch_id, balance_source_id, direction, product_type, amount, fee, external_ref, note, sale_group_id
+		) VALUES ($1::uuid, $2, $3::transaction_direction, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''), $9)
+	`, in.BranchID, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note, saleGroupID)
 	return err
 }
 
@@ -240,6 +240,7 @@ func (r *Repository) SellActVoucherFisik(ctx context.Context, branchID, blankVar
 
 	gid := groupID
 	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
+		BranchID:        branchID,
 		BalanceSourceID: ppobSourceID,
 		Direction:       "out",
 		ProductType:     model.ProductTypeActVoucherFisik,
@@ -251,6 +252,7 @@ func (r *Repository) SellActVoucherFisik(ctx context.Context, branchID, blankVar
 		return model.VoucherSale{}, err
 	}
 	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
+		BranchID:        branchID,
 		BalanceSourceID: cashSourceID,
 		Direction:       "in",
 		ProductType:     model.ProductTypeActVoucherFisik,
@@ -313,6 +315,7 @@ func (r *Repository) SellVoucherReady(ctx context.Context, branchID, readyVarian
 
 	gid := groupID
 	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
+		BranchID:        branchID,
 		BalanceSourceID: cashSourceID,
 		Direction:       "in",
 		ProductType:     model.ProductTypeVoucherReadySale,

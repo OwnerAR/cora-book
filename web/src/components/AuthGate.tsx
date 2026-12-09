@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
 import { ProfileModal } from "@/components/ProfileModal";
-import { getMe, logout } from "@/lib/api";
+import { getMe, logout, patchActiveCabang } from "@/lib/api";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import type { User } from "@/lib/types";
 
@@ -15,6 +15,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [branchEpoch, setBranchEpoch] = useState(0);
 
   useAsyncMount(async (isActive) => {
     try {
@@ -33,6 +34,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   }
 
+  async function onCabangChange(cabangId: string) {
+    if (!cabangId || cabangId === user?.cabangId) return;
+    const me = await patchActiveCabang(cabangId);
+    setUser(me);
+    setBranchEpoch((n) => n + 1);
+  }
+
   if (loading) {
     return (
       <p className="text-center text-zinc-600 py-12">Memuat sesi…</p>
@@ -40,6 +48,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) return null;
+
+  const cabangOptions = user.cabangOptions ?? [];
 
   return (
     <div className="flex h-screen overflow-hidden bg-zinc-100">
@@ -51,11 +61,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AppTopBar
           user={user}
+          cabangOptions={cabangOptions}
+          onCabangChange={(id) => void onCabangChange(id)}
           onOpenMenu={() => setMobileNavOpen(true)}
           onOpenProfile={() => setProfileOpen(true)}
           onLogout={() => void onLogout()}
         />
-        <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
+        <main key={branchEpoch} className="min-w-0 flex-1 overflow-y-auto">
+          {children}
+        </main>
       </div>
       {profileOpen && (
         <ProfileModal

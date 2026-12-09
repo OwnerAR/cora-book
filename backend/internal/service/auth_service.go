@@ -137,7 +137,11 @@ func (s *AuthService) createSession(ctx context.Context, userID string) (raw, to
 		return "", "", err
 	}
 	expires := time.Now().Add(s.cfg.SessionTTL)
-	if err := s.authRepo.CreateSession(ctx, userID, tokenHash, expires); err != nil {
+	activeBranch, err := s.authRepo.UserDefaultBranchID(ctx, userID)
+	if err != nil {
+		return "", "", err
+	}
+	if err := s.authRepo.CreateSession(ctx, userID, tokenHash, activeBranch, expires); err != nil {
 		return "", "", err
 	}
 	return raw, tokenHash, nil
@@ -154,7 +158,46 @@ func (s *AuthService) Me(ctx context.Context, tokenRaw string) (model.User, erro
 	if tokenRaw == "" {
 		return model.User{}, repository.ErrNotFound
 	}
-	return s.authRepo.GetUserBySession(ctx, auth.HashToken(tokenRaw))
+	u, err := s.authRepo.GetUserBySession(ctx, auth.HashToken(tokenRaw))
+	if err != nil {
+		return u, err
+	}
+	return s.fillCabangMeta(ctx, u)
+}
+
+func (s *AuthService) SetActiveCabang(ctx context.Context, tokenRaw, cabangID string) (model.User, error) {
+	if tokenRaw == "" || cabangID == "" {
+		return model.User{}, fmt.Errorf("cabang tidak valid")
+	}
+	hash := auth.HashToken(tokenRaw)
+	u, err := s.authRepo.GetUserBySession(ctx, hash)
+	if err != nil {
+		return model.User{}, err
+	}
+	ok, err := s.authRepo.UserCanAccessBranch(ctx, u.ID, u.Role, cabangID)
+	if err != nil {
+		return model.User{}, err
+	}
+	if !ok {
+		return model.User{}, fmt.Errorf("Anda tidak ditugaskan di cabang ini")
+	}
+	if err := s.authRepo.UpdateSessionActiveBranch(ctx, hash, cabangID); err != nil {
+		return model.User{}, err
+	}
+	return s.Me(ctx, tokenRaw)
+}
+
+func (s *AuthService) fillCabangMeta(ctx context.Context, u model.User) (model.User, error) {
+	opts, err := s.authRepo.ListCabangOptionsForUser(ctx, u.ID, u.Role)
+	if err != nil {
+		return u, err
+	}
+	u.CabangOptions = opts
+	u.CabangIds = make([]string, len(opts))
+	for i, o := range opts {
+		u.CabangIds[i] = o.ID
+	}
+	return u, nil
 }
 
 func (s *AuthService) SessionUser(ctx context.Context, tokenHash string) (model.User, error) {

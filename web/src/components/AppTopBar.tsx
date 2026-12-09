@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { copy } from "@/lib/copy";
-import type { User } from "@/lib/types";
+import type { Branch, User } from "@/lib/types";
 
 const p = copy.profile;
 
 type AppTopBarProps = {
   user: User;
+  cabangOptions: Branch[];
+  onCabangChange: (cabangId: string) => void;
   onOpenMenu: () => void;
   onOpenProfile: () => void;
   onLogout: () => void;
@@ -15,6 +17,8 @@ type AppTopBarProps = {
 
 export function AppTopBar({
   user,
+  cabangOptions,
+  onCabangChange,
   onOpenMenu,
   onOpenProfile,
   onLogout,
@@ -40,8 +44,11 @@ export function AppTopBar({
     };
   }, [menuOpen]);
 
+  const showCabangPicker =
+    user.role === "admin" || cabangOptions.length > 1;
+
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-zinc-200 bg-white px-4 py-3">
+    <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-zinc-200 bg-white px-4 py-3 sm:gap-3">
       <button
         type="button"
         aria-label="Buka menu"
@@ -51,10 +58,28 @@ export function AppTopBar({
         Menu
       </button>
       <span className="font-semibold text-zinc-900 md:hidden">Qora Book</span>
-      <span className="hidden min-w-0 flex-1 truncate text-sm text-zinc-500 md:block">
-        {user.cabangName ?? "Cabang"} ·{" "}
-        {user.role === "admin" ? "Admin" : "Kasir"}
-      </span>
+      {showCabangPicker && cabangOptions.length > 0 && (
+        <label className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xs md:flex-none">
+          <span className="sr-only">Cabang aktif</span>
+          <select
+            className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-2 text-sm"
+            value={user.cabangId}
+            onChange={(e) => onCabangChange(e.target.value)}
+          >
+            {cabangOptions.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!showCabangPicker && (
+        <span className="hidden min-w-0 flex-1 truncate text-sm text-zinc-500 md:block">
+          {user.cabangName ?? "Cabang"} ·{" "}
+          {user.role === "admin" ? "Admin" : "Kasir"}
+        </span>
+      )}
       <div className="relative ml-auto" ref={wrapRef}>
         <button
           type="button"

@@ -11,21 +11,29 @@ import (
 )
 
 func (s *Service) ListBalanceSourcesAdmin(ctx context.Context) ([]model.BalanceSourceAdmin, error) {
-	return s.repo.ListBalanceSourcesAdmin(ctx)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListBalanceSourcesAdmin(ctx, bid)
 }
 
 func (s *Service) SetOpeningBalance(ctx context.Context, sourceID string, amount decimal.Decimal) error {
 	if amount.IsNegative() {
 		return fmt.Errorf("saldo awal tidak boleh negatif")
 	}
-	ok, err := s.repo.BalanceSourceExists(ctx, sourceID)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return err
+	}
+	ok, err := s.repo.BalanceSourceExists(ctx, bid, sourceID)
 	if err != nil {
 		return err
 	}
 	if !ok {
 		return fmt.Errorf("sumber saldo tidak ditemukan")
 	}
-	err = s.repo.SetOpeningBalance(ctx, sourceID, amount)
+	err = s.repo.SetOpeningBalance(ctx, bid, sourceID, amount)
 	if err == repository.ErrNotFound {
 		return fmt.Errorf("sumber saldo tidak ditemukan")
 	}
@@ -36,7 +44,11 @@ func (s *Service) SetTargetBalance(ctx context.Context, sourceID string, target 
 	if target.IsNegative() {
 		return model.Transaction{}, fmt.Errorf("saldo target tidak boleh negatif")
 	}
-	current, err := s.repo.CurrentBalance(ctx, sourceID)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return model.Transaction{}, err
+	}
+	current, err := s.repo.CurrentBalance(ctx, bid, sourceID)
 	if err == repository.ErrNotFound {
 		return model.Transaction{}, fmt.Errorf("sumber saldo tidak ditemukan")
 	}
@@ -58,6 +70,7 @@ func (s *Service) SetTargetBalance(ctx context.Context, sourceID string, target 
 		noteText = note
 	}
 	return s.repo.CreateTransaction(ctx, model.CreateTransactionInput{
+		BranchID:        bid,
 		BalanceSourceID: sourceID,
 		Direction:       direction,
 		ProductType:     model.ProductTypePenyesuaian,
@@ -71,12 +84,20 @@ func (s *Service) ReportTransactions(ctx context.Context, from, to time.Time, li
 	if !to.After(from) {
 		return nil, fmt.Errorf("rentang tanggal tidak valid")
 	}
-	return s.repo.ListTransactionsInRange(ctx, from, to, limit)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListTransactionsInRange(ctx, bid, from, to, limit)
 }
 
 func (s *Service) ReportSummary(ctx context.Context, from, to time.Time) ([]model.ReportSummaryDay, error) {
 	if !to.After(from) {
 		return nil, fmt.Errorf("rentang tanggal tidak valid")
 	}
-	return s.repo.ReportSummaryRange(ctx, from, to)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ReportSummaryRange(ctx, bid, from, to)
 }

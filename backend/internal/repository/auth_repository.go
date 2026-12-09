@@ -73,6 +73,9 @@ func (r *AuthRepository) CreateUser(ctx context.Context, name, email, phone, pas
 	if err != nil {
 		return u, err
 	}
+	if err := r.ReplaceUserBranches(ctx, u.ID, []string{branchID}); err != nil {
+		return u, err
+	}
 	return r.GetUserByID(ctx, u.ID)
 }
 
@@ -170,7 +173,21 @@ func (r *AuthRepository) CreateBranch(ctx context.Context, name string) (model.B
 	err := r.pool.QueryRow(ctx, `
 		INSERT INTO branches (name) VALUES ($1) RETURNING id::text, name
 	`, name).Scan(&b.ID, &b.Name)
-	return b, err
+	if err != nil {
+		return b, err
+	}
+	return b, r.seedDefaultBalanceSources(ctx, b.ID)
+}
+
+func (r *AuthRepository) seedDefaultBalanceSources(ctx context.Context, branchID string) error {
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO balance_sources (name, kind, provider, branch_id) VALUES
+			('Kas laci', 'cash', NULL, $1::uuid),
+			('Saldo PPOB (Payzone)', 'ppob', 'payzone', $1::uuid),
+			('Rekening / m-banking', 'bank', NULL, $1::uuid),
+			('Lakupandai / agen', 'agent', 'lakupandai', $1::uuid)
+	`, branchID)
+	return err
 }
 
 func (r *AuthRepository) UpdateBranch(ctx context.Context, id, name string) (model.Branch, error) {
@@ -193,7 +210,7 @@ func (r *AuthRepository) BranchDeleteBlockers(ctx context.Context, branchID stri
 	var b BranchDeleteBlockers
 	err := r.pool.QueryRow(ctx, `
 		SELECT
-			EXISTS (SELECT 1 FROM users WHERE branch_id = $1::uuid),
+			EXISTS (SELECT 1 FROM user_branches WHERE branch_id = $1::uuid),
 			EXISTS (SELECT 1 FROM voucher_sales WHERE branch_id = $1::uuid),
 			EXISTS (SELECT 1 FROM stock_movements WHERE branch_id = $1::uuid),
 			EXISTS (SELECT 1 FROM stock_levels WHERE branch_id = $1::uuid AND qty > 0)
@@ -212,11 +229,113 @@ func (r *AuthRepository) DeleteBranch(ctx context.Context, id string) error {
 	return nil
 }
 
-func (r *AuthRepository) CreateSession(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error {
+func (r *AuthRepository) CreateSession(ctx context.Context, userID, tokenHash, activeBranchID string, expiresAt time.Time) error {
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)
-	`, userID, tokenHash, expiresAt)
+		INSERT INTO sessions (user_id, token_hash, expires_at, active_branch_id)
+		VALUES ($1, $2, $3, $4::uuid)
+	`, userID, tokenHash, expiresAt, activeBranchID)
 	return err
+}
+
+func (r *AuthRepository) UserDefaultBranchID(ctx context.Context, userID string) (string, error) {
+	var id string
+	err := r.pool.QueryRow(ctx, `SELECT branch_id::text FROM users WHERE id = $1`, userID).Scan(&id)
+	return id, err
+}
+
+func (r *AuthRepository) ReplaceUserBranches(ctx context.Context, userID string, branchIDs []string) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `DELETE FROM user_branches WHERE user_id = $1`, userID); err != nil {
+		return err
+	}
+	for _, bid := range branchIDs {
+		if bid == "" {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO user_branches (user_id, branch_id) VALUES ($1, $2::uuid)
+			ON CONFLICT DO NOTHING
+		`, userID, bid); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+func (r *AuthRepository) ListUserBranchIDs(ctx context.Context, userID string) ([]string, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT branch_id::text FROM user_branches WHERE user_id = $1::uuid ORDER BY branch_id
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+func (r *AuthRepository) ListCabangOptionsForUser(ctx context.Context, userID, role string) ([]model.Branch, error) {
+	if role == "admin" {
+		return r.ListBranches(ctx)
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT b.id::text, b.name
+		FROM user_branches ub
+		JOIN branches b ON b.id = ub.branch_id
+		WHERE ub.user_id = $1::uuid
+		ORDER BY b.name
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.Branch
+	for rows.Next() {
+		var b model.Branch
+		if err := rows.Scan(&b.ID, &b.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, rows.Err()
+}
+
+func (r *AuthRepository) UserCanAccessBranch(ctx context.Context, userID, role, branchID string) (bool, error) {
+	if role == "admin" {
+		var n int
+		err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM branches WHERE id = $1::uuid`, branchID).Scan(&n)
+		return n > 0, err
+	}
+	var n int
+	err := r.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM user_branches WHERE user_id = $1::uuid AND branch_id = $2::uuid
+	`, userID, branchID).Scan(&n)
+	return n > 0, err
+}
+
+func (r *AuthRepository) UpdateSessionActiveBranch(ctx context.Context, tokenHash, branchID string) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE sessions SET active_branch_id = $2::uuid
+		WHERE token_hash = $1 AND expires_at > now()
+	`, tokenHash, branchID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (r *AuthRepository) DeleteSession(ctx context.Context, tokenHash string) error {
@@ -227,10 +346,11 @@ func (r *AuthRepository) DeleteSession(ctx context.Context, tokenHash string) er
 func (r *AuthRepository) GetUserBySession(ctx context.Context, tokenHash string) (model.User, error) {
 	var u model.User
 	err := r.pool.QueryRow(ctx, `
-		SELECT u.id::text, u.name, u.email, u.phone, u.role::text, u.branch_id::text, b.name, u.is_active
+		SELECT u.id::text, u.name, u.email, u.phone, u.role::text,
+			COALESCE(s.active_branch_id, u.branch_id)::text, b.name, u.is_active
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id
-		JOIN branches b ON b.id = u.branch_id
+		JOIN branches b ON b.id = COALESCE(s.active_branch_id, u.branch_id)
 		WHERE s.token_hash = $1 AND s.expires_at > now()
 	`, tokenHash).Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName, &u.IsActive)
 	if errors.Is(err, pgx.ErrNoRows) {

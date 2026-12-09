@@ -59,6 +59,11 @@ export function Dashboard() {
     setBalances(b);
     setTransactions(tx);
     setProductTypes(p);
+    if (p.length > 0) {
+      setProductType((prev) =>
+        p.some((x) => x.value === prev) ? prev : p[0].value,
+      );
+    }
     setBalanceSourceId((prev) => prev || s[0]?.id || "");
   }, []);
 

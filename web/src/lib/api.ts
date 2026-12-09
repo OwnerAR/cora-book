@@ -79,6 +79,12 @@ export const logout = () =>
 
 export const getMe = () => api<User>("/api/auth/me");
 
+export const patchActiveCabang = (cabangId: string) =>
+  api<User>("/api/auth/active-cabang", {
+    method: "PATCH",
+    body: JSON.stringify({ cabangId }),
+  });
+
 export const patchMyProfile = (body: {
   currentPassword: string;
   email?: string;
@@ -149,7 +155,8 @@ export const createAdminUser = (body: {
   nomorHp: string;
   password: string;
   role: string;
-  cabangId: string;
+  cabangId?: string;
+  cabangIds?: string[];
 }) =>
   api<User>("/api/admin/users", {
     method: "POST",
@@ -163,6 +170,7 @@ export const patchAdminUser = (
     nomorHp: string;
     role: string;
     cabangId: string;
+    cabangIds?: string[];
     isActive: boolean;
     password: string;
   }>,

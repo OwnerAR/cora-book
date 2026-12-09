@@ -20,12 +20,13 @@ func New(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 
-func (r *Repository) ListBalanceSources(ctx context.Context) ([]model.BalanceSource, error) {
+func (r *Repository) ListBalanceSources(ctx context.Context, branchID string) ([]model.BalanceSource, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id::text, name, kind::text, COALESCE(provider, '')
 		FROM balance_sources
+		WHERE branch_id = $1::uuid
 		ORDER BY name
-	`)
+	`, branchID)
 	if err != nil {
 		return nil, err
 	}
@@ -37,15 +38,12 @@ func (r *Repository) ListBalanceSources(ctx context.Context) ([]model.BalanceSou
 		if err := rows.Scan(&b.ID, &b.Name, &b.Kind, &b.Provider); err != nil {
 			return nil, err
 		}
-		if b.Provider == "" {
-			b.Provider = ""
-		}
 		out = append(out, b)
 	}
 	return out, rows.Err()
 }
 
-func (r *Repository) ListTransactions(ctx context.Context, limit int) ([]model.Transaction, error) {
+func (r *Repository) ListTransactions(ctx context.Context, branchID string, limit int) ([]model.Transaction, error) {
 	if limit <= 0 || limit > 100 {
 		limit = 50
 	}
@@ -54,10 +52,11 @@ func (r *Repository) ListTransactions(ctx context.Context, limit int) ([]model.T
 			t.direction::text, t.product_type, t.amount, t.fee,
 			COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at
 		FROM transactions t
-		JOIN balance_sources bs ON bs.id = t.balance_source_id
+		JOIN balance_sources bs ON bs.id = t.balance_source_id AND bs.branch_id = t.branch_id
+		WHERE t.branch_id = $1::uuid
 		ORDER BY t.created_at DESC
-		LIMIT $1
-	`, limit)
+		LIMIT $2
+	`, branchID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -83,18 +82,20 @@ func (r *Repository) CreateTransaction(ctx context.Context, in model.CreateTrans
 	var sourceName string
 	err := r.pool.QueryRow(ctx, `
 		INSERT INTO transactions (
-			balance_source_id, direction, product_type, amount, fee, external_ref, note
-		) VALUES ($1, $2::transaction_direction, $3, $4, $5, NULLIF($6, ''), NULLIF($7, ''))
+			branch_id, balance_source_id, direction, product_type, amount, fee, external_ref, note
+		) VALUES ($1::uuid, $2, $3::transaction_direction, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''))
 		RETURNING id::text, balance_source_id::text, direction::text, product_type,
 			amount, fee, COALESCE(external_ref, ''), COALESCE(note, ''), created_at
-	`, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note).Scan(
+	`, in.BranchID, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note).Scan(
 		&t.ID, &t.BalanceSourceID, &t.Direction, &t.ProductType,
 		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt,
 	)
 	if err != nil {
 		return t, err
 	}
-	err = r.pool.QueryRow(ctx, `SELECT name FROM balance_sources WHERE id = $1`, in.BalanceSourceID).Scan(&sourceName)
+	err = r.pool.QueryRow(ctx, `
+		SELECT name FROM balance_sources WHERE id = $1 AND branch_id = $2::uuid
+	`, in.BalanceSourceID, in.BranchID).Scan(&sourceName)
 	if err != nil {
 		return t, nil
 	}
@@ -112,15 +113,16 @@ const balanceDeltaSQL = `
 	), 0)
 `
 
-func (r *Repository) BalanceSummaries(ctx context.Context) ([]model.BalanceSummary, error) {
+func (r *Repository) BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT bs.id::text, bs.name, bs.kind::text,
 			bs.opening_balance + `+balanceDeltaSQL+` AS balance
 		FROM balance_sources bs
-		LEFT JOIN transactions t ON t.balance_source_id = bs.id
+		LEFT JOIN transactions t ON t.balance_source_id = bs.id AND t.branch_id = bs.branch_id
+		WHERE bs.branch_id = $1::uuid
 		GROUP BY bs.id, bs.name, bs.kind, bs.opening_balance
 		ORDER BY bs.name
-	`)
+	`, branchID)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +139,7 @@ func (r *Repository) BalanceSummaries(ctx context.Context) ([]model.BalanceSumma
 	return out, rows.Err()
 }
 
-func (r *Repository) DailyReport(ctx context.Context, day time.Time) (model.DailyReport, error) {
+func (r *Repository) DailyReport(ctx context.Context, branchID string, day time.Time) (model.DailyReport, error) {
 	start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, day.Location())
 	end := start.Add(24 * time.Hour)
 
@@ -152,30 +154,33 @@ func (r *Repository) DailyReport(ctx context.Context, day time.Time) (model.Dail
 			COUNT(*) FILTER (WHERE product_type NOT IN ('penyesuaian_saldo', 'saldo_awal')),
 			COUNT(*) FILTER (WHERE product_type IN ('penyesuaian_saldo', 'saldo_awal'))
 		FROM transactions
-		WHERE created_at >= $1 AND created_at < $2
-	`, start, end).Scan(&report.TotalIn, &report.TotalOut, &report.TotalFee, &report.TransactionCount, &report.AdjustmentCount)
+		WHERE branch_id = $1::uuid AND created_at >= $2 AND created_at < $3
+	`, branchID, start, end).Scan(&report.TotalIn, &report.TotalOut, &report.TotalFee, &report.TransactionCount, &report.AdjustmentCount)
 	if err != nil {
 		return report, fmt.Errorf("laporan harian: %w", err)
 	}
 	return report, nil
 }
 
-func (r *Repository) BalanceSourceExists(ctx context.Context, id string) (bool, error) {
+func (r *Repository) BalanceSourceExists(ctx context.Context, branchID, id string) (bool, error) {
 	var n int
-	err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM balance_sources WHERE id = $1`, id).Scan(&n)
+	err := r.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM balance_sources WHERE id = $1 AND branch_id = $2::uuid
+	`, id, branchID).Scan(&n)
 	return n > 0, err
 }
 
-func (r *Repository) ListBalanceSourcesAdmin(ctx context.Context) ([]model.BalanceSourceAdmin, error) {
+func (r *Repository) ListBalanceSourcesAdmin(ctx context.Context, branchID string) ([]model.BalanceSourceAdmin, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT bs.id::text, bs.name, bs.kind::text, COALESCE(bs.provider, ''),
 			bs.opening_balance,
 			bs.opening_balance + `+balanceDeltaSQL+` AS current_balance
 		FROM balance_sources bs
-		LEFT JOIN transactions t ON t.balance_source_id = bs.id
+		LEFT JOIN transactions t ON t.balance_source_id = bs.id AND t.branch_id = bs.branch_id
+		WHERE bs.branch_id = $1::uuid
 		GROUP BY bs.id, bs.name, bs.kind, bs.provider, bs.opening_balance
 		ORDER BY bs.name
-	`)
+	`, branchID)
 	if err != nil {
 		return nil, err
 	}
@@ -191,12 +196,12 @@ func (r *Repository) ListBalanceSourcesAdmin(ctx context.Context) ([]model.Balan
 	return out, rows.Err()
 }
 
-func (r *Repository) SetOpeningBalance(ctx context.Context, id string, amount decimal.Decimal) error {
+func (r *Repository) SetOpeningBalance(ctx context.Context, branchID, id string, amount decimal.Decimal) error {
 	tag, err := r.pool.Exec(ctx, `
 		UPDATE balance_sources
-		SET opening_balance = $2, opening_balance_updated_at = now()
-		WHERE id = $1
-	`, id, amount)
+		SET opening_balance = $3, opening_balance_updated_at = now()
+		WHERE id = $1 AND branch_id = $2::uuid
+	`, id, branchID, amount)
 	if err != nil {
 		return err
 	}
@@ -206,22 +211,22 @@ func (r *Repository) SetOpeningBalance(ctx context.Context, id string, amount de
 	return nil
 }
 
-func (r *Repository) CurrentBalance(ctx context.Context, sourceID string) (decimal.Decimal, error) {
+func (r *Repository) CurrentBalance(ctx context.Context, branchID, sourceID string) (decimal.Decimal, error) {
 	var bal decimal.Decimal
 	err := r.pool.QueryRow(ctx, `
 		SELECT bs.opening_balance + `+balanceDeltaSQL+`
 		FROM balance_sources bs
-		LEFT JOIN transactions t ON t.balance_source_id = bs.id
-		WHERE bs.id = $1
+		LEFT JOIN transactions t ON t.balance_source_id = bs.id AND t.branch_id = bs.branch_id
+		WHERE bs.id = $1 AND bs.branch_id = $2::uuid
 		GROUP BY bs.id, bs.opening_balance
-	`, sourceID).Scan(&bal)
+	`, sourceID, branchID).Scan(&bal)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return bal, ErrNotFound
 	}
 	return bal, err
 }
 
-func (r *Repository) ListTransactionsInRange(ctx context.Context, from, to time.Time, limit int) ([]model.Transaction, error) {
+func (r *Repository) ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int) ([]model.Transaction, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 500
 	}
@@ -230,11 +235,11 @@ func (r *Repository) ListTransactionsInRange(ctx context.Context, from, to time.
 			t.direction::text, t.product_type, t.amount, t.fee,
 			COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at
 		FROM transactions t
-		JOIN balance_sources bs ON bs.id = t.balance_source_id
-		WHERE t.created_at >= $1 AND t.created_at < $2
+		JOIN balance_sources bs ON bs.id = t.balance_source_id AND bs.branch_id = t.branch_id
+		WHERE t.branch_id = $1::uuid AND t.created_at >= $2 AND t.created_at < $3
 		ORDER BY t.created_at DESC
-		LIMIT $3
-	`, from, to, limit)
+		LIMIT $4
+	`, branchID, from, to, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -254,7 +259,7 @@ func (r *Repository) ListTransactionsInRange(ctx context.Context, from, to time.
 	return out, rows.Err()
 }
 
-func (r *Repository) ReportSummaryRange(ctx context.Context, from, to time.Time) ([]model.ReportSummaryDay, error) {
+func (r *Repository) ReportSummaryRange(ctx context.Context, branchID string, from, to time.Time) ([]model.ReportSummaryDay, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT
 			(to_char(d.day, 'YYYY-MM-DD')) AS day,
@@ -264,9 +269,10 @@ func (r *Repository) ReportSummaryRange(ctx context.Context, from, to time.Time)
 			COUNT(t.id) FILTER (WHERE t.product_type NOT IN ('penyesuaian_saldo', 'saldo_awal'))
 		FROM generate_series($1::date, ($2::date - interval '1 day'), interval '1 day') AS d(day)
 		LEFT JOIN transactions t ON t.created_at >= d.day AND t.created_at < d.day + interval '1 day'
+			AND t.branch_id = $3::uuid
 		GROUP BY d.day
 		ORDER BY d.day
-	`, from, to)
+	`, from, to, branchID)
 	if err != nil {
 		return nil, err
 	}

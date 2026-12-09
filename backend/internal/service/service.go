@@ -5,22 +5,31 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/shopspring/decimal"
 )
 
 type Repository interface {
-	ListBalanceSources(ctx context.Context) ([]model.BalanceSource, error)
-	ListTransactions(ctx context.Context, limit int) ([]model.Transaction, error)
+	ListBalanceSources(ctx context.Context, branchID string) ([]model.BalanceSource, error)
+	ListTransactions(ctx context.Context, branchID string, limit int) ([]model.Transaction, error)
 	CreateTransaction(ctx context.Context, in model.CreateTransactionInput) (model.Transaction, error)
-	BalanceSummaries(ctx context.Context) ([]model.BalanceSummary, error)
-	DailyReport(ctx context.Context, day time.Time) (model.DailyReport, error)
-	BalanceSourceExists(ctx context.Context, id string) (bool, error)
-	ListBalanceSourcesAdmin(ctx context.Context) ([]model.BalanceSourceAdmin, error)
-	SetOpeningBalance(ctx context.Context, id string, amount decimal.Decimal) error
-	CurrentBalance(ctx context.Context, sourceID string) (decimal.Decimal, error)
-	ListTransactionsInRange(ctx context.Context, from, to time.Time, limit int) ([]model.Transaction, error)
-	ReportSummaryRange(ctx context.Context, from, to time.Time) ([]model.ReportSummaryDay, error)
+	BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error)
+	DailyReport(ctx context.Context, branchID string, day time.Time) (model.DailyReport, error)
+	BalanceSourceExists(ctx context.Context, branchID, id string) (bool, error)
+	ListBalanceSourcesAdmin(ctx context.Context, branchID string) ([]model.BalanceSourceAdmin, error)
+	SetOpeningBalance(ctx context.Context, branchID, id string, amount decimal.Decimal) error
+	CurrentBalance(ctx context.Context, branchID, sourceID string) (decimal.Decimal, error)
+	ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int) ([]model.Transaction, error)
+	ReportSummaryRange(ctx context.Context, branchID string, from, to time.Time) ([]model.ReportSummaryDay, error)
+}
+
+func branchFromContext(ctx context.Context) (string, error) {
+	u, ok := auth.UserFromContext(ctx)
+	if !ok || u.CabangID == "" {
+		return "", fmt.Errorf("sesi tidak valid")
+	}
+	return u.CabangID, nil
 }
 
 type Service struct {
@@ -32,25 +41,38 @@ func New(repo Repository) *Service {
 }
 
 func (s *Service) ListBalanceSources(ctx context.Context) ([]model.BalanceSource, error) {
-	return s.repo.ListBalanceSources(ctx)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListBalanceSources(ctx, bid)
 }
 
 func (s *Service) ListTransactions(ctx context.Context, limit int) ([]model.Transaction, error) {
-	return s.repo.ListTransactions(ctx, limit)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListTransactions(ctx, bid, limit)
 }
 
 func (s *Service) BalanceSummaries(ctx context.Context) ([]model.BalanceSummary, error) {
-	return s.repo.BalanceSummaries(ctx)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.BalanceSummaries(ctx, bid)
 }
 
 func (s *Service) DailyReport(ctx context.Context, day time.Time) (model.DailyReport, error) {
-	return s.repo.DailyReport(ctx, day)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return model.DailyReport{}, err
+	}
+	return s.repo.DailyReport(ctx, bid, day)
 }
 
-func (s *Service) ProductTypes() []struct {
-	Value string
-	Label string
-} {
+func (s *Service) ProductTypes() []model.ProductType {
 	return model.ProductTypes
 }
 
@@ -67,7 +89,12 @@ func (s *Service) CreateTransaction(ctx context.Context, in model.CreateTransact
 	if in.Fee.IsNegative() {
 		return model.Transaction{}, fmt.Errorf("biaya admin tidak boleh negatif")
 	}
-	ok, err := s.repo.BalanceSourceExists(ctx, in.BalanceSourceID)
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return model.Transaction{}, err
+	}
+	in.BranchID = bid
+	ok, err := s.repo.BalanceSourceExists(ctx, bid, in.BalanceSourceID)
 	if err != nil {
 		return model.Transaction{}, err
 	}

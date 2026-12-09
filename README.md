@@ -130,7 +130,7 @@ git tag v1.0.1
 git push origin v1.0.1
 ```
 
-Di [Releases](https://github.com/OwnerAR/cora-book/releases) muncul asset `qora-book-api_…` (linux/windows/mac) dan `qora-book-web_….tar.gz`.
+Di [Releases](https://github.com/OwnerAR/cora-book/releases) muncul asset `qora-book-api_…` (binary + folder `migrations/`), `qora-book-migrations_….tar.gz` (SQL saja), dan `qora-book-web_….tar.gz`.
 
 **Tag sudah ada tapi tidak ada release?** Cek Actions → workflow **Release** (harus ada run). Tag lama yang dipush sebelum workflow aktif tidak otomatis dijalankan ulang — buat tag baru di commit terbaru, atau hapus tag remote lalu push lagi:
 

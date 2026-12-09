@@ -59,6 +59,7 @@ func (h *Handler) Router() http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(requireAuth)
 			r.Patch("/me", h.authH.PatchMe)
+			r.Patch("/active-cabang", h.authH.PatchActiveCabang)
 		})
 	})
 

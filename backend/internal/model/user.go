@@ -3,15 +3,17 @@ package model
 import "time"
 
 type User struct {
-	ID         string    `json:"id"`
-	Name       string    `json:"nama"`
-	Email      string    `json:"email"`
-	Phone      string    `json:"nomorHp"`
-	Role       string    `json:"role"`
-	CabangID   string    `json:"cabangId"`
-	CabangName string    `json:"cabangName,omitempty"`
-	IsActive   bool      `json:"isActive"`
-	CreatedAt  time.Time `json:"createdAt,omitempty"`
+	ID            string    `json:"id"`
+	Name          string    `json:"nama"`
+	Email         string    `json:"email"`
+	Phone         string    `json:"nomorHp"`
+	Role          string    `json:"role"`
+	CabangID      string    `json:"cabangId"`
+	CabangName    string    `json:"cabangName,omitempty"`
+	CabangIds     []string  `json:"cabangIds,omitempty"`
+	CabangOptions []Branch  `json:"cabangOptions,omitempty"`
+	IsActive      bool      `json:"isActive"`
+	CreatedAt     time.Time `json:"createdAt,omitempty"`
 }
 
 type Branch struct {

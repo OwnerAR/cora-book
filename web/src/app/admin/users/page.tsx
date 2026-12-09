@@ -31,7 +31,7 @@ function AdminUsersContent() {
   const [nomorHp, setNomorHp] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("operator");
-  const [cabangId, setCabangId] = useState("");
+  const [cabangIds, setCabangIds] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -43,11 +43,11 @@ function AdminUsersContent() {
       const [u, b] = await Promise.all([getAdminUsers(), getBranches()]);
       setUsers(u);
       setBranches(b);
-      if (b[0] && !cabangId) setCabangId(b[0].id);
+      setCabangIds((prev) => (prev.length === 0 && b[0] ? [b[0].id] : prev));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal memuat");
     }
-  }, [router, cabangId]);
+  }, [router]);
 
   useAsyncMount(async (isActive) => {
     try {
@@ -62,6 +62,10 @@ function AdminUsersContent() {
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (cabangIds.length === 0) {
+      setError("Pilih minimal satu cabang");
+      return;
+    }
     try {
       await createAdminUser({
         nama,
@@ -69,7 +73,7 @@ function AdminUsersContent() {
         nomorHp,
         password,
         role,
-        cabangId,
+        cabangIds,
       });
       setNama("");
       setEmail("");
@@ -165,20 +169,27 @@ function AdminUsersContent() {
               <option value="admin">Admin</option>
             </select>
           </Field>
-          <Field label="Cabang" htmlFor="user-branch" hint="Cabang tempat kasir bekerja.">
-            <select
-              id="user-branch"
-              className={selectClassName()}
-              value={cabangId}
-              onChange={(e) => setCabangId(e.target.value)}
-              required
-            >
+          <Field label="Cabang" htmlFor="user-branch-0" hint={a.userBranchesHint}>
+            <ul className="space-y-2 rounded-lg border border-zinc-200 p-3">
               {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
+                <li key={b.id}>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={cabangIds.includes(b.id)}
+                      onChange={() => {
+                        setCabangIds((prev) =>
+                          prev.includes(b.id)
+                            ? prev.filter((x) => x !== b.id)
+                            : [...prev, b.id],
+                        );
+                      }}
+                    />
+                    {b.name}
+                  </label>
+                </li>
               ))}
-            </select>
+            </ul>
           </Field>
         </div>
         <button
