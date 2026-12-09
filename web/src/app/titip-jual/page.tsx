@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { Alert } from "@/components/ui/Alert";
 import {
@@ -8,8 +8,13 @@ import {
   inputClassName,
   selectClassName,
 } from "@/components/ui/Field";
+import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { copy } from "@/lib/copy";
+import { btnPrimary } from "@/lib/uiClasses";
+import { filterByQuery } from "@/lib/filterByQuery";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   formatRupiah,
@@ -46,6 +51,8 @@ function TitipJualContent() {
   const [editRow, setEditRow] = useState<ConsignmentStock | null>(null);
   const [editQty, setEditQty] = useState("0");
   const [editNote, setEditNote] = useState("");
+  const [receiveOpen, setReceiveOpen] = useState(false);
+  const [stockSearch, setStockSearch] = useState("");
 
   const loadStock = useCallback(async (all: boolean) => {
     setStock(await getConsignmentStock(all));
@@ -75,6 +82,16 @@ function TitipJualContent() {
   const cashSources = sources.filter((s) => s.kind === "cash");
   const stockWithQty = stock.filter((s) => s.qty > 0);
 
+  const filteredStock = useMemo(
+    () =>
+      filterByQuery(stock, stockSearch, (s) => [
+        s.supplierName,
+        s.productName,
+        s.note,
+      ]),
+    [stock, stockSearch],
+  );
+
   async function onReceive(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -92,6 +109,7 @@ function TitipJualContent() {
       setRecvProduct("");
       setRecvQty("1");
       setRecvNote("");
+      setReceiveOpen(false);
       await loadStock(me?.role === "admin");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan");
@@ -176,11 +194,28 @@ function TitipJualContent() {
       {error && <Alert variant="error">{error}</Alert>}
       {ok && <Alert variant="success">{ok}</Alert>}
 
-      <form
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SearchInput
+          value={stockSearch}
+          onChange={setStockSearch}
+          placeholder={copy.admin.searchPlaceholder}
+        />
+        <button
+          type="button"
+          onClick={() => setReceiveOpen(true)}
+          className={btnPrimary}
+        >
+          + {copy.admin.receiveTitip}
+        </button>
+      </div>
+
+      <FormModal
+        open={receiveOpen}
+        title="Terima titip"
+        onClose={() => setReceiveOpen(false)}
         onSubmit={onReceive}
-        className="mt-6 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4"
+        submitting={saving}
       >
-        <h2 className="text-sm font-semibold text-zinc-800">Terima titip</h2>
         <Field label="Nama penitip" htmlFor="recv-supplier">
           <input
             id="recv-supplier"
@@ -210,24 +245,17 @@ function TitipJualContent() {
             onChange={(e) => setRecvQty(e.target.value)}
           />
         </Field>
-        <button
-          type="submit"
-          disabled={saving}
-          className="min-h-11 rounded-lg bg-zinc-900 text-sm text-white"
-        >
-          Simpan stok titip
-        </button>
-      </form>
+      </FormModal>
 
       <section className="mt-8">
         <h2 className="mb-3 text-sm font-semibold text-zinc-800">Stok titip</h2>
         <ul className="divide-y rounded-xl border border-zinc-200 bg-white">
-          {stock.length === 0 && (
+          {filteredStock.length === 0 && (
             <li className="px-4 py-6 text-center text-sm text-zinc-500">
               Belum ada stok titip.
             </li>
           )}
-          {stock.map((s) => (
+          {filteredStock.map((s) => (
             <li
               key={s.id}
               className="flex items-center justify-between gap-2 px-4 py-3 text-sm"
@@ -315,7 +343,7 @@ function TitipJualContent() {
         <button
           type="submit"
           disabled={saving || stockWithQty.length === 0}
-          className="min-h-11 rounded-lg bg-zinc-900 text-sm text-white disabled:opacity-60"
+          className={btnPrimary}
         >
           Catat laku
         </button>
@@ -385,7 +413,7 @@ function TitipJualContent() {
           <button
             type="submit"
             disabled={saving}
-            className="min-h-11 rounded-lg bg-zinc-900 text-sm text-white"
+            className={btnPrimary}
           >
             Simpan
           </button>

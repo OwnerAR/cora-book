@@ -145,7 +145,7 @@ export function ProfileModal({
         <button
           type="submit"
           disabled={emailSaving}
-          className="min-h-11 rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-60"
+          className="min-h-11 rounded-lg bg-brand py-2 text-sm text-white hover:bg-brand-hover disabled:opacity-60"
         >
           {emailSaving ? "Menyimpan…" : p.saveEmail}
         </button>
@@ -196,7 +196,7 @@ export function ProfileModal({
         <button
           type="submit"
           disabled={passSaving}
-          className="min-h-11 rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-60"
+          className="min-h-11 rounded-lg bg-brand py-2 text-sm text-white hover:bg-brand-hover disabled:opacity-60"
         >
           {passSaving ? "Menyimpan…" : p.savePassword}
         </button>

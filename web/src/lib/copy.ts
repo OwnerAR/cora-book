@@ -64,6 +64,8 @@ export const copy = {
     sellPlaceholder: "10000",
     sellHint: "Harga yang dibayar pelanggan.",
     readyHint: "Voucher yang sudah berisi paket, tinggal jual.",
+    accessoryHint: "Barang fisik dari stok — untung dihitung dari HPP FIFO.",
+    accessoryTab: "Aksesoris",
     marginPreview: "Perkiraan untung",
     emptyVariantsTitle: "Belum ada data voucher",
     emptyVariantsBody:
@@ -130,6 +132,21 @@ export const copy = {
     feeRecAmountMax: "Nominal maksimal (Rp)",
     feeRecFee: "Komisi rekomendasi (Rp)",
     feeRecDeleteConfirm: "Hapus aturan rekomendasi ini?",
+    searchPlaceholder: "Cari…",
+    addVariant: "Tambah varian",
+    receiveStock: "Terima stok",
+    addProfileAct: "Tambah profil act",
+    addUser: "Tambah pengguna",
+    addBranch: "Tambah cabang",
+    addAccount: "Tambah akun",
+    addFeeRule: "Tambah aturan",
+    receiveTitip: "Terima titip",
+    adjustBalance: "Sesuaikan saldo",
+    saveOpening: "Saldo awal",
+    fifoHint:
+      "Stok masuk pakai FIFO — HPP batch pertama yang laku duluan saat jual.",
+    receiveStockHint:
+      "Tambah lembar ke stok cabang. Voucher jadi & aksesoris wajib isi HPP per lembar.",
   },
 } as const;
 

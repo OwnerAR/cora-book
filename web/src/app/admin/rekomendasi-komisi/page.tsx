@@ -1,13 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
+import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
+import { btnPrimary } from "@/lib/uiClasses";
+import { filterByQuery } from "@/lib/filterByQuery";
 import {
   createFeeRecommendation,
   deleteFeeRecommendation,
@@ -42,6 +46,8 @@ function AdminFeeRecContent() {
   const [deleteTarget, setDeleteTarget] = useState<FeeRecommendation | null>(
     null,
   );
+  const [createOpen, setCreateOpen] = useState(false);
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     const me = await getMe();
@@ -86,6 +92,7 @@ function AdminFeeRecContent() {
       setAmountMin("");
       setAmountMax("");
       setRecommendedFee("");
+      setCreateOpen(false);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan");
@@ -142,6 +149,15 @@ function AdminFeeRecContent() {
     return `${formatRupiah(r.amountMin)} – ${formatRupiah(r.amountMax)}`;
   }
 
+  const filteredRules = useMemo(
+    () =>
+      filterByQuery(rules, search, (r) => [
+        productTypeLabel(r.productType, productTypes),
+        rangeLabel(r),
+      ]),
+    [rules, search, productTypes],
+  );
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <PageHeader title="Rekomendasi komisi" subtitle={a.feeRecSubtitle} />
@@ -151,9 +167,23 @@ function AdminFeeRecContent() {
         </div>
       )}
 
-      <form
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          className={btnPrimary}
+        >
+          + {a.addFeeRule}
+        </button>
+      </div>
+
+      <FormModal
+        open={createOpen}
+        title="Tambah aturan"
+        onClose={() => setCreateOpen(false)}
         onSubmit={onCreate}
-        className="mt-6 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4"
+        submitting={saving}
       >
         <Field
           label="Jenis transaksi"
@@ -214,22 +244,15 @@ function AdminFeeRecContent() {
             />
           </Field>
         </div>
-        <button
-          type="submit"
-          disabled={saving}
-          className="min-h-11 rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-60"
-        >
-          Tambah aturan
-        </button>
-      </form>
+      </FormModal>
 
       <ul className="mt-8 divide-y rounded-xl border border-zinc-200 bg-white">
-        {rules.length === 0 && (
+        {filteredRules.length === 0 && (
           <li className="px-4 py-6 text-sm text-zinc-500">
-            Belum ada aturan. Tambahkan rentang nominal di atas.
+            Belum ada aturan. Tambahkan lewat tombol di atas.
           </li>
         )}
-        {rules.map((r) => (
+        {filteredRules.map((r) => (
           <li
             key={r.id}
             className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
@@ -323,7 +346,7 @@ function AdminFeeRecContent() {
           <button
             type="submit"
             disabled={saving}
-            className="min-h-11 rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-60"
+            className={btnPrimary}
           >
             {saving ? "Menyimpan…" : "Simpan"}
           </button>

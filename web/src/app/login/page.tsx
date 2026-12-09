@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { copy } from "@/lib/copy";
+import { btnPrimaryFull } from "@/lib/uiClasses";
 import { getAuthConfig, login, verifyOtp } from "@/lib/api";
 
 const c = copy.login;
@@ -112,7 +113,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="min-h-11 rounded-lg bg-zinc-900 py-3 text-sm font-medium text-white disabled:opacity-60"
+              className={btnPrimaryFull}
             >
               {loading ? "Memproses…" : "Masuk"}
             </button>
@@ -142,7 +143,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="min-h-11 rounded-lg bg-zinc-900 py-3 text-sm font-medium text-white disabled:opacity-60"
+              className={btnPrimaryFull}
             >
               {loading ? "Memverifikasi…" : "Verifikasi & masuk"}
             </button>

@@ -6,6 +6,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { btnPrimaryFull } from "@/lib/uiClasses";
 import { copy } from "@/lib/copy";
 import {
   getMe,
@@ -212,7 +213,7 @@ function AdminSettingsContent() {
         </label>
         <button
           type="submit"
-          className="min-h-11 w-full rounded-lg bg-zinc-900 py-2 text-sm text-white"
+          className={btnPrimaryFull}
         >
           Simpan SMTP
         </button>

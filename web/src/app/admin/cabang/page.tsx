@@ -1,13 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
+import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
+import { btnPrimary } from "@/lib/uiClasses";
+import { filterByQuery } from "@/lib/filterByQuery";
 import {
   createBranch,
   deleteBranch,
@@ -28,6 +32,8 @@ function AdminCabangContent() {
   const [editName, setEditName] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Branch | null>(null);
   const [saving, setSaving] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     const me = await getMe();
@@ -56,6 +62,7 @@ function AdminCabangContent() {
     try {
       await createBranch(name.trim());
       setName("");
+      setCreateOpen(false);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan");
@@ -100,6 +107,11 @@ function AdminCabangContent() {
     setEditName(b.name);
   }
 
+  const filteredBranches = useMemo(
+    () => filterByQuery(branches, search, (b) => [b.name]),
+    [branches, search],
+  );
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <PageHeader title="Cabang" subtitle={a.branchesSubtitle} />
@@ -109,15 +121,25 @@ function AdminCabangContent() {
         </div>
       )}
 
-      <form
-        onSubmit={onCreate}
-        className="mt-6 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4"
-      >
-        <Field
-          label="Nama cabang baru"
-          htmlFor="branch-name"
-          hint={a.branchNameHint}
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          className={btnPrimary}
         >
+          + {a.addBranch}
+        </button>
+      </div>
+
+      <FormModal
+        open={createOpen}
+        title="Tambah cabang"
+        onClose={() => setCreateOpen(false)}
+        onSubmit={onCreate}
+        submitting={saving}
+      >
+        <Field label="Nama cabang baru" htmlFor="branch-name" hint={a.branchNameHint}>
           <input
             id="branch-name"
             required
@@ -127,17 +149,10 @@ function AdminCabangContent() {
             placeholder="Cabang Baru"
           />
         </Field>
-        <button
-          type="submit"
-          disabled={saving}
-          className="min-h-11 rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-60"
-        >
-          Tambah cabang
-        </button>
-      </form>
+      </FormModal>
 
       <ul className="mt-8 divide-y rounded-xl border border-zinc-200 bg-white">
-        {branches.map((b) => (
+        {filteredBranches.map((b) => (
           <li
             key={b.id}
             className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
@@ -181,7 +196,7 @@ function AdminCabangContent() {
           <button
             type="submit"
             disabled={saving}
-            className="min-h-11 rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-60"
+            className={btnPrimary}
           >
             {saving ? "Menyimpan…" : "Simpan"}
           </button>

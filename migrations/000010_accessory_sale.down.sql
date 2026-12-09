@@ -1,0 +1,1 @@
+-- Enum values cannot be removed safely; leave voucher_sale_kind as-is on rollback.

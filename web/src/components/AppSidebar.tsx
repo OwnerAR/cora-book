@@ -61,7 +61,7 @@ export function AppSidebar({
   const panel = (
     <aside className="flex h-full w-56 flex-col border-r border-zinc-200 bg-white">
       <div className="border-b border-zinc-200 px-4 py-4">
-        <p className="font-bold text-zinc-900">Qora Book</p>
+        <p className="font-bold text-brand">Qora Book</p>
         <p className="text-xs text-zinc-500">Pembukuan konter</p>
       </div>
       <nav className="flex-1 overflow-y-auto px-2 py-3 text-sm">
@@ -124,7 +124,7 @@ function NavSection({
               onClick={onNavigate}
               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${
                 active
-                  ? "bg-zinc-900 font-medium text-white"
+                  ? "bg-brand font-medium text-white"
                   : "text-zinc-700 hover:bg-zinc-100"
               }`}
             >

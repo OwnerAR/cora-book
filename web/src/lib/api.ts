@@ -13,6 +13,7 @@ import type {
   ActivationProfile,
   ProductVariant,
   StockLevel,
+  StockBatch,
   Transaction,
   User,
   VoucherSale,
@@ -423,13 +424,30 @@ export const createAdminVariant = (body: {
 export const getAdminInventoryStock = () =>
   apiList<StockLevel>("/api/admin/inventory/stock");
 
-export const setAdminStock = (body: {
+export const receiveAdminStock = (body: {
   variantId: string;
   branchId: string;
   qty: number;
+  unitCost?: string;
+  note?: string;
 }) =>
-  api<{ ok: boolean }>("/api/admin/inventory/stock", {
-    method: "PUT",
+  api<{ ok: boolean }>("/api/admin/inventory/stock/receive", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const getAdminStockBatches = () =>
+  apiList<StockBatch>("/api/admin/inventory/stock/batches");
+
+export const sellAccessory = (body: {
+  variantId: string;
+  cashSourceId: string;
+  sellAmount: string;
+  qty?: number;
+  note?: string;
+}) =>
+  api<VoucherSale>("/api/inventory/sell/accessory", {
+    method: "POST",
     body: JSON.stringify(body),
   });
 

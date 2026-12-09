@@ -8,6 +8,7 @@ import (
 
 const ProductTypeActVoucherFisik = "act_voucher_fisik"
 const ProductTypeVoucherReadySale = "voucher_ready_sale"
+const ProductTypeAccessorySale = "accessory"
 
 type ProductVariant struct {
 	ID               string          `json:"id"`
@@ -24,6 +25,17 @@ type StockLevel struct {
 	VariantName string `json:"variantName,omitempty"`
 	BranchID    string `json:"branchId"`
 	Qty         int    `json:"qty"`
+}
+
+type StockBatch struct {
+	ID           string          `json:"id"`
+	VariantID    string          `json:"variantId"`
+	VariantName  string          `json:"variantName,omitempty"`
+	BranchID     string          `json:"branchId"`
+	QtyRemaining int             `json:"qtyRemaining"`
+	UnitCost     decimal.Decimal `json:"unitCost"`
+	ReceivedAt   time.Time       `json:"receivedAt"`
+	Note         string          `json:"note,omitempty"`
 }
 
 type ActivationProfile struct {

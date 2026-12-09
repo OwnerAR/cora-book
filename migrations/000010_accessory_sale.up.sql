@@ -1,0 +1,1 @@
+ALTER TYPE voucher_sale_kind ADD VALUE IF NOT EXISTS 'accessory';

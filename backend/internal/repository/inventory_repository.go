@@ -110,16 +110,61 @@ func (r *Repository) ListAllStock(ctx context.Context) ([]model.StockLevel, erro
 	return out, rows.Err()
 }
 
-func (r *Repository) SetStockQty(ctx context.Context, variantID, branchID string, qty int) error {
-	if qty < 0 {
-		return fmt.Errorf("stok tidak boleh negatif")
+func (r *Repository) ReceiveStock(ctx context.Context, variantID, branchID string, qty int, unitCost decimal.Decimal, note string) error {
+	if qty <= 0 {
+		return fmt.Errorf("jumlah terima stok harus lebih dari nol")
 	}
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO stock_levels (variant_id, branch_id, qty)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (variant_id, branch_id) DO UPDATE SET qty = EXCLUDED.qty
-	`, variantID, branchID, qty)
-	return err
+	v, err := r.GetVariant(ctx, variantID)
+	if err != nil {
+		return fmt.Errorf("varian tidak ditemukan")
+	}
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	fifo := v.VariantType == "voucher_ready" || v.VariantType == "accessory"
+	if fifo {
+		if unitCost.IsNegative() {
+			return fmt.Errorf("HPP per lembar tidak valid")
+		}
+		if err := r.insertStockBatchTx(ctx, tx, variantID, branchID, qty, unitCost, note); err != nil {
+			return err
+		}
+	}
+
+	if err := r.AdjustStockTx(ctx, tx, variantID, branchID, qty, "receive", note, nil); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}
+
+func (r *Repository) ListStockBatches(ctx context.Context) ([]model.StockBatch, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT sb.id::text, sb.variant_id::text, pv.name, sb.branch_id::text,
+			sb.qty_remaining, sb.unit_cost, sb.received_at, sb.note
+		FROM stock_batches sb
+		JOIN product_variants pv ON pv.id = sb.variant_id
+		WHERE sb.qty_remaining > 0
+		  AND pv.variant_type IN ('voucher_ready', 'accessory')
+		ORDER BY sb.received_at ASC, sb.id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []model.StockBatch
+	for rows.Next() {
+		var b model.StockBatch
+		if err := rows.Scan(&b.ID, &b.VariantID, &b.VariantName, &b.BranchID, &b.QtyRemaining, &b.UnitCost, &b.ReceivedAt, &b.Note); err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, rows.Err()
 }
 
 func (r *Repository) AdjustStockTx(ctx context.Context, tx pgx.Tx, variantID, branchID string, delta int, reason, note string, refSaleID *string) error {
@@ -296,9 +341,7 @@ func (r *Repository) SellVoucherReady(ctx context.Context, branchID, readyVarian
 	if ready.VariantType != "voucher_ready" {
 		return model.VoucherSale{}, fmt.Errorf("varian bukan voucher sudah jadi")
 	}
-	readyCost := ready.CostPrice.Mul(decimal.NewFromInt(int64(qty)))
 	sellTotal := sellAmount.Mul(decimal.NewFromInt(int64(qty)))
-	margin := sellTotal.Sub(readyCost)
 
 	groupID := uuid.New().String()
 	saleID := uuid.New().String()
@@ -308,6 +351,12 @@ func (r *Repository) SellVoucherReady(ctx context.Context, branchID, readyVarian
 		return model.VoucherSale{}, err
 	}
 	defer tx.Rollback(ctx)
+
+	readyCost, err := r.ConsumeStockFIFOTx(ctx, tx, readyVariantID, branchID, qty)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	margin := sellTotal.Sub(readyCost)
 
 	if err := r.AdjustStockTx(ctx, tx, readyVariantID, branchID, -qty, "sale_ready", note, &saleID); err != nil {
 		return model.VoucherSale{}, err
@@ -334,6 +383,69 @@ func (r *Repository) SellVoucherReady(ctx context.Context, branchID, readyVarian
 		) VALUES ($1, $2, 'voucher_ready', $3, $4, $5, $6, 0, 0, $7, $7, $8, $9, NULLIF($10, ''))
 		RETURNING id::text, sale_group_id::text, kind::text, ready_cost, total_cost, sell_amount, margin, qty, created_at
 	`, saleID, groupID, branchID, readyVariantID, cashSourceID, qty, readyCost, sellTotal, margin, note).Scan(
+		&sale.ID, &sale.SaleGroupID, &sale.Kind, &sale.ReadyCost,
+		&sale.TotalCost, &sale.SellAmount, &sale.Margin, &sale.Qty, &sale.CreatedAt,
+	)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return model.VoucherSale{}, err
+	}
+	return sale, nil
+}
+
+func (r *Repository) SellAccessory(ctx context.Context, branchID, variantID, cashSourceID string,
+	sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error) {
+	item, err := r.GetVariant(ctx, variantID)
+	if err != nil {
+		return model.VoucherSale{}, fmt.Errorf("varian tidak ditemukan")
+	}
+	if item.VariantType != "accessory" {
+		return model.VoucherSale{}, fmt.Errorf("varian bukan aksesoris")
+	}
+	sellTotal := sellAmount.Mul(decimal.NewFromInt(int64(qty)))
+
+	groupID := uuid.New().String()
+	saleID := uuid.New().String()
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	readyCost, err := r.ConsumeStockFIFOTx(ctx, tx, variantID, branchID, qty)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	margin := sellTotal.Sub(readyCost)
+
+	if err := r.AdjustStockTx(ctx, tx, variantID, branchID, -qty, "sale_accessory", note, &saleID); err != nil {
+		return model.VoucherSale{}, err
+	}
+
+	gid := groupID
+	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
+		BranchID:        branchID,
+		BalanceSourceID: cashSourceID,
+		Direction:       "in",
+		ProductType:     model.ProductTypeAccessorySale,
+		Amount:          sellTotal,
+		Fee:             decimal.Zero,
+		Note:            note,
+	}, &gid); err != nil {
+		return model.VoucherSale{}, err
+	}
+
+	var sale model.VoucherSale
+	err = tx.QueryRow(ctx, `
+		INSERT INTO voucher_sales (
+			id, sale_group_id, kind, branch_id, ready_variant_id, cash_source_id,
+			qty, blank_cost, ppob_amount, ready_cost, total_cost, sell_amount, margin, note
+		) VALUES ($1, $2, 'accessory', $3, $4, $5, $6, 0, 0, $7, $7, $8, $9, NULLIF($10, ''))
+		RETURNING id::text, sale_group_id::text, kind::text, ready_cost, total_cost, sell_amount, margin, qty, created_at
+	`, saleID, groupID, branchID, variantID, cashSourceID, qty, readyCost, sellTotal, margin, note).Scan(
 		&sale.ID, &sale.SaleGroupID, &sale.Kind, &sale.ReadyCost,
 		&sale.TotalCost, &sale.SellAmount, &sale.Margin, &sale.Qty, &sale.CreatedAt,
 	)

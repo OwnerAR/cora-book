@@ -11,6 +11,13 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { copy } from "@/lib/copy";
+import {
+  btnPrimaryFull,
+  marginPreviewBox,
+  marginPreviewHint,
+  tabActive,
+  tabIdle,
+} from "@/lib/uiClasses";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   formatRupiah,
@@ -19,6 +26,7 @@ import {
   getInventoryStock,
   getInventoryVariants,
   sellActVoucher,
+  sellAccessory,
   sellReadyVoucher,
 } from "@/lib/api";
 import type {
@@ -36,7 +44,7 @@ function parseNum(s: string): number | null {
 }
 
 function VoucherSellContent() {
-  const [tab, setTab] = useState<"act" | "ready">("act");
+  const [tab, setTab] = useState<"act" | "ready" | "accessory">("act");
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [stock, setStock] = useState<StockLevel[]>([]);
   const [profiles, setProfiles] = useState<ActivationProfile[]>([]);
@@ -57,6 +65,11 @@ function VoucherSellContent() {
   const [readySell, setReadySell] = useState("");
   const [readyCashId, setReadyCashId] = useState("");
 
+  const [accessoryVariantId, setAccessoryVariantId] = useState("");
+  const [accessorySell, setAccessorySell] = useState("");
+  const [accessoryCashId, setAccessoryCashId] = useState("");
+  const [accessoryQty, setAccessoryQty] = useState("1");
+
   useAsyncMount(async (isActive) => {
     try {
       const [varList, st, p, b] = await Promise.all([
@@ -75,6 +88,7 @@ function VoucherSellContent() {
       if (cash) {
         setCashSourceId(cash.id);
         setReadyCashId(cash.id);
+        setAccessoryCashId(cash.id);
       }
       if (ppob) setPpobSourceId(ppob.id);
       const blanks = varList.filter((x) => x.variantType === "voucher_blank");
@@ -83,6 +97,11 @@ function VoucherSellContent() {
       if (ready[0]) {
         setReadyVariantId(ready[0].id);
         if (ready[0].defaultSellPrice) setReadySell(ready[0].defaultSellPrice);
+      }
+      const acc = varList.filter((x) => x.variantType === "accessory");
+      if (acc[0]) {
+        setAccessoryVariantId(acc[0].id);
+        if (acc[0].defaultSellPrice) setAccessorySell(acc[0].defaultSellPrice);
       }
       if (p[0]) {
         setProfileId(p[0].id);
@@ -107,6 +126,7 @@ function VoucherSellContent() {
 
   const blankVariant = variants.find((x) => x.id === blankVariantId);
   const readyVariant = variants.find((x) => x.id === readyVariantId);
+  const accessoryVariant = variants.find((x) => x.id === accessoryVariantId);
 
   const actMarginEst = useMemo(() => {
     const sell = parseNum(sellAmount);
@@ -122,6 +142,14 @@ function VoucherSellContent() {
     if (sell === null || hpp === null) return null;
     return sell - hpp;
   }, [readySell, readyVariant]);
+
+  const accessoryMarginEst = useMemo(() => {
+    const sell = parseNum(accessorySell);
+    const hpp = parseNum(accessoryVariant?.costPrice ?? "");
+    const qty = parseNum(accessoryQty) ?? 1;
+    if (sell === null || hpp === null) return null;
+    return sell * qty - hpp * qty;
+  }, [accessorySell, accessoryVariant, accessoryQty]);
 
   async function onAct(e: React.FormEvent) {
     e.preventDefault();
@@ -141,6 +169,25 @@ function VoucherSellContent() {
       setOk(
         `Act voucher fisik tersimpan. Untung ${formatRupiah(sale.margin)}`,
       );
+      setStock(await getInventoryStock());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menyimpan");
+    }
+  }
+
+  async function onAccessory(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setOk(null);
+    try {
+      const sale = await sellAccessory({
+        variantId: accessoryVariantId,
+        cashSourceId: accessoryCashId,
+        sellAmount: accessorySell,
+        qty: Number(accessoryQty) || 1,
+        note: note || undefined,
+      });
+      setOk(`Aksesoris terjual. Untung ${formatRupiah(sale.margin)}`);
       setStock(await getInventoryStock());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menyimpan");
@@ -169,7 +216,11 @@ function VoucherSellContent() {
   const cashSources = sources.filter((s) => s.kind === "cash");
   const blankOptions = variants.filter((x) => x.variantType === "voucher_blank");
   const readyOptions = variants.filter((x) => x.variantType === "voucher_ready");
-  const noVariants = blankOptions.length === 0 && readyOptions.length === 0;
+  const accessoryOptions = variants.filter((x) => x.variantType === "accessory");
+  const noVariants =
+    blankOptions.length === 0 &&
+    readyOptions.length === 0 &&
+    accessoryOptions.length === 0;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -179,16 +230,23 @@ function VoucherSellContent() {
         <button
           type="button"
           onClick={() => setTab("act")}
-          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "act" ? "bg-zinc-900 text-white" : "border bg-white"}`}
+          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "act" ? tabActive : tabIdle}`}
         >
           Isi kuota (voucher kosong)
         </button>
         <button
           type="button"
           onClick={() => setTab("ready")}
-          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "ready" ? "bg-zinc-900 text-white" : "border bg-white"}`}
+          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "ready" ? tabActive : tabIdle}`}
         >
           Jual stok sudah jadi
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("accessory")}
+          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "accessory" ? tabActive : tabIdle}`}
+        >
+          {v.accessoryTab}
         </button>
       </div>
 
@@ -321,10 +379,10 @@ function VoucherSellContent() {
               />
             </Field>
             {actMarginEst !== null && (
-              <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+              <p className={marginPreviewBox}>
                 {v.marginPreview}:{" "}
                 <strong>{formatRupiah(actMarginEst)}</strong>
-                <span className="block text-xs text-emerald-800 mt-0.5">
+                <span className={marginPreviewHint}>
                   Jual − (modal voucher kosong + potongan PPOB)
                 </span>
               </p>
@@ -359,9 +417,92 @@ function VoucherSellContent() {
             </Field>
             <button
               type="submit"
-              className="min-h-11 w-full rounded-lg bg-zinc-900 py-3 text-sm font-medium text-white"
+              className={btnPrimaryFull}
             >
               Simpan penjualan act
+            </button>
+          </form>
+        )
+      ) : tab === "accessory" ? (
+        accessoryOptions.length === 0 ? (
+          <VoucherEmpty />
+        ) : (
+          <form
+            onSubmit={onAccessory}
+            className="mt-6 flex flex-col gap-4 rounded-xl border bg-white p-4"
+          >
+            <Field
+              label={`Aksesoris (stok: ${qtyOf(accessoryVariantId)} pcs)`}
+              htmlFor="v-acc"
+              hint={v.accessoryHint}
+            >
+              <select
+                id="v-acc"
+                className={selectClassName()}
+                value={accessoryVariantId}
+                onChange={(e) => {
+                  setAccessoryVariantId(e.target.value);
+                  const item = variants.find((x) => x.id === e.target.value);
+                  if (item?.defaultSellPrice) setAccessorySell(item.defaultSellPrice);
+                }}
+                required
+              >
+                {accessoryOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} — HPP referensi {formatRupiah(item.costPrice)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Jumlah" htmlFor="v-acc-qty">
+              <input
+                id="v-acc-qty"
+                type="number"
+                min={1}
+                required
+                className={inputClassName()}
+                value={accessoryQty}
+                onChange={(e) => setAccessoryQty(e.target.value)}
+              />
+            </Field>
+            <Field label="Uang masuk ke" htmlFor="v-acc-cash" hint={v.cashHint}>
+              <select
+                id="v-acc-cash"
+                className={selectClassName()}
+                value={accessoryCashId}
+                onChange={(e) => setAccessoryCashId(e.target.value)}
+              >
+                {cashSources.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Harga jual per pcs (Rp)" htmlFor="v-acc-sell" hint={v.sellHint}>
+              <input
+                id="v-acc-sell"
+                type="number"
+                required
+                placeholder={v.sellPlaceholder}
+                className={inputClassName()}
+                value={accessorySell}
+                onChange={(e) => setAccessorySell(e.target.value)}
+              />
+            </Field>
+            {accessoryMarginEst !== null && (
+              <p className={marginPreviewBox}>
+                {v.marginPreview}: <strong>{formatRupiah(accessoryMarginEst)}</strong>
+                <span className={marginPreviewHint}>
+                  Perkiraan kasir — untung final pakai HPP FIFO di server.
+                </span>
+              </p>
+            )}
+            <button
+              type="submit"
+              className={btnPrimaryFull}
+            >
+              Jual aksesoris
             </button>
           </form>
         )
@@ -425,13 +566,13 @@ function VoucherSellContent() {
             />
           </Field>
           {readyMarginEst !== null && (
-            <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+            <p className={marginPreviewBox}>
               {v.marginPreview}: <strong>{formatRupiah(readyMarginEst)}</strong>
             </p>
           )}
           <button
             type="submit"
-            className="min-h-11 w-full rounded-lg bg-zinc-900 py-3 text-sm font-medium text-white"
+            className={btnPrimaryFull}
           >
             Jual voucher jadi
           </button>

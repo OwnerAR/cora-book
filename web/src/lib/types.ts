@@ -148,6 +148,17 @@ export type StockLevel = {
   qty: number;
 };
 
+export type StockBatch = {
+  id: string;
+  variantId: string;
+  variantName?: string;
+  branchId: string;
+  qtyRemaining: number;
+  unitCost: string;
+  receivedAt: string;
+  note?: string;
+};
+
 export type ActivationProfile = {
   id: string;
   name: string;

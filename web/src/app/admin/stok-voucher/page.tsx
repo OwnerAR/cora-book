@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/AuthGate";
@@ -10,8 +10,12 @@ import {
   inputClassName,
   selectClassName,
 } from "@/components/ui/Field";
+import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
+import { filterByQuery } from "@/lib/filterByQuery";
+import { btnPrimary } from "@/lib/uiClasses";
 import {
   createAdminActivationProfile,
   createAdminVariant,
@@ -19,28 +23,46 @@ import {
   getAdminActivationProfiles,
   getAdminInventoryStock,
   getAdminInventoryVariants,
+  getAdminStockBatches,
   getAdminVoucherSales,
   getBranches,
   getMe,
-  setAdminStock,
+  receiveAdminStock,
 } from "@/lib/api";
 import type {
   ActivationProfile,
   Branch,
   ProductVariant,
+  StockBatch,
   StockLevel,
   VoucherSale,
 } from "@/lib/types";
 
+function variantTypeLabel(t: string) {
+  if (t === "voucher_blank") return "Kosong";
+  if (t === "voucher_ready") return "Sudah jadi";
+  if (t === "accessory") return "Aksesoris";
+  return t;
+}
+
 function AdminStokVoucherContent() {
   const router = useRouter();
+  const a = copy.admin;
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [stock, setStock] = useState<StockLevel[]>([]);
+  const [batches, setBatches] = useState<StockBatch[]>([]);
   const [profiles, setProfiles] = useState<ActivationProfile[]>([]);
   const [sales, setSales] = useState<VoucherSale[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [batchSearch, setBatchSearch] = useState("");
+
+  const [variantOpen, setVariantOpen] = useState(false);
+  const [receiveOpen, setReceiveOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const [vName, setVName] = useState("");
   const [vProvider, setVProvider] = useState("Telkomsel");
@@ -50,7 +72,9 @@ function AdminStokVoucherContent() {
 
   const [stockVariantId, setStockVariantId] = useState("");
   const [stockBranchId, setStockBranchId] = useState("");
-  const [stockQty, setStockQty] = useState("0");
+  const [receiveQty, setReceiveQty] = useState("1");
+  const [receiveUnitCost, setReceiveUnitCost] = useState("");
+  const [receiveNote, setReceiveNote] = useState("");
 
   const [pName, setPName] = useState("");
   const [pBlankId, setPBlankId] = useState("");
@@ -63,23 +87,25 @@ function AdminStokVoucherContent() {
       router.replace("/");
       return;
     }
-    const [v, s, p, sa, b] = await Promise.all([
+    const [v, s, p, sa, b, bat] = await Promise.all([
       getAdminInventoryVariants(),
       getAdminInventoryStock(),
       getAdminActivationProfiles(),
       getAdminVoucherSales(),
       getBranches(),
+      getAdminStockBatches(),
     ]);
     setVariants(v);
     setStock(s);
     setProfiles(p);
     setSales(sa);
     setBranches(b);
-    if (v[0]) setStockVariantId(v[0].id);
-    if (b[0]) setStockBranchId(b[0].id);
+    setBatches(bat);
+    if (v[0] && !stockVariantId) setStockVariantId(v[0].id);
+    if (b[0] && !stockBranchId) setStockBranchId(b[0].id);
     const blank = v.find((x) => x.variantType === "voucher_blank");
     if (blank) setPBlankId(blank.id);
-  }, [router]);
+  }, [router, stockBranchId, stockVariantId]);
 
   useAsyncMount(async (isActive) => {
     try {
@@ -91,8 +117,51 @@ function AdminStokVoucherContent() {
     }
   }, [load]);
 
+  const selectedVariant = variants.find((x) => x.id === stockVariantId);
+  const fifoVariant =
+    selectedVariant?.variantType === "voucher_ready" ||
+    selectedVariant?.variantType === "accessory";
+
+  const voucherVariants = useMemo(
+    () => variants.filter((v) => v.variantType !== "accessory"),
+    [variants],
+  );
+  const accessoryVariants = useMemo(
+    () => variants.filter((v) => v.variantType === "accessory"),
+    [variants],
+  );
+
+  const filteredStock = useMemo(
+    () =>
+      filterByQuery(stock, search, (s) => [
+        s.variantName,
+        branches.find((b) => b.id === s.branchId)?.name,
+      ]),
+    [stock, search, branches],
+  );
+
+  const filteredProfiles = useMemo(
+    () =>
+      filterByQuery(profiles, search, (p) => [
+        p.name,
+        p.blankVariantName,
+      ]),
+    [profiles, search],
+  );
+
+  const filteredBatches = useMemo(
+    () =>
+      filterByQuery(batches, batchSearch, (b) => [
+        b.variantName,
+        b.note,
+        branches.find((br) => br.id === b.branchId)?.name,
+      ]),
+    [batches, batchSearch, branches],
+  );
+
   async function addVariant(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
     setError(null);
     try {
       await createAdminVariant({
@@ -104,29 +173,43 @@ function AdminStokVoucherContent() {
       });
       setOk("Varian ditambahkan");
       setVName("");
+      setVariantOpen(false);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal");
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function saveStock(e: React.FormEvent) {
+  async function onReceive(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
+    setError(null);
     try {
-      await setAdminStock({
+      await receiveAdminStock({
         variantId: stockVariantId,
         branchId: stockBranchId,
-        qty: Number(stockQty),
+        qty: Number(receiveQty) || 0,
+        unitCost: fifoVariant ? receiveUnitCost : undefined,
+        note: receiveNote || undefined,
       });
-      setOk("Stok diperbarui");
+      setOk("Stok diterima");
+      setReceiveQty("1");
+      setReceiveUnitCost("");
+      setReceiveNote("");
+      setReceiveOpen(false);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal");
+    } finally {
+      setSaving(false);
     }
   }
 
   async function addProfile(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
     try {
       await createAdminActivationProfile({
         name: pName,
@@ -137,189 +220,112 @@ function AdminStokVoucherContent() {
       });
       setOk("Profil act ditambahkan");
       setPName("");
+      setProfileOpen(false);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal");
+    } finally {
+      setSaving(false);
     }
   }
-
-  const a = copy.admin;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 space-y-8">
       <PageHeader title="Stok & voucher" subtitle={a.stokSubtitle} />
-      {error && (
-        <Alert variant="error">{error}</Alert>
-      )}
+      {error && <Alert variant="error">{error}</Alert>}
       {ok && <Alert variant="success">{ok}</Alert>}
 
-      <form
-        onSubmit={addVariant}
-        className="rounded-xl border bg-white p-4 flex flex-col gap-4"
-      >
-        <h2 className="font-semibold text-sm">Tambah varian</h2>
-        <Field label="Nama varian" htmlFor="var-name" hint={a.variantNameHint}>
-          <input
-            id="var-name"
-            required
-            placeholder="Voucher kosong Telkomsel"
-            className={inputClassName()}
-            value={vName}
-            onChange={(e) => setVName(e.target.value)}
-          />
-        </Field>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Jenis" htmlFor="var-type" hint="Kosong = diisi kuota; jadi = stok siap jual.">
-            <select
-              id="var-type"
-              className={selectClassName()}
-              value={vType}
-              onChange={(e) => setVType(e.target.value)}
-            >
-              <option value="voucher_blank">Voucher kosong</option>
-              <option value="voucher_ready">Voucher sudah jadi</option>
-            </select>
-          </Field>
-          <Field label="Provider" htmlFor="var-provider" hint="Mis. Telkomsel, XL.">
-            <input
-              id="var-provider"
-              placeholder="Telkomsel"
-              className={inputClassName()}
-              value={vProvider}
-              onChange={(e) => setVProvider(e.target.value)}
-            />
-          </Field>
+      <p className="text-sm text-zinc-600">{a.fifoHint}</p>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={a.searchPlaceholder}
+        />
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setVariantOpen(true)}
+            className="min-h-11 rounded-lg border bg-white px-3 py-2 text-sm font-medium"
+          >
+            + {a.addVariant}
+          </button>
+          <button
+            type="button"
+            onClick={() => setReceiveOpen(true)}
+            className={btnPrimary}
+          >
+            + {a.receiveStock}
+          </button>
+          <button
+            type="button"
+            onClick={() => setProfileOpen(true)}
+            className="min-h-11 rounded-lg border bg-white px-3 py-2 text-sm font-medium"
+          >
+            + {a.addProfileAct}
+          </button>
         </div>
-        <CostSellInputs
-          cost={vCost}
-          sell={vSell}
-          onCost={setVCost}
-          onSell={setVSell}
-        />
-        <button type="submit" className="bg-zinc-900 text-white rounded-lg px-4 py-2 text-sm">
-          Simpan varian
-        </button>
-      </form>
-
-      <form
-        onSubmit={saveStock}
-        className="rounded-xl border bg-white p-4 flex flex-col gap-4"
-      >
-        <h2 className="font-semibold text-sm">Set stok (jumlah lembar)</h2>
-        <Field label="Varian" htmlFor="stock-var" hint="Produk yang stoknya dihitung.">
-          <select
-            id="stock-var"
-            className={selectClassName()}
-            value={stockVariantId}
-            onChange={(e) => setStockVariantId(e.target.value)}
-          >
-            {variants.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Cabang" htmlFor="stock-branch">
-          <select
-            id="stock-branch"
-            className={selectClassName()}
-            value={stockBranchId}
-            onChange={(e) => setStockBranchId(e.target.value)}
-          >
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Jumlah stok" htmlFor="stock-qty" hint="Total lembar di cabang ini.">
-          <input
-            id="stock-qty"
-            type="number"
-            min={0}
-            placeholder="50"
-            className={inputClassName()}
-            value={stockQty}
-            onChange={(e) => setStockQty(e.target.value)}
-          />
-        </Field>
-        <button type="submit" className="bg-zinc-900 text-white rounded-lg px-4 py-2 text-sm">
-          Update stok
-        </button>
-      </form>
-
-      <form
-        onSubmit={addProfile}
-        className="rounded-xl border bg-white p-4 flex flex-col gap-4"
-      >
-        <h2 className="font-semibold text-sm">Profil act voucher fisik</h2>
-        <p className="text-xs text-zinc-500 -mt-2">{a.profileActHint}</p>
-        <Field label="Nama paket" htmlFor="prof-name" hint="Tampil di menu Voucher kasir.">
-          <input
-            id="prof-name"
-            required
-            placeholder="Telkomsel 2GB"
-            className={inputClassName()}
-            value={pName}
-            onChange={(e) => setPName(e.target.value)}
-          />
-        </Field>
-        <Field label="Voucher kosong" htmlFor="prof-blank">
-          <select
-            id="prof-blank"
-            className={selectClassName()}
-            value={pBlankId}
-            onChange={(e) => setPBlankId(e.target.value)}
-          >
-          {variants
-            .filter((v) => v.variantType === "voucher_blank")
-            .map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <CostSellInputs
-          cost={pPpob}
-          sell={pSell}
-          onCost={setPPpob}
-          onSell={setPSell}
-          ppob
-        />
-        <button type="submit" className="bg-zinc-900 text-white rounded-lg px-4 py-2 text-sm">
-          Simpan profil
-        </button>
-      </form>
+      </div>
 
       <section className="rounded-xl border bg-white overflow-x-auto">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">
-          Profil act ({profiles.length})
-        </h2>
+        <h2 className="border-b px-4 py-3 text-sm font-semibold">Varian voucher</h2>
         <table className="min-w-full text-sm">
           <thead>
             <tr className="text-left text-zinc-500">
               <th className="px-4 py-2">Nama</th>
-              <th className="px-4 py-2">Voucher kosong</th>
-              <th className="px-4 py-2">Default PPOB</th>
-              <th className="px-4 py-2">Harga jual</th>
+              <th className="px-4 py-2">Jenis</th>
+              <th className="px-4 py-2">HPP default</th>
+              <th className="px-4 py-2">Jual default</th>
             </tr>
           </thead>
           <tbody>
-            {profiles.map((p) => (
-              <tr key={p.id} className="border-t">
-                <td className="px-4 py-2">{p.name}</td>
-                <td className="px-4 py-2">{p.blankVariantName ?? p.blankVariantId}</td>
-                <td className="px-4 py-2">{formatRupiah(p.defaultPpobAmount)}</td>
+            {filterByQuery(voucherVariants, search, (v) => [
+              v.name,
+              v.provider,
+            ]).map((v) => (
+              <tr key={v.id} className="border-t">
+                <td className="px-4 py-2">{v.name}</td>
+                <td className="px-4 py-2">{variantTypeLabel(v.variantType)}</td>
+                <td className="px-4 py-2">{formatRupiah(v.costPrice)}</td>
                 <td className="px-4 py-2">
-                  {p.defaultSellPrice
-                    ? formatRupiah(p.defaultSellPrice)
-                    : "—"}
+                  {v.defaultSellPrice ? formatRupiah(v.defaultSellPrice) : "—"}
                 </td>
               </tr>
             ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="rounded-xl border bg-white overflow-x-auto">
+        <h2 className="border-b px-4 py-3 text-sm font-semibold">Varian aksesoris</h2>
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr className="text-left text-zinc-500">
+              <th className="px-4 py-2">Nama</th>
+              <th className="px-4 py-2">HPP default</th>
+              <th className="px-4 py-2">Jual default</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filterByQuery(accessoryVariants, search, (v) => [v.name, v.provider]).map(
+              (v) => (
+                <tr key={v.id} className="border-t">
+                  <td className="px-4 py-2">{v.name}</td>
+                  <td className="px-4 py-2">{formatRupiah(v.costPrice)}</td>
+                  <td className="px-4 py-2">
+                    {v.defaultSellPrice ? formatRupiah(v.defaultSellPrice) : "—"}
+                  </td>
+                </tr>
+              ),
+            )}
+            {accessoryVariants.length === 0 && (
+              <tr>
+                <td colSpan={3} className="px-4 py-4 text-zinc-500">
+                  Belum ada varian aksesoris — tambah lewat {a.addVariant}.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </section>
@@ -335,13 +341,79 @@ function AdminStokVoucherContent() {
             </tr>
           </thead>
           <tbody>
-            {stock.map((s) => (
+            {filteredStock.map((s) => (
               <tr key={`${s.variantId}-${s.branchId}`} className="border-t">
                 <td className="px-4 py-2">{s.variantName}</td>
                 <td className="px-4 py-2">
                   {branches.find((b) => b.id === s.branchId)?.name ?? s.branchId}
                 </td>
                 <td className="px-4 py-2">{s.qty}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="rounded-xl border bg-white overflow-x-auto space-y-0">
+        <div className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-sm font-semibold">Batch terbuka (FIFO)</h2>
+          <SearchInput
+            value={batchSearch}
+            onChange={setBatchSearch}
+            placeholder={a.searchPlaceholder}
+            className="max-w-xs"
+          />
+        </div>
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr className="text-left text-zinc-500">
+              <th className="px-4 py-2">Varian</th>
+              <th className="px-4 py-2">Cabang</th>
+              <th className="px-4 py-2">Sisa</th>
+              <th className="px-4 py-2">HPP/lembar</th>
+              <th className="px-4 py-2">Diterima</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredBatches.map((b) => (
+              <tr key={b.id} className="border-t">
+                <td className="px-4 py-2">{b.variantName}</td>
+                <td className="px-4 py-2">
+                  {branches.find((br) => br.id === b.branchId)?.name ?? b.branchId}
+                </td>
+                <td className="px-4 py-2">{b.qtyRemaining}</td>
+                <td className="px-4 py-2">{formatRupiah(b.unitCost)}</td>
+                <td className="px-4 py-2 whitespace-nowrap">
+                  {new Date(b.receivedAt).toLocaleString("id-ID")}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="rounded-xl border bg-white overflow-x-auto">
+        <h2 className="border-b px-4 py-3 text-sm font-semibold">
+          Profil act ({filteredProfiles.length})
+        </h2>
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr className="text-left text-zinc-500">
+              <th className="px-4 py-2">Nama</th>
+              <th className="px-4 py-2">Voucher kosong</th>
+              <th className="px-4 py-2">Default PPOB</th>
+              <th className="px-4 py-2">Harga jual</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredProfiles.map((p) => (
+              <tr key={p.id} className="border-t">
+                <td className="px-4 py-2">{p.name}</td>
+                <td className="px-4 py-2">{p.blankVariantName ?? p.blankVariantId}</td>
+                <td className="px-4 py-2">{formatRupiah(p.defaultPpobAmount)}</td>
+                <td className="px-4 py-2">
+                  {p.defaultSellPrice ? formatRupiah(p.defaultSellPrice) : "—"}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -369,11 +441,13 @@ function AdminStokVoucherContent() {
                 <td className="px-4 py-2">
                   {s.kind === "act_voucher_fisik"
                     ? `Act ${s.profileName || ""}`
-                    : s.readyVariantName}
+                    : s.kind === "accessory"
+                      ? `Aksesoris ${s.readyVariantName || ""}`
+                      : s.readyVariantName}
                 </td>
                 <td className="px-4 py-2">{formatRupiah(s.totalCost)}</td>
                 <td className="px-4 py-2">{formatRupiah(s.sellAmount)}</td>
-                <td className="px-4 py-2 text-emerald-700">
+                <td className="px-4 py-2 text-success">
                   {formatRupiah(s.margin)}
                 </td>
               </tr>
@@ -381,6 +455,172 @@ function AdminStokVoucherContent() {
           </tbody>
         </table>
       </section>
+
+      <FormModal
+        open={variantOpen}
+        title="Tambah varian"
+        onClose={() => setVariantOpen(false)}
+        onSubmit={addVariant}
+        submitting={saving}
+      >
+        <Field label="Nama varian" htmlFor="var-name" hint={a.variantNameHint}>
+          <input
+            id="var-name"
+            required
+            placeholder="Voucher kosong Telkomsel"
+            className={inputClassName()}
+            value={vName}
+            onChange={(e) => setVName(e.target.value)}
+          />
+        </Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Jenis" htmlFor="var-type" hint="Kosong / jadi / aksesoris fisik.">
+            <select
+              id="var-type"
+              className={selectClassName()}
+              value={vType}
+              onChange={(e) => setVType(e.target.value)}
+            >
+              <option value="voucher_blank">Voucher kosong</option>
+              <option value="voucher_ready">Voucher sudah jadi</option>
+              <option value="accessory">Aksesoris</option>
+            </select>
+          </Field>
+          <Field label="Provider" htmlFor="var-provider" hint="Mis. Telkomsel, XL.">
+            <input
+              id="var-provider"
+              placeholder="Telkomsel"
+              className={inputClassName()}
+              value={vProvider}
+              onChange={(e) => setVProvider(e.target.value)}
+            />
+          </Field>
+        </div>
+        <CostSellInputs cost={vCost} sell={vSell} onCost={setVCost} onSell={setVSell} />
+      </FormModal>
+
+      <FormModal
+        open={receiveOpen}
+        title="Terima stok"
+        description={a.receiveStockHint}
+        onClose={() => setReceiveOpen(false)}
+        onSubmit={onReceive}
+        submitLabel="Terima"
+        submitting={saving}
+      >
+        <Field label="Varian" htmlFor="stock-var">
+          <select
+            id="stock-var"
+            className={selectClassName()}
+            value={stockVariantId}
+            onChange={(e) => {
+              setStockVariantId(e.target.value);
+              const v = variants.find((x) => x.id === e.target.value);
+              if (
+                v &&
+                (v.variantType === "voucher_ready" || v.variantType === "accessory")
+              ) {
+                setReceiveUnitCost(v.costPrice);
+              }
+            }}
+          >
+            {variants.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name} ({variantTypeLabel(v.variantType)})
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Cabang" htmlFor="stock-branch">
+          <select
+            id="stock-branch"
+            className={selectClassName()}
+            value={stockBranchId}
+            onChange={(e) => setStockBranchId(e.target.value)}
+          >
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Jumlah lembar" htmlFor="recv-qty" hint="Ditambahkan ke stok, bukan total absolut.">
+          <input
+            id="recv-qty"
+            type="number"
+            min={1}
+            required
+            className={inputClassName()}
+            value={receiveQty}
+            onChange={(e) => setReceiveQty(e.target.value)}
+          />
+        </Field>
+        {fifoVariant && (
+          <Field label="HPP per lembar (Rp)" htmlFor="recv-cost" hint="Wajib — masuk batch FIFO.">
+            <input
+              id="recv-cost"
+              type="number"
+              min={0}
+              required
+              className={inputClassName()}
+              value={receiveUnitCost}
+              onChange={(e) => setReceiveUnitCost(e.target.value)}
+            />
+          </Field>
+        )}
+        <Field label="Catatan" htmlFor="recv-note" optional>
+          <input
+            id="recv-note"
+            className={inputClassName()}
+            value={receiveNote}
+            onChange={(e) => setReceiveNote(e.target.value)}
+          />
+        </Field>
+      </FormModal>
+
+      <FormModal
+        open={profileOpen}
+        title="Profil act voucher fisik"
+        description={a.profileActHint}
+        onClose={() => setProfileOpen(false)}
+        onSubmit={addProfile}
+        submitting={saving}
+      >
+        <Field label="Nama paket" htmlFor="prof-name" hint="Tampil di menu Voucher kasir.">
+          <input
+            id="prof-name"
+            required
+            placeholder="Telkomsel 2GB"
+            className={inputClassName()}
+            value={pName}
+            onChange={(e) => setPName(e.target.value)}
+          />
+        </Field>
+        <Field label="Voucher kosong" htmlFor="prof-blank">
+          <select
+            id="prof-blank"
+            className={selectClassName()}
+            value={pBlankId}
+            onChange={(e) => setPBlankId(e.target.value)}
+          >
+            {variants
+              .filter((v) => v.variantType === "voucher_blank")
+              .map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+          </select>
+        </Field>
+        <CostSellInputs
+          cost={pPpob}
+          sell={pSell}
+          onCost={setPPpob}
+          onSell={setPSell}
+          ppob
+        />
+      </FormModal>
     </div>
   );
 }

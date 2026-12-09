@@ -2,25 +2,34 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #111926;
+  --brand-primary: #0d1f43;
+  --brand-primary-hover: #111926;
+  --brand-success: #0d9b6c;
+  --brand-success-muted: #f1fbf7;
+  --brand-success-border: #b8e6d5;
+  --brand-info: #2563eb;
+  --brand-info-muted: #eff6ff;
+  --brand-info-border: #bfdbfe;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-primary-hover);
+  --color-success: var(--brand-success);
+  --color-success-muted: var(--brand-success-muted);
+  --color-success-border: var(--brand-success-border);
+  --color-info: var(--brand-info);
+  --color-info-muted: var(--brand-info-muted);
+  --color-info-border: var(--brand-info-border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }

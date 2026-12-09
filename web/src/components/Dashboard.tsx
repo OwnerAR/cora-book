@@ -11,6 +11,7 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { copy, productTypeHint } from "@/lib/copy";
+import { btnPrimary } from "@/lib/uiClasses";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   createTransaction,
@@ -458,7 +459,7 @@ export function Dashboard() {
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-11 rounded-lg bg-zinc-900 px-4 py-3 text-sm font-medium text-white disabled:opacity-60"
+              className={`${btnPrimary} px-4 py-3`}
             >
               {submitting ? "Menyimpan…" : "Simpan transaksi"}
             </button>
@@ -494,7 +495,7 @@ export function Dashboard() {
               <p
                 className={
                   tx.direction === "in"
-                    ? "font-semibold text-emerald-700"
+                    ? "font-semibold text-success"
                     : "font-semibold text-amber-800"
                 }
               >

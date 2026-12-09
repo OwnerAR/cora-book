@@ -9,6 +9,7 @@ import {
   selectClassName,
 } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { btnPrimary, tabActive } from "@/lib/uiClasses";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   getBalanceSources,
@@ -120,14 +121,14 @@ function LakupandaiContent() {
       <div className="mt-4 flex gap-2">
         <button
           type="button"
-          className={`flex-1 rounded-lg py-2 text-sm ${tab === "tarik" ? "bg-zinc-900 text-white" : "border border-zinc-300"}`}
+          className={`flex-1 rounded-lg py-2 text-sm ${tab === "tarik" ? tabActive : "border border-zinc-300 bg-white"}`}
           onClick={() => setTab("tarik")}
         >
           Tarik tunai
         </button>
         <button
           type="button"
-          className={`flex-1 rounded-lg py-2 text-sm ${tab === "transfer" ? "bg-zinc-900 text-white" : "border border-zinc-300"}`}
+          className={`flex-1 rounded-lg py-2 text-sm ${tab === "transfer" ? tabActive : "border border-zinc-300 bg-white"}`}
           onClick={() => setTab("transfer")}
         >
           Transfer
@@ -191,7 +192,7 @@ function LakupandaiContent() {
           <button
             type="submit"
             disabled={saving}
-            className="min-h-11 rounded-lg bg-zinc-900 text-sm text-white"
+            className={btnPrimary}
           >
             Simpan tarik tunai
           </button>
@@ -268,7 +269,7 @@ function LakupandaiContent() {
           <button
             type="submit"
             disabled={saving}
-            className="min-h-11 rounded-lg bg-zinc-900 text-sm text-white"
+            className={btnPrimary}
           >
             Simpan transfer
           </button>

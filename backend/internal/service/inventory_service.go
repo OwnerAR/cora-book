@@ -16,12 +16,15 @@ type InventoryRepository interface {
 	GetVariant(ctx context.Context, id string) (model.ProductVariant, error)
 	ListStockByBranch(ctx context.Context, branchID string) ([]model.StockLevel, error)
 	ListAllStock(ctx context.Context) ([]model.StockLevel, error)
-	SetStockQty(ctx context.Context, variantID, branchID string, qty int) error
+	ReceiveStock(ctx context.Context, variantID, branchID string, qty int, unitCost decimal.Decimal, note string) error
+	ListStockBatches(ctx context.Context) ([]model.StockBatch, error)
 	ListActivationProfiles(ctx context.Context, activeOnly bool) ([]model.ActivationProfile, error)
 	CreateActivationProfile(ctx context.Context, p model.ActivationProfile) (model.ActivationProfile, error)
 	SellActVoucherFisik(ctx context.Context, branchID, blankVariantID, ppobSourceID, cashSourceID string,
 		ppobAmount, sellAmount decimal.Decimal, qty int, profileID *string, externalRef, note string) (model.VoucherSale, error)
 	SellVoucherReady(ctx context.Context, branchID, readyVariantID, cashSourceID string,
+		sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error)
+	SellAccessory(ctx context.Context, branchID, variantID, cashSourceID string,
 		sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error)
 	ListVoucherSales(ctx context.Context, branchID string, limit int) ([]model.VoucherSale, error)
 	BalanceSourceExists(ctx context.Context, branchID, id string) (bool, error)
@@ -73,15 +76,30 @@ func (s *InventoryService) AllStock(ctx context.Context) ([]model.StockLevel, er
 	return s.repo.ListAllStock(ctx)
 }
 
-func (s *InventoryService) SetStock(ctx context.Context, variantID, branchID string, qty int) error {
-	if qty < 0 {
-		return fmt.Errorf("stok tidak boleh negatif")
+func (s *InventoryService) ReceiveStock(ctx context.Context, variantID, branchID string, qty int, unitCost decimal.Decimal, note string) error {
+	if qty <= 0 {
+		return fmt.Errorf("jumlah terima stok harus lebih dari nol")
 	}
-	_, err := s.repo.GetVariant(ctx, variantID)
+	v, err := s.repo.GetVariant(ctx, variantID)
 	if err == repository.ErrNotFound {
 		return fmt.Errorf("varian tidak ditemukan")
 	}
-	return s.repo.SetStockQty(ctx, variantID, branchID, qty)
+	if err != nil {
+		return err
+	}
+	fifo := v.VariantType == "voucher_ready" || v.VariantType == "accessory"
+	if fifo {
+		if unitCost.LessThanOrEqual(decimal.Zero) {
+			return fmt.Errorf("HPP per lembar wajib untuk voucher jadi dan aksesoris")
+		}
+	} else {
+		unitCost = v.CostPrice
+	}
+	return s.repo.ReceiveStock(ctx, variantID, branchID, qty, unitCost, note)
+}
+
+func (s *InventoryService) ListStockBatches(ctx context.Context) ([]model.StockBatch, error) {
+	return s.repo.ListStockBatches(ctx)
 }
 
 func (s *InventoryService) ListProfiles(ctx context.Context) ([]model.ActivationProfile, error) {
@@ -160,6 +178,32 @@ func (s *InventoryService) SellReady(ctx context.Context, in SellReadyInput) (mo
 		return model.VoucherSale{}, fmt.Errorf("sumber kas tidak valid")
 	}
 	return s.repo.SellVoucherReady(ctx, bid, in.ReadyVariantID, in.CashSourceID, in.SellAmount, in.Qty, in.Note)
+}
+
+type SellAccessoryInput struct {
+	VariantID    string
+	CashSourceID string
+	SellAmount   decimal.Decimal
+	Qty          int
+	Note         string
+}
+
+func (s *InventoryService) SellAccessory(ctx context.Context, in SellAccessoryInput) (model.VoucherSale, error) {
+	bid, err := s.branchID(ctx)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	if in.Qty <= 0 {
+		in.Qty = 1
+	}
+	if in.SellAmount.LessThanOrEqual(decimal.Zero) {
+		return model.VoucherSale{}, fmt.Errorf("harga jual harus lebih dari nol")
+	}
+	ok, err := s.repo.BalanceSourceExists(ctx, bid, in.CashSourceID)
+	if err != nil || !ok {
+		return model.VoucherSale{}, fmt.Errorf("sumber kas tidak valid")
+	}
+	return s.repo.SellAccessory(ctx, bid, in.VariantID, in.CashSourceID, in.SellAmount, in.Qty, in.Note)
 }
 
 func (s *InventoryService) ListSales(ctx context.Context, adminAllBranches bool) ([]model.VoucherSale, error) {

@@ -31,7 +31,7 @@ export const guide = {
       "Laku Pandai: untuk tarik tunai atau transfer, pakai menu khusus Laku Pandai — bukan Catat generik. Transfer mencatat saldo ke rekening + komisi ke akun Lakupandai.",
       "Titip jual: Terima titip dulu (stok), lalu Barang laku pilih dari daftar stok. Hanya komisi masuk kas; hutang modal di daftar sampai setor. Admin bisa koreksi qty stok.",
       "Setelah simpan, sisa saldo per sumber terupdate. Riwayat transaksi tampil di bawah form.",
-      "Menu Voucher: jual voucher sudah jadi (stok fisik) atau act voucher fisik (kosong + isi kuota lewat PPOB). Pastikan cabang aktif sudah benar sebelum jual.",
+      "Menu Voucher: jual voucher sudah jadi (stok fisik), act voucher fisik (kosong + isi kuota lewat PPOB), atau aksesoris dari stok. Pastikan cabang aktif sudah benar sebelum jual.",
       "Profil: klik avatar kanan atas → Info akun untuk ubah email/password. Keluar dari menu yang sama.",
     ],
     tips: [
@@ -50,7 +50,7 @@ export const guide = {
       "Rekomendasi komisi: atur rentang nominal per jenis transaksi (mis. pulsa Rp 1.000–50.000 → komisi Rp 2.000). Aturan global untuk semua cabang; kasir melihat saran di menu Catat tetapi tetap bisa ubah angka komisi.",
       "Daftar akun: tambah rekening atau saldo PPOB sendiri per cabang aktif (di luar 4 akun default). Atur saldo awal tetap di menu Saldo.",
       "Saldo: untuk tiap cabang, pilih cabang aktif di bar atas lalu atur saldo awal tiap sumber (Payzone, kas, dll). Koreksi dengan penyesuaian jika saldo di app tidak sama dengan catatan.",
-      "Stok voucher: atur varian, stok per cabang, dan profil act agar kasir cepat di menu Voucher.",
+      "Stok voucher: tambah varian (voucher kosong/jadi/aksesoris), terima stok per cabang (bukan set jumlah absolut), dan profil act agar kasir cepat di menu Voucher.",
       "Laporan: pilih rentang tanggal; data mengikuti cabang aktif di bar atas. Cocokkan dengan omzet harian konter.",
       "Pengaturan: email OTP dan SMTP jika ingin kode verifikasi saat login.",
     ],

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
 import { Alert } from "@/components/ui/Alert";
@@ -10,8 +10,12 @@ import {
   inputClassName,
   selectClassName,
 } from "@/components/ui/Field";
+import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
+import { btnPrimary } from "@/lib/uiClasses";
+import { filterByQuery } from "@/lib/filterByQuery";
 import {
   createAdminUser,
   getAdminUsers,
@@ -32,6 +36,9 @@ function AdminUsersContent() {
   const [success, setSuccess] = useState<string | null>(null);
   const [role, setRole] = useState("operator");
   const [cabangIds, setCabangIds] = useState<string[]>([]);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -59,8 +66,15 @@ function AdminUsersContent() {
     }
   }, [load]);
 
+  const filteredUsers = useMemo(
+    () =>
+      filterByQuery(users, search, (u) => [u.nama, u.email, u.cabangName]),
+    [users, search],
+  );
+
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
     setError(null);
     setSuccess(null);
     if (cabangIds.length === 0) {
@@ -79,9 +93,12 @@ function AdminUsersContent() {
       setEmail("");
       setNomorHp("");
       setSuccess(a.userInviteSent);
+      setCreateOpen(false);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -110,11 +127,24 @@ function AdminUsersContent() {
         </div>
       )}
 
-      <form
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          className={btnPrimary}
+        >
+          + {a.addUser}
+        </button>
+      </div>
+
+      <FormModal
+        open={createOpen}
+        title="Tambah kasir / operator"
+        onClose={() => setCreateOpen(false)}
         onSubmit={onCreate}
-        className="mt-6 flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4"
+        submitting={saving}
       >
-        <h2 className="text-sm font-semibold">Tambah kasir / operator</h2>
         <Field label="Nama lengkap" htmlFor="user-nama" hint="Nama tampilan di aplikasi.">
           <input
             id="user-nama"
@@ -186,16 +216,10 @@ function AdminUsersContent() {
             </ul>
           </Field>
         </div>
-        <button
-          type="submit"
-          className="min-h-11 w-full rounded-lg bg-zinc-900 py-2 text-sm text-white"
-        >
-          Simpan pengguna
-        </button>
-      </form>
+      </FormModal>
 
       <ul className="mt-8 divide-y rounded-xl border border-zinc-200 bg-white">
-        {users.map((u) => (
+        {filteredUsers.map((u) => (
           <li
             key={u.id}
             className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
@@ -214,7 +238,7 @@ function AdminUsersContent() {
             <button
               type="button"
               onClick={() => void toggleActive(u)}
-              className={`text-sm ${u.isActive ? "text-amber-800" : "text-emerald-700"}`}
+              className={`text-sm ${u.isActive ? "text-amber-800" : "text-success"}`}
             >
               {u.isActive ? "Nonaktifkan" : "Aktifkan"}
             </button>

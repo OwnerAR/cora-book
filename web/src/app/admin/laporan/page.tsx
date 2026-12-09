@@ -7,6 +7,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { btnPrimary } from "@/lib/uiClasses";
 import { copy } from "@/lib/copy";
 import {
   formatRupiah,
@@ -132,7 +133,7 @@ function AdminLaporanContent() {
         </Field>
         <button
           type="submit"
-          className="min-h-11 rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white"
+          className={btnPrimary}
           disabled={loading}
         >
           {loading ? "Memuat…" : "Tampilkan"}
@@ -151,7 +152,7 @@ function AdminLaporanContent() {
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
             <div>
               <dt className="text-zinc-500">Uang masuk</dt>
-              <dd className="font-medium text-emerald-700">
+              <dd className="font-medium text-success">
                 {formatRupiah(today.totalIn)}
               </dd>
             </div>
