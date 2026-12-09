@@ -7,7 +7,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { btnPrimary } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
 import { copy } from "@/lib/copy";
 import {
   formatRupiah,
@@ -131,13 +131,9 @@ function AdminLaporanContent() {
             onChange={(e) => setTo(e.target.value)}
           />
         </Field>
-        <button
-          type="submit"
-          className={btnPrimary}
-          disabled={loading}
-        >
-          {loading ? "Memuat…" : "Tampilkan"}
-        </button>
+        <Button type="submit" loading={loading} loadingLabel="Memuat…">
+          Tampilkan
+        </Button>
       </form>
 
       {error && (

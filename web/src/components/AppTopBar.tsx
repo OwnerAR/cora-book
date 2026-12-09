@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { copy } from "@/lib/copy";
 import type { Branch, User } from "@/lib/types";
 
@@ -57,7 +58,7 @@ export function AppTopBar({
       >
         Menu
       </button>
-      <span className="font-semibold text-zinc-900 md:hidden">Qora Book</span>
+      <BrandLogo className="h-7 w-auto md:hidden" showWordmark={false} />
       {showCabangPicker && cabangOptions.length > 0 && (
         <label className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xs md:flex-none">
           <span className="sr-only">Cabang aktif</span>

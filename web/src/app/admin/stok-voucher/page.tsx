@@ -15,7 +15,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { filterByQuery } from "@/lib/filterByQuery";
-import { btnPrimary } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
 import {
   createAdminActivationProfile,
   createAdminVariant,
@@ -244,27 +244,15 @@ function AdminStokVoucherContent() {
           placeholder={a.searchPlaceholder}
         />
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setVariantOpen(true)}
-            className="min-h-11 rounded-lg border bg-white px-3 py-2 text-sm font-medium"
-          >
+          <Button type="button" variant="secondary" onClick={() => setVariantOpen(true)}>
             + {a.addVariant}
-          </button>
-          <button
-            type="button"
-            onClick={() => setReceiveOpen(true)}
-            className={btnPrimary}
-          >
+          </Button>
+          <Button type="button" onClick={() => setReceiveOpen(true)}>
             + {a.receiveStock}
-          </button>
-          <button
-            type="button"
-            onClick={() => setProfileOpen(true)}
-            className="min-h-11 rounded-lg border bg-white px-3 py-2 text-sm font-medium"
-          >
+          </Button>
+          <Button type="button" variant="secondary" onClick={() => setProfileOpen(true)}>
             + {a.addProfileAct}
-          </button>
+          </Button>
         </div>
       </div>
 

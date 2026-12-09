@@ -18,6 +18,7 @@ import {
   IconUsers,
   IconVoucher,
 } from "@/components/NavIcons";
+import { BrandLogo } from "@/components/BrandLogo";
 import type { User } from "@/lib/types";
 
 type NavItem = {
@@ -30,7 +31,7 @@ const operatorLinks: NavItem[] = [
   { href: "/", label: "Catat", icon: IconCatat },
   { href: "/lakupandai", label: "Laku Pandai", icon: IconLakupandai },
   { href: "/titip-jual", label: "Titip jual", icon: IconTitip },
-  { href: "/voucher", label: "Voucher", icon: IconVoucher },
+  { href: "/jual-stok", label: "Jual stok", icon: IconVoucher },
   { href: "/panduan", label: "Panduan", icon: IconPanduan },
 ];
 
@@ -61,8 +62,8 @@ export function AppSidebar({
   const panel = (
     <aside className="flex h-full w-56 flex-col border-r border-zinc-200 bg-white">
       <div className="border-b border-zinc-200 px-4 py-4">
-        <p className="font-bold text-brand">Qora Book</p>
-        <p className="text-xs text-zinc-500">Pembukuan konter</p>
+        <BrandLogo className="h-9 w-auto" />
+        <p className="mt-1 text-xs text-zinc-500">Pembukuan konter</p>
       </div>
       <nav className="flex-1 overflow-y-auto px-2 py-3 text-sm">
         <NavSection items={operatorLinks} pathname={pathname} onNavigate={onCloseMobile} />

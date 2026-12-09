@@ -10,7 +10,7 @@ import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
-import { btnPrimary } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
 import { filterByQuery } from "@/lib/filterByQuery";
 import {
   formatRupiah,
@@ -140,17 +140,16 @@ function AdminSaldoContent() {
               >
                 {a.saveOpening}
               </button>
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setAdjustModal(s);
                   setTargetValue(s.currentBalance);
                   setAdjustNote("");
                 }}
-                className={btnPrimary}
               >
                 {a.adjustBalance}
-              </button>
+              </Button>
             </div>
           </li>
         ))}

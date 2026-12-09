@@ -6,7 +6,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { btnPrimaryFull } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
 import { copy } from "@/lib/copy";
 import {
   getMe,
@@ -211,12 +211,9 @@ function AdminSettingsContent() {
           />
           Gunakan TLS (disarankan untuk port 587)
         </label>
-        <button
-          type="submit"
-          className={btnPrimaryFull}
-        >
+        <Button type="submit" fullWidth>
           Simpan SMTP
-        </button>
+        </Button>
         <Field
           label="Tes kirim email"
           htmlFor="smtp-test"

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
+import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { copy } from "@/lib/copy";
 import { patchMyProfile } from "@/lib/api";
@@ -142,13 +143,9 @@ export function ProfileModal({
             onChange={(e) => setEmailCurrentPass(e.target.value)}
           />
         </Field>
-        <button
-          type="submit"
-          disabled={emailSaving}
-          className="min-h-11 rounded-lg bg-brand py-2 text-sm text-white hover:bg-brand-hover disabled:opacity-60"
-        >
-          {emailSaving ? "Menyimpan…" : p.saveEmail}
-        </button>
+        <Button type="submit" fullWidth loading={emailSaving}>
+          {p.saveEmail}
+        </Button>
       </form>
 
       <form onSubmit={savePassword} className="flex flex-col gap-3">
@@ -193,13 +190,9 @@ export function ProfileModal({
             onChange={(e) => setPassCurrent(e.target.value)}
           />
         </Field>
-        <button
-          type="submit"
-          disabled={passSaving}
-          className="min-h-11 rounded-lg bg-brand py-2 text-sm text-white hover:bg-brand-hover disabled:opacity-60"
-        >
-          {passSaving ? "Menyimpan…" : p.savePassword}
-        </button>
+        <Button type="submit" fullWidth loading={passSaving}>
+          {p.savePassword}
+        </Button>
       </form>
     </Modal>
   );

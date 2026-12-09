@@ -11,10 +11,11 @@ import {
   selectClassName,
 } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
+import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
-import { btnPrimary } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
 import { filterByQuery } from "@/lib/filterByQuery";
 import {
   createAdminUser,
@@ -24,6 +25,11 @@ import {
   patchAdminUser,
 } from "@/lib/api";
 import type { Branch, User } from "@/lib/types";
+
+function branchIdsOf(u: User): string[] {
+  if (u.cabangIds && u.cabangIds.length > 0) return u.cabangIds;
+  return u.cabangId ? [u.cabangId] : [];
+}
 
 function AdminUsersContent() {
   const router = useRouter();
@@ -39,6 +45,16 @@ function AdminUsersContent() {
   const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const [actionUser, setActionUser] = useState<User | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [confirmToggle, setConfirmToggle] = useState<User | null>(null);
+
+  const [editNama, setEditNama] = useState("");
+  const [editHp, setEditHp] = useState("");
+  const [editRole, setEditRole] = useState("operator");
+  const [editCabangIds, setEditCabangIds] = useState<string[]>([]);
+  const [editPassword, setEditPassword] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -79,6 +95,7 @@ function AdminUsersContent() {
     setSuccess(null);
     if (cabangIds.length === 0) {
       setError("Pilih minimal satu cabang");
+      setSaving(false);
       return;
     }
     try {
@@ -102,12 +119,72 @@ function AdminUsersContent() {
     }
   }
 
-  async function toggleActive(u: User) {
+  function openActions(u: User) {
+    setActionUser(u);
+  }
+
+  function startEdit(u: User) {
+    setActionUser(null);
+    setEditNama(u.nama);
+    setEditHp(u.nomorHp ?? "");
+    setEditRole(u.role);
+    setEditCabangIds(branchIdsOf(u));
+    setEditPassword("");
+    setEditOpen(true);
+    setActionUser(u);
+  }
+
+  async function onSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!actionUser) return;
+    if (editCabangIds.length === 0) {
+      setError("Pilih minimal satu cabang");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setSuccess(null);
     try {
-      await patchAdminUser(u.id, { isActive: !u.isActive });
+      await patchAdminUser(actionUser.id, {
+        nama: editNama.trim(),
+        nomorHp: editHp.trim(),
+        role: editRole,
+        cabangIds: editCabangIds,
+        ...(editPassword.trim() ? { password: editPassword.trim() } : {}),
+      });
+      setEditOpen(false);
+      setActionUser(null);
+      setSuccess("Data pengguna diperbarui");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal memperbarui");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function startToggleConfirm(u: User) {
+    setActionUser(null);
+    setConfirmToggle(u);
+  }
+
+  async function onConfirmToggle() {
+    if (!confirmToggle) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await patchAdminUser(confirmToggle.id, {
+        isActive: !confirmToggle.isActive,
+      });
+      setConfirmToggle(null);
+      setSuccess(
+        confirmToggle.isActive ? "Pengguna dinonaktifkan" : "Pengguna diaktifkan",
+      );
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal memperbarui");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -129,13 +206,9 @@ function AdminUsersContent() {
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className={btnPrimary}
-        >
+        <Button type="button" onClick={() => setCreateOpen(true)}>
           + {a.addUser}
-        </button>
+        </Button>
       </div>
 
       <FormModal
@@ -229,22 +302,174 @@ function AdminUsersContent() {
                 {u.nama}{" "}
                 <span className="text-xs font-normal text-zinc-500">
                   ({u.role})
+                  {!u.isActive && " · nonaktif"}
                 </span>
               </p>
               <p className="text-sm text-zinc-600">
                 {u.email} · {u.nomorHp || "—"} · {u.cabangName}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void toggleActive(u)}
-              className={`text-sm ${u.isActive ? "text-amber-800" : "text-success"}`}
-            >
-              {u.isActive ? "Nonaktifkan" : "Aktifkan"}
-            </button>
+            <Button type="button" variant="ghost" onClick={() => openActions(u)}>
+              {a.userActionMenu}
+            </Button>
           </li>
         ))}
       </ul>
+
+      <Modal
+        open={actionUser !== null && !editOpen && confirmToggle === null}
+        title="Aksi pengguna"
+        onClose={() => setActionUser(null)}
+      >
+        {actionUser && (
+          <div className="flex flex-col gap-2">
+            <p className="mb-2 text-sm text-zinc-600">{actionUser.nama}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full justify-start text-left"
+              onClick={() => startEdit(actionUser)}
+            >
+              Ubah data
+            </Button>
+            <Button
+              type="button"
+              variant={actionUser.isActive ? "secondary" : "primary"}
+              className={`w-full justify-start text-left ${
+                actionUser.isActive ? "border-amber-200 text-amber-900" : ""
+              }`}
+              onClick={() => startToggleConfirm(actionUser)}
+            >
+              {actionUser.isActive ? "Nonaktifkan" : "Aktifkan"}
+            </Button>
+          </div>
+        )}
+      </Modal>
+
+      <FormModal
+        open={editOpen && actionUser !== null}
+        title={a.userEditTitle}
+        onClose={() => {
+          setEditOpen(false);
+          setActionUser(null);
+        }}
+        onSubmit={onSaveEdit}
+        submitting={saving}
+      >
+        {actionUser && (
+          <>
+            <Field label="Email login" htmlFor="edit-email">
+              <input
+                id="edit-email"
+                readOnly
+                className={`${inputClassName()} bg-zinc-50 text-zinc-600`}
+                value={actionUser.email}
+              />
+            </Field>
+            <Field label="Nama lengkap" htmlFor="edit-nama">
+              <input
+                id="edit-nama"
+                required
+                className={inputClassName()}
+                value={editNama}
+                onChange={(e) => setEditNama(e.target.value)}
+              />
+            </Field>
+            <Field label="Nomor HP" htmlFor="edit-hp" optional>
+              <input
+                id="edit-hp"
+                className={inputClassName()}
+                value={editHp}
+                onChange={(e) => setEditHp(e.target.value)}
+              />
+            </Field>
+            <Field label="Peran" htmlFor="edit-role">
+              <select
+                id="edit-role"
+                className={selectClassName()}
+                value={editRole}
+                onChange={(e) => setEditRole(e.target.value)}
+              >
+                <option value="operator">Kasir / operator</option>
+                <option value="admin">Admin</option>
+              </select>
+            </Field>
+            <Field label="Cabang" htmlFor="edit-branch">
+              <ul className="space-y-2 rounded-lg border border-zinc-200 p-3">
+                {branches.map((b) => (
+                  <li key={b.id}>
+                    <label className="flex cursor-pointer items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={editCabangIds.includes(b.id)}
+                        onChange={() => {
+                          setEditCabangIds((prev) =>
+                            prev.includes(b.id)
+                              ? prev.filter((x) => x !== b.id)
+                              : [...prev, b.id],
+                          );
+                        }}
+                      />
+                      {b.name}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </Field>
+            <Field
+              label="Password baru"
+              htmlFor="edit-password"
+              optional
+              hint={a.userNewPasswordHint}
+            >
+              <input
+                id="edit-password"
+                type="password"
+                minLength={8}
+                className={inputClassName()}
+                value={editPassword}
+                onChange={(e) => setEditPassword(e.target.value)}
+              />
+            </Field>
+          </>
+        )}
+      </FormModal>
+
+      <Modal
+        open={confirmToggle !== null}
+        title={confirmToggle?.isActive ? "Nonaktifkan pengguna" : "Aktifkan pengguna"}
+        onClose={() => setConfirmToggle(null)}
+      >
+        {confirmToggle && (
+          <>
+            <p className="mb-4 text-sm text-zinc-600">
+              {confirmToggle.isActive
+                ? a.userDeactivateConfirm
+                : a.userActivateConfirm}
+            </p>
+            <p className="mb-4 font-medium text-zinc-900">{confirmToggle.nama}</p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                className="flex-1"
+                onClick={() => setConfirmToggle(null)}
+              >
+                Batal
+              </Button>
+              <Button
+                type="button"
+                variant={confirmToggle.isActive ? "danger" : "primary"}
+                className="flex-1"
+                loading={saving}
+                onClick={() => void onConfirmToggle()}
+              >
+                {confirmToggle.isActive ? "Nonaktifkan" : "Aktifkan"}
+              </Button>
+            </div>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

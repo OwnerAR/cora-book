@@ -15,6 +15,7 @@ export const productTypeHints: Record<string, string> = {
 };
 
 export const copy = {
+  footerLine: "© 2026 ETAN — Qora Book untuk konter Anda",
   login: {
     emailPlaceholder: "kasir@konteranda.com",
     passwordPlaceholder: "Minimal 8 karakter",
@@ -52,9 +53,10 @@ export const copy = {
       "Admin perlu menambahkan Kas, saldo PPOB, atau rekening di menu Saldo dulu.",
     errorGeneric: "Gagal memuat data. Pastikan Anda masih masuk dan internet stabil.",
   },
-  voucher: {
+  jualStok: {
+    pageTitle: "Jual stok",
     pageSubtitle:
-      "Voucher kosong + isi kuota di app = Act fisik. Stok sudah terisi = jual langsung.",
+      "Voucher kuota (kosong, sudah jadi) dan aksesoris fisik — dari stok cabang aktif.",
     profileHint: "Pilih paket yang sering dijual agar nominal terisi otomatis.",
     blankHint: "Lembar voucher kosong yang dipakai untuk transaksi ini.",
     ppobSourceHint: "Saldo app yang terpotong saat mengisi kuota.",
@@ -94,6 +96,12 @@ export const copy = {
     targetHint: "Sesuaikan jika saldo di app tidak sama dengan catatan.",
     notePlaceholder: "Koreksi setelah cek Payzone",
     usersSubtitle: "Tambah kasir atau admin per cabang.",
+    userActionMenu: "Aksi",
+    userEditTitle: "Ubah data pengguna",
+    userDeactivateConfirm:
+      "Nonaktifkan akun ini? Pengguna tidak bisa masuk sampai diaktifkan lagi.",
+    userActivateConfirm: "Aktifkan kembali akun ini?",
+    userNewPasswordHint: "Kosongkan jika tidak ingin mengubah password.",
     userBranchesHint:
       "Centang semua cabang tempat kasir bisa kerja (rolling). Saldo & transaksi mengikuti cabang aktif di bar atas.",
     accountsSubtitle:

@@ -1,8 +1,8 @@
 "use client";
 
 import type { FormEvent, ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { btnPrimaryFlex } from "@/lib/uiClasses";
 
 type FormModalProps = {
   open: boolean;
@@ -33,21 +33,23 @@ export function FormModal({
       onClose={onClose}
       footer={
         <div className="flex gap-2">
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            className="flex-1"
             onClick={onClose}
-            className="min-h-11 flex-1 rounded-lg border border-zinc-300 py-2 text-sm"
           >
             Batal
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             form="form-modal-form"
-            disabled={submitting}
-            className={btnPrimaryFlex}
+            className="flex-1"
+            loading={submitting}
+            loadingLabel="Menyimpan…"
           >
-            {submitting ? "Menyimpan…" : submitLabel}
-          </button>
+            {submitLabel}
+          </Button>
         </div>
       }
     >

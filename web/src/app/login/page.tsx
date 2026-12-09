@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { AppFooter } from "@/components/AppFooter";
+import { BrandLogo } from "@/components/BrandLogo";
 import { copy } from "@/lib/copy";
-import { btnPrimaryFull } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
 import { getAuthConfig, login, verifyOtp } from "@/lib/api";
 
 const c = copy.login;
@@ -62,8 +64,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-100 px-4">
+    <div className="flex min-h-screen flex-col bg-zinc-100 px-4">
+      <div className="flex flex-1 items-center justify-center">
       <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex justify-center">
+          <BrandLogo className="h-10 w-auto" />
+        </div>
         <PageHeader
           title="Masuk Qora Book"
           subtitle="Pembukuan konter pulsa — akun dari admin cabang"
@@ -110,13 +116,14 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </Field>
-            <button
+            <Button
               type="submit"
-              disabled={loading}
-              className={btnPrimaryFull}
+              fullWidth
+              loading={loading}
+              loadingLabel="Memproses…"
             >
-              {loading ? "Memproses…" : "Masuk"}
-            </button>
+              Masuk
+            </Button>
           </form>
         ) : (
           <form onSubmit={onVerifyOtp} className="mt-6 flex flex-col gap-4">
@@ -140,13 +147,14 @@ export default function LoginPage() {
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               />
             </Field>
-            <button
+            <Button
               type="submit"
-              disabled={loading}
-              className={btnPrimaryFull}
+              fullWidth
+              loading={loading}
+              loadingLabel="Memverifikasi…"
             >
-              {loading ? "Memverifikasi…" : "Verifikasi & masuk"}
-            </button>
+              Verifikasi & masuk
+            </Button>
             <button
               type="button"
               className="text-sm text-zinc-600 underline"
@@ -161,6 +169,8 @@ export default function LoginPage() {
           Belum punya akun? Hubungi admin cabang.
         </p>
       </div>
+      </div>
+      <AppFooter compact />
     </div>
   );
 }

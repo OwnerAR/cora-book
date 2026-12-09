@@ -9,7 +9,8 @@ import {
   selectClassName,
 } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { btnPrimary, tabActive } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
+import { tabActive } from "@/lib/uiClasses";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   getBalanceSources,
@@ -189,13 +190,9 @@ function LakupandaiContent() {
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
-          <button
-            type="submit"
-            disabled={saving}
-            className={btnPrimary}
-          >
+          <Button type="submit" fullWidth loading={saving}>
             Simpan tarik tunai
-          </button>
+          </Button>
         </form>
       ) : (
         <form onSubmit={onSubmitTransfer} className="mt-6 flex flex-col gap-3">
@@ -266,13 +263,9 @@ function LakupandaiContent() {
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
-          <button
-            type="submit"
-            disabled={saving}
-            className={btnPrimary}
-          >
+          <Button type="submit" fullWidth loading={saving}>
             Simpan transfer
-          </button>
+          </Button>
         </form>
       )}
     </div>

@@ -27,7 +27,21 @@ func NewAdminService(authRepo *repository.AuthRepository, bookRepo *repository.R
 }
 
 func (s *AdminService) ListUsers(ctx context.Context) ([]model.User, error) {
-	return s.authRepo.ListUsers(ctx)
+	list, err := s.authRepo.ListUsers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range list {
+		ids, err := s.authRepo.ListUserBranchIDs(ctx, list[i].ID)
+		if err != nil {
+			return nil, err
+		}
+		if len(ids) == 0 {
+			ids = []string{list[i].CabangID}
+		}
+		list[i].CabangIds = ids
+	}
+	return list, nil
 }
 
 func (s *AdminService) ListBranches(ctx context.Context) ([]model.Branch, error) {

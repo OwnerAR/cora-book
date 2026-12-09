@@ -10,7 +10,7 @@ import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
-import { btnPrimary } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
 import { filterByQuery } from "@/lib/filterByQuery";
 import {
   createBranch,
@@ -123,13 +123,9 @@ function AdminCabangContent() {
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className={btnPrimary}
-        >
+        <Button type="button" onClick={() => setCreateOpen(true)}>
           + {a.addBranch}
-        </button>
+        </Button>
       </div>
 
       <FormModal
@@ -193,13 +189,9 @@ function AdminCabangContent() {
               onChange={(e) => setEditName(e.target.value)}
             />
           </Field>
-          <button
-            type="submit"
-            disabled={saving}
-            className={btnPrimary}
-          >
-            {saving ? "Menyimpan…" : "Simpan"}
-          </button>
+          <Button type="submit" fullWidth loading={saving}>
+            Simpan
+          </Button>
         </form>
       </Modal>
 

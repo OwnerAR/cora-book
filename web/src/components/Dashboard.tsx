@@ -11,7 +11,7 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { copy, productTypeHint } from "@/lib/copy";
-import { btnPrimary } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   createTransaction,
@@ -456,13 +456,15 @@ export function Dashboard() {
               </Field>
             </FormSection>
 
-            <button
+            <Button
               type="submit"
-              disabled={submitting}
-              className={`${btnPrimary} px-4 py-3`}
+              fullWidth
+              loading={submitting}
+              loadingLabel="Menyimpan…"
+              className="py-3"
             >
-              {submitting ? "Menyimpan…" : "Simpan transaksi"}
-            </button>
+              Simpan transaksi
+            </Button>
           </form>
         )}
       </section>

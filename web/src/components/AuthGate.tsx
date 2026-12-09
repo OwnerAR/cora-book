@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { AppTopBar } from "@/components/AppTopBar";
+import { AppFooter } from "@/components/AppFooter";
 import { ProfileModal } from "@/components/ProfileModal";
 import { getMe, logout, patchActiveCabang } from "@/lib/api";
 import { useAsyncMount } from "@/lib/useAsyncMount";
@@ -70,6 +71,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         <main key={branchEpoch} className="min-w-0 flex-1 overflow-y-auto">
           {children}
         </main>
+        <AppFooter />
       </div>
       {profileOpen && (
         <ProfileModal

@@ -13,7 +13,7 @@ import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
-import { btnPrimary } from "@/lib/uiClasses";
+import { Button } from "@/components/ui/Button";
 import { filterByQuery } from "@/lib/filterByQuery";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
@@ -200,13 +200,9 @@ function TitipJualContent() {
           onChange={setStockSearch}
           placeholder={copy.admin.searchPlaceholder}
         />
-        <button
-          type="button"
-          onClick={() => setReceiveOpen(true)}
-          className={btnPrimary}
-        >
+        <Button type="button" onClick={() => setReceiveOpen(true)}>
           + {copy.admin.receiveTitip}
-        </button>
+        </Button>
       </div>
 
       <FormModal
@@ -340,13 +336,14 @@ function TitipJualContent() {
             />
           </Field>
         </div>
-        <button
+        <Button
           type="submit"
-          disabled={saving || stockWithQty.length === 0}
-          className={btnPrimary}
+          fullWidth
+          loading={saving}
+          disabled={stockWithQty.length === 0}
         >
           Catat laku
-        </button>
+        </Button>
       </form>
 
       <section className="mt-8">
@@ -410,13 +407,9 @@ function TitipJualContent() {
               onChange={(e) => setEditNote(e.target.value)}
             />
           </Field>
-          <button
-            type="submit"
-            disabled={saving}
-            className={btnPrimary}
-          >
+          <Button type="submit" fullWidth loading={saving}>
             Simpan
-          </button>
+          </Button>
         </form>
       </Modal>
     </div>
