@@ -6,20 +6,22 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func TestTransactionBalanceDelta_splitLegsNetZeroAfterVoid(t *testing.T) {
-	buy := decimal.NewFromInt(75000)
-	fee := decimal.NewFromInt(285)
+func TestVoidStatusOnly_restoresBalanceOnce(t *testing.T) {
+	amt := decimal.NewFromInt(1000)
+	saleOut := TransactionBalanceDelta("out", amt, decimal.Zero)
 
-	outPPOB := TransactionBalanceDelta("out", buy, decimal.Zero)
-	inKas := TransactionBalanceDelta("in", buy, fee)
-
-	revInPPOB := TransactionBalanceDelta("in", buy, decimal.Zero)
-	revOutKas := TransactionBalanceDelta("out", buy, fee)
-
-	if !outPPOB.Add(revInPPOB).IsZero() {
-		t.Fatalf("PPOB net after void: %s", outPPOB.Add(revInPPOB))
+	// Batalkan benar: baris asal voided (tidak dihitung), tanpa koreksi_batal aktif.
+	activeAfterVoid := decimal.Zero
+	changeCorrect := activeAfterVoid.Sub(saleOut)
+	if !changeCorrect.Equal(amt) {
+		t.Fatalf("correct void should restore %+v once, change %s", amt, changeCorrect)
 	}
-	if !inKas.Add(revOutKas).IsZero() {
-		t.Fatalf("Kas net after void: %s", inKas.Add(revOutKas))
+
+	// Bug lama: koreksi_batal IN masih aktif.
+	activeAfterWrongVoid := TransactionBalanceDelta("in", amt, decimal.Zero)
+	changeWrong := activeAfterWrongVoid.Sub(saleOut)
+	double := amt.Mul(decimal.NewFromInt(2))
+	if !changeWrong.Equal(double) {
+		t.Fatalf("double void bug change %s want %s", changeWrong, double)
 	}
 }

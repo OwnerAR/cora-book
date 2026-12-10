@@ -137,15 +137,15 @@ export const copy = {
     smtpTestHint: "Kirim email percobaan untuk memastikan OTP bisa terkirim.",
     laporanFromHint: "Awal rentang laporan (termasuk hari ini).",
     laporanVoidHint:
-      "Batalkan = salah catat (stok & saldo dibalik). Refund = uang kembali ke pelanggan; stok tetap terjual.",
+      "Batalkan = salah catat: transaksi jadi Dibatalkan (saldo & stok dibalik, tanpa baris pembalik baru). Refund = uang keluar ke pelanggan; stok tetap terjual.",
     laporanVoidReasonHint: "Jelaskan kenapa transaksi dibatalkan — untuk jejak admin.",
     laporanRefundHint: "Refund hanya dari baris uang masuk. Stok tidak dikembalikan otomatis.",
     laporanDetailTitle: "Detail transaksi",
     laporanGroupVoidHint:
-      "Batalkan membalik semua baris grup ini (mis. PPOB keluar + kas masuk sekaligus).",
+      "Batalkan menandai semua baris grup ini sebagai Dibatalkan (mis. PPOB keluar + kas masuk sekaligus).",
     laporanBalanceImpact: "Dampak saldo",
     laporanAuditSaldoHint:
-      "Jika saldo masih salah setelah batalkan, cocokkan Payzone/kas fisik lalu sesuaikan di menu Saldo. Lihat juga skrip scripts/audit-transactions.sql di repo.",
+      "Jika saldo masih salah (mis. setelah batalkan versi lama), jalankan scripts/fix-legacy-koreksi-batal.sql lalu sesuaikan di menu Saldo bila perlu.",
     variantNameHint: "Nama yang muncul di layar kasir, mis. Voucher kosong XL.",
     variantCostHint: "HPP / modal per lembar dalam rupiah.",
     profileActHint: "Shortcut di menu Voucher — isi nominal PPOB & jual otomatis.",

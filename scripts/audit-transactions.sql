@@ -1,5 +1,6 @@
 -- Audit saldo & duplikat transaksi (ganti PASTE_BRANCH_UUID, opsional filter note/ref)
 -- Jalankan di psql dengan cabang aktif yang bermasalah.
+-- Saldo app mengabaikan voided dan koreksi_batal aktif; jika masih selisih setelah batalkan lama, jalankan fix-legacy-koreksi-batal.sql
 
 -- Delta aktif per akun (harus selaras dengan menu Saldo / dashboard)
 SELECT bs.name, bs.id::text AS balance_source_id,
@@ -16,6 +17,7 @@ LEFT JOIN transactions t
   ON t.balance_source_id = bs.id
   AND t.branch_id = bs.branch_id
   AND t.status = 'active'
+  AND t.product_type <> 'koreksi_batal'
 WHERE bs.branch_id = 'PASTE_BRANCH_UUID'::uuid
 GROUP BY bs.id, bs.name, bs.opening_balance
 ORDER BY bs.name;

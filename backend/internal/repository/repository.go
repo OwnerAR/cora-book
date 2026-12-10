@@ -118,7 +118,7 @@ const balanceDeltaSQL = `
 	), 0)
 `
 
-const balanceDeltaJoin = `t.balance_source_id = bs.id AND t.branch_id = bs.branch_id AND t.status = 'active'`
+const balanceDeltaJoin = `t.balance_source_id = bs.id AND t.branch_id = bs.branch_id AND t.status = 'active' AND t.product_type <> 'koreksi_batal'`
 
 func (r *Repository) BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error) {
 	rows, err := r.pool.Query(ctx, `

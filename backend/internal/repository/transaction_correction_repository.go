@@ -40,13 +40,6 @@ var nonVoidableProductTypes = map[string]bool{
 	model.ProductTypePinjamanAntarCabang:     true,
 }
 
-func reverseDirection(dir string) string {
-	if dir == "in" {
-		return "out"
-	}
-	return "in"
-}
-
 func (r *Repository) loadCorrectionTxRow(ctx context.Context, q correctionQuerier, branchID, id string) (correctionTxRow, error) {
 	var row correctionTxRow
 	var saleGroup *string
@@ -106,16 +99,6 @@ func (r *Repository) listActiveGroupRows(ctx context.Context, q correctionQuerie
 		out = append(out, row)
 	}
 	return out, rows.Err()
-}
-
-func (r *Repository) hasActiveCorrectionChild(ctx context.Context, q correctionQuerier, txID string) (bool, error) {
-	var n int
-	err := q.QueryRow(ctx, `
-		SELECT COUNT(*) FROM transactions
-		WHERE corrects_transaction_id = $1::uuid AND status = 'active'
-			AND product_type IN ('koreksi_batal', 'koreksi_refund')
-	`, txID).Scan(&n)
-	return n > 0, err
 }
 
 func (r *Repository) lockAndLoadActiveGroupRows(ctx context.Context, tx pgx.Tx, branchID, anchorID string, saleGroupID *string) ([]correctionTxRow, error) {
@@ -315,7 +298,7 @@ func (r *Repository) scanCorrectionResult(ctx context.Context, branchID string, 
 	return t
 }
 
-// VoidTransactionGroup marks group rows voided and inserts active reversal entries.
+// VoidTransactionGroup marks group rows voided (excluded from balance); no koreksi_batal rows.
 func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorID, userID, reason string) (model.TransactionCorrectionResult, error) {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
@@ -333,7 +316,6 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 		return model.TransactionCorrectionResult{}, fmt.Errorf("transaksi ini tidak bisa dibatalkan dari sini")
 	}
 
-	correctionGroupID := uuid.New().String()
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return model.TransactionCorrectionResult{}, err
@@ -348,13 +330,6 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 		if nonVoidableProductTypes[row.ProductType] {
 			return model.TransactionCorrectionResult{}, fmt.Errorf("transaksi ini tidak bisa dibatalkan dari sini")
 		}
-		hasChild, err := r.hasActiveCorrectionChild(ctx, tx, row.ID)
-		if err != nil {
-			return model.TransactionCorrectionResult{}, err
-		}
-		if hasChild {
-			return model.TransactionCorrectionResult{}, fmt.Errorf("transaksi ini sudah pernah dikoreksi")
-		}
 		linked, err := r.transactionLinkedToBranchLoan(ctx, tx, row.ID)
 		if err != nil {
 			return model.TransactionCorrectionResult{}, err
@@ -364,7 +339,6 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 		}
 	}
 
-	var corrections []model.Transaction
 	var voided []model.Transaction
 	var saleGroupForStock string
 	var consignmentSaleIDs []string
@@ -373,21 +347,6 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 		if row.ProductType == "consignment" {
 			consignmentSaleIDs = append(consignmentSaleIDs, row.ID)
 		}
-		revDir := reverseDirection(row.Direction)
-		note := fmt.Sprintf("Pembatalan: %s", reason)
-		rev, err := r.insertCorrectionRowTx(ctx, tx, branchID, model.CreateTransactionInput{
-			BalanceSourceID: row.BalanceSourceID,
-			Direction:       revDir,
-			Amount:          row.Amount,
-			Fee:             row.Fee,
-			ExternalRef:     row.ExternalRef,
-			Note:            note,
-		}, nil, row.ID, correctionGroupID, model.ProductTypeKoreksiBatal)
-		if err != nil {
-			return model.TransactionCorrectionResult{}, err
-		}
-		rev = r.scanCorrectionResult(ctx, branchID, rev, row.BalanceSourceID)
-		corrections = append(corrections, rev)
 
 		var voidedAt time.Time
 		err = tx.QueryRow(ctx, `
@@ -428,7 +387,7 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 	if err := tx.Commit(ctx); err != nil {
 		return model.TransactionCorrectionResult{}, err
 	}
-	return model.TransactionCorrectionResult{Corrections: corrections, Voided: voided}, nil
+	return model.TransactionCorrectionResult{Corrections: nil, Voided: voided}, nil
 }
 
 // RefundTransaction inserts an outflow correction; original rows stay active.

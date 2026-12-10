@@ -19,8 +19,7 @@ type correctionRecordingRepo struct {
 func (c *correctionRecordingRepo) VoidTransactionGroup(_ context.Context, _, _, _, reason string) (model.TransactionCorrectionResult, error) {
 	c.voidReason = reason
 	return model.TransactionCorrectionResult{
-		Corrections: []model.Transaction{{ID: "rev-1", ProductType: model.ProductTypeKoreksiBatal}},
-		Voided:      []model.Transaction{{ID: "tx-1", Status: model.TransactionStatusVoided}},
+		Voided: []model.Transaction{{ID: "tx-1", Status: model.TransactionStatusVoided}},
 	}, nil
 }
 
@@ -44,7 +43,7 @@ func TestVoidTransaction_delegatesToRepo(t *testing.T) {
 	if repo.voidReason != "salah input" {
 		t.Fatalf("reason %q", repo.voidReason)
 	}
-	if len(res.Corrections) != 1 || len(res.Voided) != 1 {
+	if len(res.Corrections) != 0 || len(res.Voided) != 1 {
 		t.Fatalf("unexpected result: %+v", res)
 	}
 }
