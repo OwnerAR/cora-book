@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
 import { Field, inputClassName } from "@/components/ui/Field";
@@ -10,6 +10,8 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
 import { FormModal } from "@/components/ui/FormModal";
+import { Modal } from "@/components/ui/Modal";
+import { IconSettings } from "@/components/NavIcons";
 import { copy } from "@/lib/copy";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import {
@@ -56,6 +58,35 @@ function canRefundTransaction(t: Transaction): boolean {
   return canVoidTransaction(t) && t.direction === "in";
 }
 
+function transactionTotalAmount(t: Transaction): number {
+  return (parseFloat(t.amount) || 0) + (parseFloat(t.fee) || 0);
+}
+
+function formatBalanceImpact(t: Transaction): string {
+  const total = transactionTotalAmount(t);
+  const signed = t.direction === "in" ? total : -total;
+  const prefix = signed >= 0 ? "+" : "−";
+  return `${prefix}${formatRupiah(Math.abs(signed))}`;
+}
+
+function relatedGroupRows(rows: Transaction[], anchor: Transaction): Transaction[] {
+  if (!anchor.saleGroupId) return [anchor];
+  return rows
+    .filter((r) => r.saleGroupId === anchor.saleGroupId)
+    .sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    );
+}
+
+function refundAnchorForGroup(
+  anchor: Transaction,
+  group: Transaction[],
+): Transaction | null {
+  if (canRefundTransaction(anchor)) return anchor;
+  return group.find((r) => canRefundTransaction(r)) ?? null;
+}
+
 function AdminLaporanContent() {
   const flash = useFlash();
   const router = useRouter();
@@ -68,6 +99,7 @@ function AdminLaporanContent() {
   const [productTypes, setProductTypes] = useState<ProductType[]>([]);
   const [balanceSources, setBalanceSources] = useState<BalanceSourceAdmin[]>([]);
   const [loading, setLoading] = useState(false);
+  const [detailTarget, setDetailTarget] = useState<Transaction | null>(null);
   const [voidTarget, setVoidTarget] = useState<Transaction | null>(null);
   const [voidReason, setVoidReason] = useState("");
   const [voidSubmitting, setVoidSubmitting] = useState(false);
@@ -134,6 +166,11 @@ function AdminLaporanContent() {
 
   const a = copy.admin;
 
+  const detailGroup = useMemo(
+    () => (detailTarget ? relatedGroupRows(rows, detailTarget) : []),
+    [detailTarget, rows],
+  );
+
   async function submitVoid(e: React.FormEvent) {
     e.preventDefault();
     if (!voidTarget) return;
@@ -174,12 +211,30 @@ function AdminLaporanContent() {
     }
   }
 
-  function openRefund(t: Transaction) {
-    setRefundTarget(t);
-    setRefundAmount(t.amount);
-    setRefundSourceId(t.balanceSourceId);
-    setRefundNote("");
+  function startVoidFromDetail() {
+    if (!detailTarget) return;
+    setVoidTarget(detailTarget);
+    setVoidReason("");
+    setDetailTarget(null);
   }
+
+  function startRefundFromDetail() {
+    if (!detailTarget) return;
+    const anchor = refundAnchorForGroup(detailTarget, detailGroup);
+    if (!anchor) return;
+    setRefundTarget(anchor);
+    setRefundAmount(anchor.amount);
+    setRefundSourceId(anchor.balanceSourceId);
+    setRefundNote("");
+    setDetailTarget(null);
+  }
+
+  const detailCanVoid =
+    detailTarget !== null && canVoidTransaction(detailTarget);
+  const detailRefundAnchor =
+    detailTarget !== null
+      ? refundAnchorForGroup(detailTarget, detailGroup)
+      : null;
 
   return (
     <PageContainer width="wide">
@@ -312,35 +367,141 @@ function AdminLaporanContent() {
                 </td>
                 <td className="px-4 py-2 max-w-xs truncate">{t.note}</td>
                 <td className="px-4 py-2 whitespace-nowrap">
-                  {canVoidTransaction(t) && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="mr-1 text-xs"
-                      onClick={() => {
-                        setVoidTarget(t);
-                        setVoidReason("");
-                      }}
-                    >
-                      Batalkan
-                    </Button>
-                  )}
-                  {canRefundTransaction(t) && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="text-xs"
-                      onClick={() => openRefund(t)}
-                    >
-                      Refund
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="px-2"
+                    aria-label="Detail dan koreksi transaksi"
+                    onClick={() => setDetailTarget(t)}
+                  >
+                    <IconSettings className="h-5 w-5 text-zinc-600" />
+                  </Button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </section>
+
+      <Modal
+        open={detailTarget !== null}
+        title={a.laporanDetailTitle}
+        description={
+          detailGroup.length > 1 ? a.laporanGroupVoidHint : undefined
+        }
+        onClose={() => setDetailTarget(null)}
+        footer={
+          detailTarget && (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              {detailCanVoid && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="flex-1 border-amber-200 text-amber-900"
+                  onClick={startVoidFromDetail}
+                >
+                  Batalkan transaksi
+                </Button>
+              )}
+              {detailRefundAnchor && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={startRefundFromDetail}
+                >
+                  Refund
+                </Button>
+              )}
+            </div>
+          )
+        }
+      >
+        {detailTarget && (
+          <div className="space-y-4 text-sm">
+            <dl className="grid gap-2 sm:grid-cols-2">
+              <div>
+                <dt className="text-zinc-500">Waktu</dt>
+                <dd className="font-medium">
+                  {new Date(detailTarget.createdAt).toLocaleString("id-ID")}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-zinc-500">Status</dt>
+                <dd>
+                  {(detailTarget.status ?? "active") === "voided"
+                    ? "Dibatalkan"
+                    : "Aktif"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-zinc-500">Sumber</dt>
+                <dd>{detailTarget.balanceSourceName}</dd>
+              </div>
+              <div>
+                <dt className="text-zinc-500">Jenis</dt>
+                <dd>
+                  {productTypeLabel(detailTarget.productType, productTypes)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-zinc-500">Arah</dt>
+                <dd>{detailTarget.direction === "in" ? "Masuk" : "Keluar"}</dd>
+              </div>
+              <div>
+                <dt className="text-zinc-500">Nominal</dt>
+                <dd>{formatRupiah(detailTarget.amount)}</dd>
+              </div>
+              <div>
+                <dt className="text-zinc-500">{a.laporanBalanceImpact}</dt>
+                <dd className="font-medium">{formatBalanceImpact(detailTarget)}</dd>
+              </div>
+              {parseFloat(detailTarget.fee || "0") > 0 && (
+                <div>
+                  <dt className="text-zinc-500">Komisi (baris)</dt>
+                  <dd>{formatRupiah(detailTarget.fee)}</dd>
+                </div>
+              )}
+              {detailTarget.externalRef && (
+                <div className="sm:col-span-2">
+                  <dt className="text-zinc-500">Referensi</dt>
+                  <dd>{detailTarget.externalRef}</dd>
+                </div>
+              )}
+              {detailTarget.note && (
+                <div className="sm:col-span-2">
+                  <dt className="text-zinc-500">Catatan</dt>
+                  <dd>{detailTarget.note}</dd>
+                </div>
+              )}
+            </dl>
+            {detailGroup.length > 1 && (
+              <div>
+                <h3 className="mb-2 font-semibold text-zinc-800">
+                  Baris dalam grup yang sama
+                </h3>
+                <ul className="space-y-2 rounded-lg border border-zinc-100 bg-zinc-50 p-3">
+                  {detailGroup.map((g) => (
+                    <li
+                      key={g.id}
+                      className={
+                        g.id === detailTarget.id
+                          ? "font-medium text-zinc-900"
+                          : "text-zinc-700"
+                      }
+                    >
+                      {g.balanceSourceName} ·{" "}
+                      {g.direction === "in" ? "Masuk" : "Keluar"} ·{" "}
+                      {formatBalanceImpact(g)} ·{" "}
+                      {productTypeLabel(g.productType, productTypes)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
 
       <FormModal
         open={voidTarget !== null}
@@ -352,10 +513,20 @@ function AdminLaporanContent() {
         submitting={voidSubmitting}
       >
         {voidTarget && (
-          <p className="mb-3 text-sm text-zinc-600">
-            {productTypeLabel(voidTarget.productType, productTypes)} —{" "}
-            {formatRupiah(voidTarget.amount)} ({voidTarget.direction === "in" ? "masuk" : "keluar"})
-          </p>
+          <div className="mb-3 space-y-1 text-sm text-zinc-600">
+            <p>
+              {productTypeLabel(voidTarget.productType, productTypes)} —{" "}
+              {voidTarget.balanceSourceName}
+            </p>
+            <p>
+              {a.laporanBalanceImpact}: {formatBalanceImpact(voidTarget)}
+              {voidTarget.saleGroupId && (
+                <span className="block text-xs text-amber-800">
+                  {a.laporanGroupVoidHint}
+                </span>
+              )}
+            </p>
+          </div>
         )}
         <Field label="Alasan" htmlFor="void-reason" hint={a.laporanVoidReasonHint}>
           <textarea
@@ -378,6 +549,12 @@ function AdminLaporanContent() {
         submitLabel="Catat refund"
         submitting={refundSubmitting}
       >
+        {refundTarget && (
+          <p className="mb-3 text-sm text-zinc-600">
+            Uang masuk: {formatRupiah(refundTarget.amount)} ·{" "}
+            {a.laporanBalanceImpact}: {formatBalanceImpact(refundTarget)}
+          </p>
+        )}
         <Field label="Nominal (Rp)" htmlFor="refund-amount">
           <input
             id="refund-amount"

@@ -84,6 +84,7 @@ func (r *Repository) listActiveGroupRows(ctx context.Context, q correctionQuerie
 			sale_group_id, status::text
 		FROM transactions
 		WHERE branch_id = $1::uuid AND sale_group_id = $2::uuid AND status = 'active'
+			AND product_type NOT IN ('koreksi_batal', 'koreksi_refund')
 		ORDER BY created_at ASC
 	`, branchID, *saleGroupID)
 	if err != nil {
@@ -105,6 +106,60 @@ func (r *Repository) listActiveGroupRows(ctx context.Context, q correctionQuerie
 		out = append(out, row)
 	}
 	return out, rows.Err()
+}
+
+func (r *Repository) hasActiveCorrectionChild(ctx context.Context, q correctionQuerier, txID string) (bool, error) {
+	var n int
+	err := q.QueryRow(ctx, `
+		SELECT COUNT(*) FROM transactions
+		WHERE corrects_transaction_id = $1::uuid AND status = 'active'
+			AND product_type IN ('koreksi_batal', 'koreksi_refund')
+	`, txID).Scan(&n)
+	return n > 0, err
+}
+
+func (r *Repository) lockAndLoadActiveGroupRows(ctx context.Context, tx pgx.Tx, branchID, anchorID string, saleGroupID *string) ([]correctionTxRow, error) {
+	if saleGroupID == nil || *saleGroupID == "" {
+		var lockedID string
+		err := tx.QueryRow(ctx, `
+			SELECT id::text FROM transactions
+			WHERE id = $1 AND branch_id = $2::uuid AND status = 'active'
+				AND product_type NOT IN ('koreksi_batal', 'koreksi_refund')
+			FOR UPDATE
+		`, anchorID, branchID).Scan(&lockedID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("transaksi tidak ditemukan atau sudah dibatalkan")
+		}
+		if err != nil {
+			return nil, err
+		}
+		return r.listActiveGroupRows(ctx, tx, branchID, anchorID, saleGroupID)
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT id::text FROM transactions
+		WHERE branch_id = $1::uuid AND sale_group_id = $2::uuid AND status = 'active'
+			AND product_type NOT IN ('koreksi_batal', 'koreksi_refund')
+		FOR UPDATE
+	`, branchID, *saleGroupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return nil, fmt.Errorf("transaksi tidak ditemukan atau sudah dibatalkan")
+	}
+	return r.listActiveGroupRows(ctx, tx, branchID, anchorID, saleGroupID)
 }
 
 func (r *Repository) transactionLinkedToBranchLoan(ctx context.Context, q correctionQuerier, txID string) (bool, error) {
@@ -278,7 +333,14 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 		return model.TransactionCorrectionResult{}, fmt.Errorf("transaksi ini tidak bisa dibatalkan dari sini")
 	}
 
-	group, err := r.listActiveGroupRows(ctx, r.pool, branchID, anchorID, anchor.SaleGroupID)
+	correctionGroupID := uuid.New().String()
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return model.TransactionCorrectionResult{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	group, err := r.lockAndLoadActiveGroupRows(ctx, tx, branchID, anchorID, anchor.SaleGroupID)
 	if err != nil {
 		return model.TransactionCorrectionResult{}, err
 	}
@@ -286,7 +348,14 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 		if nonVoidableProductTypes[row.ProductType] {
 			return model.TransactionCorrectionResult{}, fmt.Errorf("transaksi ini tidak bisa dibatalkan dari sini")
 		}
-		linked, err := r.transactionLinkedToBranchLoan(ctx, r.pool, row.ID)
+		hasChild, err := r.hasActiveCorrectionChild(ctx, tx, row.ID)
+		if err != nil {
+			return model.TransactionCorrectionResult{}, err
+		}
+		if hasChild {
+			return model.TransactionCorrectionResult{}, fmt.Errorf("transaksi ini sudah pernah dikoreksi")
+		}
+		linked, err := r.transactionLinkedToBranchLoan(ctx, tx, row.ID)
 		if err != nil {
 			return model.TransactionCorrectionResult{}, err
 		}
@@ -294,13 +363,6 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 			return model.TransactionCorrectionResult{}, fmt.Errorf("terkait pinjam saldo antar cabang — batalkan lewat menu Pinjam saldo")
 		}
 	}
-
-	correctionGroupID := uuid.New().String()
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return model.TransactionCorrectionResult{}, err
-	}
-	defer tx.Rollback(ctx)
 
 	var corrections []model.Transaction
 	var voided []model.Transaction
@@ -320,7 +382,7 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 			Fee:             row.Fee,
 			ExternalRef:     row.ExternalRef,
 			Note:            note,
-		}, row.SaleGroupID, row.ID, correctionGroupID, model.ProductTypeKoreksiBatal)
+		}, nil, row.ID, correctionGroupID, model.ProductTypeKoreksiBatal)
 		if err != nil {
 			return model.TransactionCorrectionResult{}, err
 		}
@@ -440,7 +502,7 @@ func (r *Repository) RefundTransaction(ctx context.Context, branchID, anchorInID
 		Amount:          amount,
 		Fee:             decimal.Zero,
 		Note:            noteText,
-	}, row.SaleGroupID, row.ID, correctionGroupID, model.ProductTypeKoreksiRefund)
+	}, nil, row.ID, correctionGroupID, model.ProductTypeKoreksiRefund)
 	if err != nil {
 		return model.TransactionCorrectionResult{}, err
 	}

@@ -140,6 +140,12 @@ export const copy = {
       "Batalkan = salah catat (stok & saldo dibalik). Refund = uang kembali ke pelanggan; stok tetap terjual.",
     laporanVoidReasonHint: "Jelaskan kenapa transaksi dibatalkan — untuk jejak admin.",
     laporanRefundHint: "Refund hanya dari baris uang masuk. Stok tidak dikembalikan otomatis.",
+    laporanDetailTitle: "Detail transaksi",
+    laporanGroupVoidHint:
+      "Batalkan membalik semua baris grup ini (mis. PPOB keluar + kas masuk sekaligus).",
+    laporanBalanceImpact: "Dampak saldo",
+    laporanAuditSaldoHint:
+      "Jika saldo masih salah setelah batalkan, cocokkan Payzone/kas fisik lalu sesuaikan di menu Saldo. Lihat juga skrip scripts/audit-transactions.sql di repo.",
     variantNameHint: "Nama yang muncul di layar kasir, mis. Voucher kosong XL.",
     variantCostHint: "HPP / modal per lembar dalam rupiah.",
     profileActHint: "Shortcut di menu Voucher — isi nominal PPOB & jual otomatis.",

@@ -162,6 +162,7 @@ export function Dashboard() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     const txAmount = direction === "in" ? sellPrice : amount;
     const split =

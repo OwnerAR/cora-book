@@ -64,6 +64,7 @@ export const guide = {
       "Pelatih kasir: arahkan baca bagian Panduan kasir di halaman ini.",
       "Dari Laporan tidak bisa batalkan: penyesuaian saldo, saldo awal, pinjaman antar cabang, atau entri koreksi yang sudah dibuat. Titip jual yang sudah dilunasi ke supplier juga tidak bisa dibatalkan dari sini.",
       "Refund dan batalkan membutuhkan saldo cukup di akun sumber saat mencatat uang keluar/pembalik.",
+      "Saldo masih selisih setelah batalkan? Cek duplikat catat di Laporan (grup split), cocokkan app Payzone/kas, lalu menu Saldo → sesuaikan. Admin bisa pakai skrip audit-transactions.sql di repo.",
     ],
   } satisfies GuideSection,
 };
