@@ -112,16 +112,19 @@ func (r *Repository) ConsignmentSale(ctx context.Context, branchID, stockID, cas
 	itemNote := stock.ProductName
 	supplierName := stock.SupplierName
 
-	var t model.Transaction
-	err = tx.QueryRow(ctx, `
-		INSERT INTO transactions (
-			branch_id, balance_source_id, direction, product_type, amount, fee, note
-		) VALUES ($1::uuid, $2, 'in'::transaction_direction, 'consignment', $3, 0, $4)
-		RETURNING id::text
-	`, branchID, cashSourceID, commission, itemNote).Scan(&t.ID)
+	saleTxID, err := r.insertTransactionTxReturningID(ctx, tx, model.CreateTransactionInput{
+		BranchID:        branchID,
+		BalanceSourceID: cashSourceID,
+		Direction:       "in",
+		ProductType:     "consignment",
+		Amount:          modal,
+		Fee:             commission,
+		Note:            itemNote,
+	}, nil)
 	if err != nil {
 		return model.ConsignmentPayable{}, err
 	}
+	t := model.Transaction{ID: saleTxID}
 
 	p := model.ConsignmentPayable{
 		BranchID:           branchID,
@@ -162,13 +165,15 @@ func (r *Repository) ConsignmentSettle(ctx context.Context, branchID, payableID,
 	if noteText == "" {
 		noteText = "Setor modal titip — " + p.SupplierName
 	}
-	var txID string
-	err = tx.QueryRow(ctx, `
-		INSERT INTO transactions (
-			branch_id, balance_source_id, direction, product_type, amount, fee, note
-		) VALUES ($1::uuid, $2, 'out'::transaction_direction, 'consignment', $3, 0, $4)
-		RETURNING id::text
-	`, branchID, cashSourceID, p.ModalAmount, noteText).Scan(&txID)
+	txID, err := r.insertTransactionTxReturningID(ctx, tx, model.CreateTransactionInput{
+		BranchID:        branchID,
+		BalanceSourceID: cashSourceID,
+		Direction:       "out",
+		ProductType:     "consignment",
+		Amount:          p.ModalAmount,
+		Fee:             decimal.Zero,
+		Note:            noteText,
+	}, nil)
 	if err != nil {
 		return model.ConsignmentPayable{}, err
 	}

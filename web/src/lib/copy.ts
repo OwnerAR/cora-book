@@ -10,7 +10,8 @@ export const productTypeHints: Record<string, string> = {
   fuel_retail: "Bensin eceran — nominal penjualan.",
   transfer: "Jasa transfer uang.",
   cash_withdrawal: "Tarik tunai / agen bank.",
-  consignment: "Barang titip — gunakan menu Titip jual untuk hutang modal.",
+  consignment:
+    "Barang titip — uang laku masuk kas di Titip jual; setor modal ke penitip terpisah.",
   other: "Transaksi lain yang belum ada kategorinya.",
   koreksi_batal: "Pembalik pembatalan transaksi (admin).",
   koreksi_refund: "Uang keluar refund ke pelanggan (admin).",

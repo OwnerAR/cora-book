@@ -29,7 +29,7 @@ export const guide = {
       "Pilih jenis transaksi: Pulsa, paket data, token PLN, dll. Ini hanya label agar laporan rapi.",
       "Uang masuk: pilih Modal dipotong dari (mis. PPOB) dan Uang masuk ke (mis. Kas) — satu simpan untuk pulsa tanpa catat dua kali. Isi harga beli dan harga jual; komisi dari selisih (bisa diubah manual). Uang keluar: satu field nominal.",
       "Laku Pandai: untuk tarik tunai atau transfer, pakai menu khusus Laku Pandai — bukan Catat generik. Transfer mencatat saldo ke rekening atau saldo PPOB penerima + komisi ke akun Lakupandai.",
-      "Titip jual: Terima titip dulu (stok), lalu Barang laku pilih dari daftar stok. Hanya komisi masuk kas; hutang modal di daftar sampai setor. Admin bisa koreksi qty stok.",
+      "Titip jual: Terima titip dulu (stok), lalu Barang laku pilih dari daftar stok. Uang dari pembeli masuk penuh ke kas yang dipilih; hutang modal (harga laku − komisi) di daftar sampai Anda setor ke penitip. Setelah setor, sisa di kas = komisi konter. Admin bisa koreksi qty stok.",
       "Setelah simpan, sisa saldo per sumber terupdate. Riwayat transaksi tampil di bawah form.",
       "Menu Jual stok: jual voucher sudah jadi (stok fisik), act voucher fisik (kosong + isi kuota lewat PPOB), atau aksesoris dari stok. Pastikan cabang aktif sudah benar sebelum jual.",
       "Salah catat atau refund uang ke pelanggan? Kasir tidak bisa membatalkan dari sini — minta admin buka menu Laporan (batalkan transaksi atau refund).",

@@ -127,7 +127,9 @@ function TitipJualContent() {
         commission,
         cashSourceId: cashId,
       });
-      flash.showSuccess("Laku tercatat — stok berkurang, hutang modal aktif");
+      flash.showSuccess(
+        "Laku tercatat — uang laku masuk kas, hutang modal ke penitip aktif",
+      );
       setSaleAmount("");
       setCommission("");
       setStockId("");
@@ -273,7 +275,7 @@ function TitipJualContent() {
         className="mt-8 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4"
       >
         <h2 className="text-sm font-semibold text-zinc-800">Barang laku</h2>
-        <Field label="Kas penerima komisi" htmlFor="titip-cash">
+        <Field label="Kas penerima uang laku" htmlFor="titip-cash">
           <select
             id="titip-cash"
             className={selectClassName()}
@@ -328,6 +330,10 @@ function TitipJualContent() {
             />
           </Field>
         </div>
+        <p className="text-xs text-zinc-500">
+          Uang dari pembeli masuk penuh ke kas di atas. Modal ke penitip = harga
+          laku − komisi; bayar lewat Setor di daftar hutang.
+        </p>
         <Button
           type="submit"
           fullWidth
