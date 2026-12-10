@@ -53,7 +53,7 @@ func (r *Repository) ListTransactions(ctx context.Context, branchID string, limi
 			COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at
 		FROM transactions t
 		JOIN balance_sources bs ON bs.id = t.balance_source_id AND bs.branch_id = t.branch_id
-		WHERE t.branch_id = $1::uuid
+		WHERE t.branch_id = $1::uuid AND t.status = 'active'
 		ORDER BY t.created_at DESC
 		LIMIT $2
 	`, branchID, limit)
@@ -118,12 +118,14 @@ const balanceDeltaSQL = `
 	), 0)
 `
 
+const balanceDeltaJoin = `t.balance_source_id = bs.id AND t.branch_id = bs.branch_id AND t.status = 'active'`
+
 func (r *Repository) BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT bs.id::text, bs.name, bs.kind::text,
 			bs.opening_balance + `+balanceDeltaSQL+` AS balance
 		FROM balance_sources bs
-		LEFT JOIN transactions t ON t.balance_source_id = bs.id AND t.branch_id = bs.branch_id
+		LEFT JOIN transactions t ON `+balanceDeltaJoin+`
 		WHERE bs.branch_id = $1::uuid
 		GROUP BY bs.id, bs.name, bs.kind, bs.opening_balance
 		ORDER BY bs.name
@@ -159,7 +161,8 @@ func (r *Repository) DailyReport(ctx context.Context, branchID string, day time.
 			COUNT(*) FILTER (WHERE product_type NOT IN ('penyesuaian_saldo', 'saldo_awal')),
 			COUNT(*) FILTER (WHERE product_type IN ('penyesuaian_saldo', 'saldo_awal'))
 		FROM transactions
-		WHERE branch_id = $1::uuid AND created_at >= $2 AND created_at < $3
+		WHERE branch_id = $1::uuid AND status = 'active'
+			AND created_at >= $2 AND created_at < $3
 	`, branchID, start, end).Scan(&report.TotalIn, &report.TotalOut, &report.TotalFee, &report.TransactionCount, &report.AdjustmentCount)
 	if err != nil {
 		return report, fmt.Errorf("laporan harian: %w", err)
@@ -181,7 +184,7 @@ func (r *Repository) ListBalanceSourcesAdmin(ctx context.Context, branchID strin
 			bs.opening_balance,
 			bs.opening_balance + `+balanceDeltaSQL+` AS current_balance
 		FROM balance_sources bs
-		LEFT JOIN transactions t ON t.balance_source_id = bs.id AND t.branch_id = bs.branch_id
+		LEFT JOIN transactions t ON `+balanceDeltaJoin+`
 		WHERE bs.branch_id = $1::uuid
 		GROUP BY bs.id, bs.name, bs.kind, bs.provider, bs.opening_balance
 		ORDER BY bs.name
@@ -221,7 +224,7 @@ func (r *Repository) CurrentBalance(ctx context.Context, branchID, sourceID stri
 	err := r.pool.QueryRow(ctx, `
 		SELECT bs.opening_balance + `+balanceDeltaSQL+`
 		FROM balance_sources bs
-		LEFT JOIN transactions t ON t.balance_source_id = bs.id AND t.branch_id = bs.branch_id
+		LEFT JOIN transactions t ON `+balanceDeltaJoin+`
 		WHERE bs.id = $1 AND bs.branch_id = $2::uuid
 		GROUP BY bs.id, bs.opening_balance
 	`, sourceID, branchID).Scan(&bal)
@@ -231,17 +234,22 @@ func (r *Repository) CurrentBalance(ctx context.Context, branchID, sourceID stri
 	return bal, err
 }
 
-func (r *Repository) ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int) ([]model.Transaction, error) {
+func (r *Repository) ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int, includeVoided bool) ([]model.Transaction, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 500
+	}
+	statusFilter := `AND t.status = 'active'`
+	if includeVoided {
+		statusFilter = ""
 	}
 	rows, err := r.pool.Query(ctx, `
 		SELECT t.id::text, t.balance_source_id::text, bs.name,
 			t.direction::text, t.product_type, t.amount, t.fee,
-			COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at
+			COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at,
+			t.status::text, COALESCE(t.sale_group_id::text, ''), t.voided_at
 		FROM transactions t
 		JOIN balance_sources bs ON bs.id = t.balance_source_id AND bs.branch_id = t.branch_id
-		WHERE t.branch_id = $1::uuid AND t.created_at >= $2 AND t.created_at < $3
+		WHERE t.branch_id = $1::uuid AND t.created_at >= $2 AND t.created_at < $3 `+statusFilter+`
 		ORDER BY t.created_at DESC
 		LIMIT $4
 	`, branchID, from, to, limit)
@@ -256,6 +264,7 @@ func (r *Repository) ListTransactionsInRange(ctx context.Context, branchID strin
 			&t.ID, &t.BalanceSourceID, &t.BalanceSource,
 			&t.Direction, &t.ProductType, &t.Amount, &t.Fee,
 			&t.ExternalRef, &t.Note, &t.CreatedAt,
+			&t.Status, &t.SaleGroupID, &t.VoidedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -274,7 +283,7 @@ func (r *Repository) ReportSummaryRange(ctx context.Context, branchID string, fr
 			COUNT(t.id) FILTER (WHERE t.product_type NOT IN ('penyesuaian_saldo', 'saldo_awal'))
 		FROM generate_series($1::date, ($2::date - interval '1 day'), interval '1 day') AS d(day)
 		LEFT JOIN transactions t ON t.created_at >= d.day AND t.created_at < d.day + interval '1 day'
-			AND t.branch_id = $3::uuid
+			AND t.branch_id = $3::uuid AND t.status = 'active'
 		GROUP BY d.day
 		ORDER BY d.day
 	`, from, to, branchID)

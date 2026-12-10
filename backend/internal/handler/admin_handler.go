@@ -50,6 +50,8 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/branch-loans", h.listBranchLoans)
 	r.Post("/branch-loans", h.createBranchLoan)
 	r.Post("/branch-loans/{id}/settle", h.settleBranchLoan)
+	r.Post("/transactions/{id}/void", h.voidTransaction)
+	r.Post("/transactions/{id}/refund", h.refundTransaction)
 }
 
 type patchConsignmentStockBody struct {
@@ -385,12 +387,59 @@ func (h *AdminHandler) reportTransactions(w http.ResponseWriter, r *http.Request
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	list, err := h.book.ReportTransactions(r.Context(), from, to, 500)
+	includeVoided := r.URL.Query().Get("includeVoided") != "false"
+	list, err := h.book.ReportTransactions(r.Context(), from, to, 500, includeVoided)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, list)
+}
+
+type voidTransactionBody struct {
+	Reason string `json:"reason"`
+}
+
+func (h *AdminHandler) voidTransaction(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body voidTransactionBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	res, err := h.book.VoidTransaction(r.Context(), id, body.Reason)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+type refundTransactionBody struct {
+	Amount           string `json:"amount"`
+	BalanceSourceID  string `json:"balanceSourceId"`
+	Note             string `json:"note"`
+	Reason           string `json:"reason"`
+}
+
+func (h *AdminHandler) refundTransaction(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var body refundTransactionBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	amount, err := decimal.NewFromString(body.Amount)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "nominal tidak valid")
+		return
+	}
+	res, err := h.book.RefundTransaction(r.Context(), id, amount, body.BalanceSourceID, body.Note, body.Reason)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (h *AdminHandler) reportSummary(w http.ResponseWriter, r *http.Request) {

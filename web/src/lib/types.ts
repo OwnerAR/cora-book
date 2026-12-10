@@ -23,6 +23,15 @@ export type Transaction = {
   externalRef?: string;
   note?: string;
   createdAt: string;
+  status?: "active" | "voided";
+  saleGroupId?: string;
+  voidedAt?: string;
+};
+
+export type TransactionCorrectionResult = {
+  corrections: Transaction[];
+  voided?: Transaction[];
+  refund?: Transaction;
 };
 
 export type DailyReport = {

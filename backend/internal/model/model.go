@@ -24,6 +24,15 @@ type Transaction struct {
 	ExternalRef     string          `json:"externalRef,omitempty"`
 	Note            string          `json:"note,omitempty"`
 	CreatedAt       time.Time       `json:"createdAt"`
+	Status          string          `json:"status,omitempty"`
+	SaleGroupID     string          `json:"saleGroupId,omitempty"`
+	VoidedAt        *time.Time      `json:"voidedAt,omitempty"`
+}
+
+type TransactionCorrectionResult struct {
+	Corrections []Transaction `json:"corrections"`
+	Voided      []Transaction `json:"voided,omitempty"`
+	Refund      *Transaction  `json:"refund,omitempty"`
 }
 
 type BalanceSummary struct {
@@ -62,6 +71,11 @@ type ReportSummaryDay struct {
 const ProductTypePenyesuaian = "penyesuaian_saldo"
 const ProductTypeSaldoAwal = "saldo_awal"
 const ProductTypePinjamanAntarCabang = "pinjaman_antar_cabang"
+const ProductTypeKoreksiBatal = "koreksi_batal"
+const ProductTypeKoreksiRefund = "koreksi_refund"
+
+const TransactionStatusActive = "active"
+const TransactionStatusVoided = "voided"
 
 type CreateTransactionInput struct {
 	BranchID         string

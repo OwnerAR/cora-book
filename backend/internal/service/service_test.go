@@ -44,8 +44,14 @@ func (fakeRepo) SetOpeningBalance(context.Context, string, string, decimal.Decim
 func (fakeRepo) CurrentBalance(context.Context, string, string) (decimal.Decimal, error) {
 	return decimal.NewFromInt(1000), nil
 }
-func (fakeRepo) ListTransactionsInRange(context.Context, string, time.Time, time.Time, int) ([]model.Transaction, error) {
+func (fakeRepo) ListTransactionsInRange(context.Context, string, time.Time, time.Time, int, bool) ([]model.Transaction, error) {
 	return nil, nil
+}
+func (fakeRepo) VoidTransactionGroup(context.Context, string, string, string, string) (model.TransactionCorrectionResult, error) {
+	return model.TransactionCorrectionResult{}, nil
+}
+func (fakeRepo) RefundTransaction(context.Context, string, string, string, decimal.Decimal, string, string) (model.TransactionCorrectionResult, error) {
+	return model.TransactionCorrectionResult{}, nil
 }
 func (fakeRepo) ReportSummaryRange(context.Context, string, time.Time, time.Time) ([]model.ReportSummaryDay, error) {
 	return nil, nil

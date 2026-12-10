@@ -21,7 +21,7 @@ type Repository interface {
 	ListBalanceSourcesAdmin(ctx context.Context, branchID string) ([]model.BalanceSourceAdmin, error)
 	SetOpeningBalance(ctx context.Context, branchID, id string, amount decimal.Decimal) error
 	CurrentBalance(ctx context.Context, branchID, sourceID string) (decimal.Decimal, error)
-	ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int) ([]model.Transaction, error)
+	ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int, includeVoided bool) ([]model.Transaction, error)
 	ReportSummaryRange(ctx context.Context, branchID string, from, to time.Time) ([]model.ReportSummaryDay, error)
 	ListFeeRecommendations(ctx context.Context) ([]model.FeeRecommendation, error)
 	GetBalanceSource(ctx context.Context, branchID, id string) (model.BalanceSource, error)
@@ -40,6 +40,8 @@ type Repository interface {
 	ListBranchLoans(ctx context.Context, status, branchID string) ([]model.BranchLoan, error)
 	DisburseBranchLoan(ctx context.Context, in model.BranchLoanDisburseInput) (model.BranchLoan, error)
 	SettleBranchLoan(ctx context.Context, loanID, borrowerBalanceSourceID, externalRef, note string) (model.BranchLoan, error)
+	VoidTransactionGroup(ctx context.Context, branchID, anchorID, userID, reason string) (model.TransactionCorrectionResult, error)
+	RefundTransaction(ctx context.Context, branchID, anchorInID, balanceSourceID string, amount decimal.Decimal, note, reason string) (model.TransactionCorrectionResult, error)
 }
 
 func branchFromContext(ctx context.Context) (string, error) {

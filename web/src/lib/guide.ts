@@ -32,11 +32,13 @@ export const guide = {
       "Titip jual: Terima titip dulu (stok), lalu Barang laku pilih dari daftar stok. Hanya komisi masuk kas; hutang modal di daftar sampai setor. Admin bisa koreksi qty stok.",
       "Setelah simpan, sisa saldo per sumber terupdate. Riwayat transaksi tampil di bawah form.",
       "Menu Jual stok: jual voucher sudah jadi (stok fisik), act voucher fisik (kosong + isi kuota lewat PPOB), atau aksesoris dari stok. Pastikan cabang aktif sudah benar sebelum jual.",
+      "Salah catat atau refund uang ke pelanggan? Kasir tidak bisa membatalkan dari sini — minta admin buka menu Laporan (batalkan transaksi atau refund).",
       "Profil: klik avatar kanan atas → Info akun untuk ubah email/password. Keluar dari menu yang sama.",
     ],
     tips: [
       "Ganti cabang di bar atas sebelum mulai shift di lokasi lain.",
       "Jika daftar jenis transaksi kosong, refresh halaman atau hubungi admin (biasanya masalah koneksi ke server).",
+      "Uang keluar ditolak jika saldo akun tidak cukup — cek sisa saldo di dashboard atau minta admin sesuaikan setelah rekonsiliasi Payzone/kas.",
     ],
   } satisfies GuideSection,
 
@@ -51,12 +53,17 @@ export const guide = {
       "Daftar akun: tambah rekening atau saldo PPOB sendiri per cabang aktif (di luar 4 akun default). Atur saldo awal tetap di menu Saldo.",
       "Saldo: untuk tiap cabang, pilih cabang aktif di bar atas lalu atur saldo awal tiap sumber (Payzone, kas, dll). Koreksi dengan penyesuaian jika saldo di app tidak sama dengan catatan.",
       "Stok voucher: tambah varian (voucher kosong/jadi/aksesoris), terima stok per cabang (bukan set jumlah absolut), dan profil act agar kasir cepat di menu Jual stok.",
-      "Laporan: pilih rentang tanggal; data mengikuti cabang aktif di bar atas. Cocokkan dengan omzet harian konter.",
+      "Laporan: pilih rentang tanggal; data mengikuti cabang aktif di bar atas. Cocokkan dengan omzet harian konter. Di daftar transaksi, admin bisa Batalkan atau Refund baris yang masih aktif.",
+      "Batalkan transaksi (di Laporan): untuk salah catat — seolah tidak pernah terjadi. Saldo per akun dibalik; jika penjualan stok/voucher, stok dikembalikan; grup split PPOB+kas ikut dibatalkan sekaligus. Wajib isi alasan.",
+      "Refund (di Laporan): transaksi benar tetapi uang dikembalikan ke pelanggan. Hanya dari baris uang masuk; mencatat uang keluar dari akun yang dipilih. Stok tidak naik otomatis. Refund parsial boleh selama tidak melebihi nominal masuk.",
+      "Pinjam saldo antar cabang: catat setelah transfer nyata antar akun cabang (mis. Payzone cabang A ke cabang B). Pelunasan lewat menu yang sama — jangan batalkan transaksi pinjaman dari Laporan.",
       "Pengaturan: email OTP dan SMTP jika ingin kode verifikasi saat login.",
     ],
     tips: [
       "Jangan hapus cabang yang masih punya pengguna, stok, atau riwayat penjualan. Cabang kosong bisa dihapus setelah migrasi terbaru; buat cabang baru untuk mendapat sumber saldo otomatis.",
       "Pelatih kasir: arahkan baca bagian Panduan kasir di halaman ini.",
+      "Dari Laporan tidak bisa batalkan: penyesuaian saldo, saldo awal, pinjaman antar cabang, atau entri koreksi yang sudah dibuat. Titip jual yang sudah dilunasi ke supplier juga tidak bisa dibatalkan dari sini.",
+      "Refund dan batalkan membutuhkan saldo cukup di akun sumber saat mencatat uang keluar/pembalik.",
     ],
   } satisfies GuideSection,
 };

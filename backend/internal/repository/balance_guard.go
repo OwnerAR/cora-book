@@ -28,7 +28,7 @@ func (r *Repository) currentBalanceQueryRow(ctx context.Context, q rowQuerier, b
 		SELECT bs.name,
 			bs.opening_balance + `+balanceDeltaSQL+`
 		FROM balance_sources bs
-		LEFT JOIN transactions t ON t.balance_source_id = bs.id AND t.branch_id = bs.branch_id
+		LEFT JOIN transactions t ON `+balanceDeltaJoin+`
 		WHERE bs.id = $1 AND bs.branch_id = $2::uuid
 		GROUP BY bs.id, bs.name, bs.opening_balance
 	`, sourceID, branchID).Scan(&name, &bal)

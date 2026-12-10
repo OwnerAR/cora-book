@@ -85,7 +85,7 @@ func (s *Service) SetTargetBalance(ctx context.Context, sourceID string, target 
 	})
 }
 
-func (s *Service) ReportTransactions(ctx context.Context, from, to time.Time, limit int) ([]model.Transaction, error) {
+func (s *Service) ReportTransactions(ctx context.Context, from, to time.Time, limit int, includeVoided bool) ([]model.Transaction, error) {
 	if !to.After(from) {
 		return nil, fmt.Errorf("rentang tanggal tidak valid")
 	}
@@ -93,7 +93,7 @@ func (s *Service) ReportTransactions(ctx context.Context, from, to time.Time, li
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListTransactionsInRange(ctx, bid, from, to, limit)
+	return s.repo.ListTransactionsInRange(ctx, bid, from, to, limit, includeVoided)
 }
 
 func (s *Service) ReportSummary(ctx context.Context, from, to time.Time) ([]model.ReportSummaryDay, error) {

@@ -15,6 +15,7 @@ import type {
   StockLevel,
   StockBatch,
   Transaction,
+  TransactionCorrectionResult,
   User,
   VoucherSale,
   FeeRecommendation,
@@ -156,6 +157,26 @@ export const getAdminDailyReport = (date?: string) =>
 export const getAdminReportTransactions = (from: string, to: string) =>
   apiList<Transaction>(
     `/api/admin/reports/transactions?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  );
+
+export const voidAdminTransaction = (id: string, reason: string) =>
+  api<TransactionCorrectionResult>(
+    `/api/admin/transactions/${encodeURIComponent(id)}/void`,
+    { method: "POST", body: JSON.stringify({ reason }) },
+  );
+
+export const refundAdminTransaction = (
+  id: string,
+  body: {
+    amount: string;
+    balanceSourceId?: string;
+    note?: string;
+    reason?: string;
+  },
+) =>
+  api<TransactionCorrectionResult>(
+    `/api/admin/transactions/${encodeURIComponent(id)}/refund`,
+    { method: "POST", body: JSON.stringify(body) },
   );
 
 export const getAdminReportSummary = (from: string, to: string) =>

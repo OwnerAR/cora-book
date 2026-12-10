@@ -12,6 +12,8 @@ export const productTypeHints: Record<string, string> = {
   cash_withdrawal: "Tarik tunai / agen bank.",
   consignment: "Barang titip — gunakan menu Titip jual untuk hutang modal.",
   other: "Transaksi lain yang belum ada kategorinya.",
+  koreksi_batal: "Pembalik pembatalan transaksi (admin).",
+  koreksi_refund: "Uang keluar refund ke pelanggan (admin).",
 };
 
 export const copy = {
@@ -134,6 +136,10 @@ export const copy = {
     smtpFromHint: "Alamat yang tampil sebagai pengirim OTP.",
     smtpTestHint: "Kirim email percobaan untuk memastikan OTP bisa terkirim.",
     laporanFromHint: "Awal rentang laporan (termasuk hari ini).",
+    laporanVoidHint:
+      "Batalkan = salah catat (stok & saldo dibalik). Refund = uang kembali ke pelanggan; stok tetap terjual.",
+    laporanVoidReasonHint: "Jelaskan kenapa transaksi dibatalkan — untuk jejak admin.",
+    laporanRefundHint: "Refund hanya dari baris uang masuk. Stok tidak dikembalikan otomatis.",
     variantNameHint: "Nama yang muncul di layar kasir, mis. Voucher kosong XL.",
     variantCostHint: "HPP / modal per lembar dalam rupiah.",
     profileActHint: "Shortcut di menu Voucher — isi nominal PPOB & jual otomatis.",
