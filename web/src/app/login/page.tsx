@@ -130,7 +130,7 @@ export default function LoginPage() {
           </form>
         ) : (
           <form onSubmit={onVerifyOtp} className="mt-6 flex flex-col gap-4">
-            <p className="text-sm text-zinc-600">
+            <p className="text-sm text-muted">
               Kode 6 digit dikirim ke <strong>{otpEmail}</strong>
             </p>
             <Field
@@ -160,7 +160,7 @@ export default function LoginPage() {
             </Button>
             <button
               type="button"
-              className="text-sm text-zinc-600 underline"
+              className="text-sm text-muted underline"
               onClick={() => setStep("login")}
             >
               Kembali ke password
@@ -168,7 +168,7 @@ export default function LoginPage() {
           </form>
         )}
 
-        <p className="mt-6 text-center text-xs text-zinc-500">
+        <p className="mt-6 text-center text-xs text-muted">
           Belum punya akun? Hubungi admin cabang.
         </p>
       </div>

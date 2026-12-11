@@ -196,14 +196,14 @@ function AdminCabangContent() {
         title="Hapus cabang"
         onClose={() => setDeleteTarget(null)}
       >
-        <p className="text-sm text-zinc-600 mb-4">{a.branchDeleteConfirm}</p>
+        <p className="text-sm text-muted mb-4">{a.branchDeleteConfirm}</p>
         {deleteTarget && (
-          <p className="mb-4 font-medium text-zinc-900">{deleteTarget.name}</p>
+          <p className="mb-4 font-medium text-foreground">{deleteTarget.name}</p>
         )}
         <div className="flex gap-2">
           <button
             type="button"
-            className="min-h-11 flex-1 rounded-lg border border-zinc-300 py-2 text-sm"
+            className="min-h-11 flex-1 rounded-lg border border-border bg-surface py-2 text-sm"
             onClick={() => setDeleteTarget(null)}
           >
             Batal

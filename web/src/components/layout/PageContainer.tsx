@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 
 const widthClass = {
-  default: "max-w-3xl",
-  wide: "max-w-4xl",
+  /** Form operator (Catat) — cukup lebar tanpa memenuhi seluruh layar */
+  default: "max-w-5xl",
+  /** Daftar admin, tabel, multi-kolom */
+  wide: "max-w-6xl",
 } as const;
 
 type PageContainerProps = {

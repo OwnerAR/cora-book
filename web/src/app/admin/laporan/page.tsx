@@ -424,13 +424,13 @@ function AdminLaporanContent() {
           <div className="space-y-4 text-sm">
             <dl className="grid gap-2 sm:grid-cols-2">
               <div>
-                <dt className="text-zinc-500">Waktu</dt>
+                <dt className="text-muted">Waktu</dt>
                 <dd className="font-medium">
                   {new Date(detailTarget.createdAt).toLocaleString("id-ID")}
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Status</dt>
+                <dt className="text-muted">Status</dt>
                 <dd>
                   {(detailTarget.status ?? "active") === "voided"
                     ? "Dibatalkan"
@@ -438,59 +438,59 @@ function AdminLaporanContent() {
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Sumber</dt>
+                <dt className="text-muted">Sumber</dt>
                 <dd>{detailTarget.balanceSourceName}</dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Jenis</dt>
+                <dt className="text-muted">Jenis</dt>
                 <dd>
                   {productTypeLabel(detailTarget.productType, productTypes)}
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Arah</dt>
+                <dt className="text-muted">Arah</dt>
                 <dd>{detailTarget.direction === "in" ? "Masuk" : "Keluar"}</dd>
               </div>
               <div>
-                <dt className="text-zinc-500">Nominal</dt>
+                <dt className="text-muted">Nominal</dt>
                 <dd>{formatRupiah(detailTarget.amount)}</dd>
               </div>
               <div>
-                <dt className="text-zinc-500">{a.laporanBalanceImpact}</dt>
+                <dt className="text-muted">{a.laporanBalanceImpact}</dt>
                 <dd className="font-medium">{formatBalanceImpact(detailTarget)}</dd>
               </div>
               {parseFloat(detailTarget.fee || "0") > 0 && (
                 <div>
-                  <dt className="text-zinc-500">Komisi (baris)</dt>
+                  <dt className="text-muted">Komisi (baris)</dt>
                   <dd>{formatRupiah(detailTarget.fee)}</dd>
                 </div>
               )}
               {detailTarget.externalRef && (
                 <div className="sm:col-span-2">
-                  <dt className="text-zinc-500">Referensi</dt>
+                  <dt className="text-muted">Referensi</dt>
                   <dd>{detailTarget.externalRef}</dd>
                 </div>
               )}
               {detailTarget.note && (
                 <div className="sm:col-span-2">
-                  <dt className="text-zinc-500">Catatan</dt>
+                  <dt className="text-muted">Catatan</dt>
                   <dd>{detailTarget.note}</dd>
                 </div>
               )}
             </dl>
             {detailGroup.length > 1 && (
               <div>
-                <h3 className="mb-2 font-semibold text-zinc-800">
+                <h3 className="mb-2 font-semibold text-foreground">
                   Baris dalam grup yang sama
                 </h3>
-                <ul className="space-y-2 rounded-lg border border-zinc-100 bg-zinc-50 p-3">
+                <ul className="space-y-2 rounded-lg border border-border bg-hover p-3">
                   {detailGroup.map((g) => (
                     <li
                       key={g.id}
                       className={
                         g.id === detailTarget.id
-                          ? "font-medium text-zinc-900"
-                          : "text-zinc-700"
+                          ? "font-medium text-foreground"
+                          : "text-foreground"
                       }
                     >
                       {g.balanceSourceName} ·{" "}
@@ -516,7 +516,7 @@ function AdminLaporanContent() {
         submitting={voidSubmitting}
       >
         {voidTarget && (
-          <div className="mb-3 space-y-1 text-sm text-zinc-600">
+          <div className="mb-3 space-y-1 text-sm text-muted">
             <p>
               {productTypeLabel(voidTarget.productType, productTypes)} —{" "}
               {voidTarget.balanceSourceName}
@@ -553,7 +553,7 @@ function AdminLaporanContent() {
         submitting={refundSubmitting}
       >
         {refundTarget && (
-          <p className="mb-3 text-sm text-zinc-600">
+          <p className="mb-3 text-sm text-muted">
             Uang masuk: {formatRupiah(refundTarget.amount)} ·{" "}
             {a.laporanBalanceImpact}: {formatBalanceImpact(refundTarget)}
           </p>

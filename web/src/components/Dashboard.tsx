@@ -10,6 +10,9 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
+import { AdminListEmpty, AdminListStack } from "@/components/ui/AdminListStack";
+import { AdminListRow } from "@/components/ui/AdminListRow";
+import { cardPanel } from "@/lib/uiClasses";
 import { useFlash } from "@/components/flash/FlashProvider";
 import {
   balanceSourceLabelById,
@@ -219,7 +222,7 @@ export function Dashboard() {
 
   if (loading) {
     return (
-      <p className="text-center text-zinc-600 py-12">Memuat Qora Book…</p>
+      <p className="text-center text-muted py-12">Memuat Qora Book…</p>
     );
   }
 
@@ -228,20 +231,20 @@ export function Dashboard() {
       <PageHeader title="Qora Book" subtitle={t.pageSubtitle} />
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold text-zinc-800">
+        <h2 className="mb-3 text-sm font-semibold text-foreground">
           Sisa saldo per sumber
         </h2>
         {balances.length === 0 ? (
           <EmptyState title={t.emptySourcesTitle}>{t.emptySourcesBody}</EmptyState>
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {balances.map((b) => (
               <li
                 key={b.balanceSourceId}
-                className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3"
+                className={`${cardPanel} px-4 py-3`}
               >
-                <p className="text-sm text-zinc-600">{balanceSummaryLabel(b)}</p>
-                <p className="text-lg font-semibold text-zinc-900">
+                <p className="text-sm text-muted">{balanceSummaryLabel(b)}</p>
+                <p className="text-lg font-semibold text-foreground">
                   {formatRupiah(b.balance)}
                 </p>
               </li>
@@ -251,7 +254,7 @@ export function Dashboard() {
       </section>
 
       <section className="rounded-xl border border-border bg-surface p-4 shadow-sm">
-        <h2 className="text-sm font-semibold text-zinc-800">Catat transaksi</h2>
+        <h2 className="text-sm font-semibold text-foreground">Catat transaksi</h2>
         {sources.length === 0 ? (
           <InputEmptyInForm />
         ) : (
@@ -508,22 +511,20 @@ export function Dashboard() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold text-zinc-800">
+        <h2 className="mb-3 text-sm font-semibold text-foreground">
           Transaksi terakhir
         </h2>
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-border bg-surface">
+        <AdminListStack className="mt-0">
           {transactions.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-zinc-500">
+            <AdminListEmpty>
               Belum ada transaksi — catat transaksi pertama di atas.
-            </li>
+            </AdminListEmpty>
           )}
           {transactions.map((tx) => (
-            <li
+            <AdminListRow
               key={tx.id}
-              className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="text-sm font-medium text-zinc-900">
+              title={
+                <>
                   {productTypeLabel(tx.productType, productTypes)} ·{" "}
                   {balanceSourceLabelById(
                     tx.balanceSourceId,
@@ -531,25 +532,29 @@ export function Dashboard() {
                     balances,
                     tx.balanceSourceName,
                   )}
-                </p>
-                <p className="text-xs text-zinc-500">
+                </>
+              }
+              meta={
+                <>
                   {tx.direction === "in" ? "Uang masuk" : "Uang keluar"}
                   {tx.note ? ` — ${tx.note}` : ""}
-                </p>
-              </div>
-              <p
-                className={
-                  tx.direction === "in"
-                    ? "font-semibold text-success"
-                    : "font-semibold text-amber-800"
-                }
-              >
-                {tx.direction === "in" ? "+" : "-"}
-                {formatRupiah(tx.amount)}
-              </p>
-            </li>
+                </>
+              }
+              actions={
+                <span
+                  className={
+                    tx.direction === "in"
+                      ? "text-sm font-semibold text-success"
+                      : "text-sm font-semibold text-amber-800 dark:text-amber-400"
+                  }
+                >
+                  {tx.direction === "in" ? "+" : "−"}
+                  {formatRupiah(tx.amount)}
+                </span>
+              }
+            />
           ))}
-        </ul>
+        </AdminListStack>
       </section>
     </AppPage>
   );

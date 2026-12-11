@@ -16,7 +16,7 @@ export function AdminListRow({ title, meta, actions }: AdminListRowProps) {
           <p className="truncate font-medium text-foreground">{title}</p>
           {meta ? <div className="mt-0.5 text-sm text-muted">{meta}</div> : null}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-start gap-2 sm:justify-end">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           {actions}
         </div>
       </div>

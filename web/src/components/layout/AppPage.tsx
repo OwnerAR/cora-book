@@ -10,7 +10,7 @@ type AppPageProps = {
 /** Wrapper halaman dalam shell admin (operator & admin). */
 export function AppPage({
   children,
-  width = "default",
+  width = "wide",
   className,
 }: AppPageProps) {
   return (

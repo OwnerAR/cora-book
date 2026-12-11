@@ -20,7 +20,7 @@ export function SearchInput({
   return (
     <div className={`relative flex-1 min-w-[12rem] ${className ?? ""}`}>
       <span
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
         aria-hidden
       >
         <svg

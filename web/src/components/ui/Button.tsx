@@ -12,7 +12,7 @@ const variantClass: Record<ButtonVariant, string> = {
     "border border-border bg-surface text-foreground hover:bg-hover",
   danger: "bg-red-700 font-medium text-white hover:bg-red-800",
   ghost:
-    "min-h-0 border-0 bg-transparent px-2 py-1 text-muted hover:bg-hover hover:text-foreground hover:no-underline",
+    "min-h-0 border-0 bg-transparent px-2 py-1 text-foreground/80 underline-offset-2 hover:bg-hover hover:text-foreground hover:underline",
 };
 
 const sizeClass: Record<ButtonSize, string> = {

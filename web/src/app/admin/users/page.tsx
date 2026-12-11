@@ -320,7 +320,7 @@ function AdminUsersContent() {
       >
         {actionUser && (
           <div className="flex flex-col gap-2">
-            <p className="mb-2 text-sm text-zinc-600">{actionUser.nama}</p>
+            <p className="mb-2 text-sm text-muted">{actionUser.nama}</p>
             <Button
               type="button"
               variant="secondary"
@@ -359,7 +359,7 @@ function AdminUsersContent() {
               <input
                 id="edit-email"
                 readOnly
-                className={`${inputClassName()} bg-zinc-50 text-zinc-600`}
+                className={`${inputClassName()} bg-hover text-muted`}
                 value={actionUser.email}
               />
             </Field>
@@ -439,12 +439,12 @@ function AdminUsersContent() {
       >
         {confirmToggle && (
           <>
-            <p className="mb-4 text-sm text-zinc-600">
+            <p className="mb-4 text-sm text-muted">
               {confirmToggle.isActive
                 ? a.userDeactivateConfirm
                 : a.userActivateConfirm}
             </p>
-            <p className="mb-4 font-medium text-zinc-900">{confirmToggle.nama}</p>
+            <p className="mb-4 font-medium text-foreground">{confirmToggle.nama}</p>
             <div className="flex gap-2">
               <Button
                 type="button"

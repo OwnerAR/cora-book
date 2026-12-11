@@ -104,14 +104,14 @@ function AdminSettingsContent() {
 
       <section className="mt-6 rounded-xl border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold">Keamanan (2FA email)</h2>
-        <p className="mt-1 text-sm text-zinc-600">
+        <p className="mt-1 text-sm text-muted">
           Jika aktif, setelah password benar sistem mengirim kode 6 digit ke
           email. SMTP harus sudah dikonfigurasi.
         </p>
         <button
           type="button"
           onClick={() => void onToggle2fa()}
-          className="mt-3 rounded-lg border border-zinc-300 px-4 py-2 text-sm"
+          className="mt-3 rounded-lg border border-border bg-surface px-4 py-2 text-sm"
         >
           {emailOtpRequired ? "Nonaktifkan 2FA" : "Aktifkan 2FA"}
         </button>
@@ -187,7 +187,7 @@ function AdminSettingsContent() {
             onChange={(e) => setFromName(e.target.value)}
           />
         </Field>
-        <label className="flex items-center gap-2 text-sm text-zinc-800">
+        <label className="flex items-center gap-2 text-sm text-foreground">
           <input
             type="checkbox"
             checked={useTls}

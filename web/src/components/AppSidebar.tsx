@@ -67,10 +67,13 @@ function SidebarPanel({
           collapsed ? "px-2 text-center" : "px-4",
         )}
       >
-        <BrandLogo
-          className={cn("h-9 w-auto", collapsed && "mx-auto h-8")}
-          showWordmark={!collapsed}
-        />
+        {collapsed ? (
+          <div className="flex justify-center">
+            <BrandLogo className="h-9 w-9" showWordmark={false} />
+          </div>
+        ) : (
+          <BrandLogo className="h-9 w-auto" showWordmark />
+        )}
         {!collapsed && (
           <p className="mt-1 text-xs text-muted">Pembukuan konter</p>
         )}

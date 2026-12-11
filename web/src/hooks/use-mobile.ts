@@ -1,19 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const MD_BREAKPOINT = 768;
 
-export function useIsMobile(breakpoint = MD_BREAKPOINT) {
-  const [isMobile, setIsMobile] = useState(false);
+function mediaQuery() {
+  return window.matchMedia(`(max-width: ${MD_BREAKPOINT - 1}px)`);
+}
 
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, [breakpoint]);
+function subscribe(onChange: () => void) {
+  const mq = mediaQuery();
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
 
-  return isMobile;
+function getSnapshot() {
+  return mediaQuery().matches;
+}
+
+function getServerSnapshot() {
+  return false;
+}
+
+export function useIsMobile() {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

@@ -264,7 +264,7 @@ function AdminDaftarAkunContent() {
         title="Hapus akun"
         onClose={() => setDeleteTarget(null)}
       >
-        <p className="mb-4 text-sm text-zinc-600">{a.accountDeleteConfirm}</p>
+        <p className="mb-4 text-sm text-muted">{a.accountDeleteConfirm}</p>
         {deleteTarget && (
           <p className="mb-4 font-medium">{deleteTarget.name}</p>
         )}

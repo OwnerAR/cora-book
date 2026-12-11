@@ -342,9 +342,9 @@ function AdminFeeRecContent() {
         title="Hapus aturan"
         onClose={() => setDeleteTarget(null)}
       >
-        <p className="mb-4 text-sm text-zinc-600">{a.feeRecDeleteConfirm}</p>
+        <p className="mb-4 text-sm text-muted">{a.feeRecDeleteConfirm}</p>
         {deleteTarget && (
-          <p className="mb-4 text-sm text-zinc-900">
+          <p className="mb-4 text-sm text-foreground">
             {productTypeLabel(deleteTarget.productType, productTypes)} —{" "}
             {rangeLabel(deleteTarget)}
           </p>
@@ -352,7 +352,7 @@ function AdminFeeRecContent() {
         <div className="flex gap-2">
           <button
             type="button"
-            className="min-h-11 flex-1 rounded-lg border border-zinc-300 py-2 text-sm"
+            className="min-h-11 flex-1 rounded-lg border border-border bg-surface py-2 text-sm"
             onClick={() => setDeleteTarget(null)}
           >
             Batal

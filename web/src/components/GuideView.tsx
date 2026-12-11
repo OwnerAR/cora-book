@@ -6,12 +6,12 @@ import { guide, type GuideSection } from "@/lib/guide";
 function SectionBlock({ section }: { section: GuideSection }) {
   return (
     <section className="rounded-xl border border-border bg-surface p-5">
-      <h2 className="text-lg font-semibold text-zinc-900">{section.title}</h2>
+      <h2 className="text-lg font-semibold text-foreground">{section.title}</h2>
       {section.intro && (
-        <p className="mt-2 text-sm text-zinc-600 leading-relaxed">{section.intro}</p>
+        <p className="mt-2 text-sm text-muted leading-relaxed">{section.intro}</p>
       )}
       {section.steps && section.steps.length > 0 && (
-        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-zinc-800">
+        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-foreground">
           {section.steps.map((step) => (
             <li key={step} className="leading-relaxed">
               {step}

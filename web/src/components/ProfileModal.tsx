@@ -88,19 +88,19 @@ export function ProfileModal({
 
   return (
     <Modal open={open} title={p.title} onClose={onClose}>
-      <p className="text-sm text-zinc-600 mb-4">{p.subtitle}</p>
+      <p className="text-sm text-muted mb-4">{p.subtitle}</p>
 
-      <dl className="mb-4 rounded-lg bg-zinc-50 px-3 py-2 text-sm">
+      <dl className="mb-4 rounded-lg bg-hover px-3 py-2 text-sm">
         <div className="flex justify-between gap-2 py-1">
-          <dt className="text-zinc-500">Nama</dt>
-          <dd className="font-medium text-zinc-900">{user.nama}</dd>
+          <dt className="text-muted">Nama</dt>
+          <dd className="font-medium text-foreground">{user.nama}</dd>
         </div>
         <div className="flex justify-between gap-2 py-1">
-          <dt className="text-zinc-500">Cabang</dt>
+          <dt className="text-muted">Cabang</dt>
           <dd>{user.cabangName ?? "—"}</dd>
         </div>
         <div className="flex justify-between gap-2 py-1">
-          <dt className="text-zinc-500">Peran</dt>
+          <dt className="text-muted">Peran</dt>
           <dd>{user.role === "admin" ? "Admin" : "Kasir"}</dd>
         </div>
       </dl>
@@ -116,8 +116,8 @@ export function ProfileModal({
         </div>
       )}
 
-      <form onSubmit={saveEmail} className="mb-6 flex flex-col gap-3 border-b border-zinc-200 pb-6">
-        <h3 className="text-sm font-semibold text-zinc-800">Ubah email login</h3>
+      <form onSubmit={saveEmail} className="mb-6 flex flex-col gap-3 border-b border-border pb-6">
+        <h3 className="text-sm font-semibold text-foreground">Ubah email login</h3>
         <Field label={p.emailLabel} htmlFor="prof-email" hint={p.emailPlaceholder}>
           <input
             id="prof-email"
@@ -149,7 +149,7 @@ export function ProfileModal({
       </form>
 
       <form onSubmit={savePassword} className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold text-zinc-800">Ubah password</h3>
+        <h3 className="text-sm font-semibold text-foreground">Ubah password</h3>
         <Field label={p.newPasswordLabel} htmlFor="prof-new-pass">
           <input
             id="prof-new-pass"

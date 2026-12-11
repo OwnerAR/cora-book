@@ -69,7 +69,7 @@ export function AppTopBar({
           <path d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
-      <BrandLogo className="h-7 w-auto md:hidden" showWordmark={false} />
+      <BrandLogo className="md:hidden" showWordmark={false} />
       {showCabangPicker && cabangOptions.length > 0 && (
         <label className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xs md:flex-none">
           <span className="sr-only">Cabang aktif</span>
@@ -128,7 +128,7 @@ export function AppTopBar({
             <button
               type="button"
               role="menuitem"
-              className="block w-full px-4 py-2.5 text-left text-sm text-red-700 hover:bg-red-50"
+              className="block w-full px-4 py-2.5 text-left text-sm text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40"
               onClick={() => {
                 setMenuOpen(false);
                 onLogout();
