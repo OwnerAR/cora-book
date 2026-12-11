@@ -248,6 +248,8 @@ export const lakupandaiTarikTunai = (body: {
   lakupandaiSourceId: string;
   amount: string;
   fee: string;
+  adminFee?: string;
+  adminCashSourceId?: string;
   externalRef?: string;
   note?: string;
 }) =>
@@ -261,6 +263,8 @@ export const lakupandaiTransfer = (body: {
   lakupandaiSourceId: string;
   amount: string;
   commission: string;
+  adminFee?: string;
+  adminCashSourceId?: string;
   externalRef?: string;
   note?: string;
 }) =>

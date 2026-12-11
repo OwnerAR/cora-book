@@ -1,6 +1,0 @@
-./admin_service.go
-./auth_service.go
-./balance_admin.go
-./service.go
-./balance_admin_test.go
-./service_test.go

@@ -11,6 +11,8 @@ type lakupandaiTarikBody struct {
 	LakupandaiSourceID string `json:"lakupandaiSourceId"`
 	Amount             string `json:"amount"`
 	Fee                string `json:"fee"`
+	AdminFee           string `json:"adminFee"`
+	AdminCashSourceID  string `json:"adminCashSourceId"`
 	ExternalRef        string `json:"externalRef"`
 	Note               string `json:"note"`
 }
@@ -26,15 +28,25 @@ func (h *Handler) lakupandaiTarikTunai(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "nominal tidak valid")
 		return
 	}
-	fee := decimal.Zero
-	if body.Fee != "" {
-		fee, err = decimal.NewFromString(body.Fee)
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "komisi tidak valid")
-			return
-		}
+	fee, err := parseOptionalDecimal(body.Fee)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "komisi tidak valid")
+		return
 	}
-	tx, err := h.svc.LakupandaiTarikTunai(r.Context(), body.LakupandaiSourceID, amount, fee, body.ExternalRef, body.Note)
+	adminFee, err := parseOptionalDecimal(body.AdminFee)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "biaya admin tidak valid")
+		return
+	}
+	tx, err := h.svc.LakupandaiTarikTunai(r.Context(), service.LakupandaiTarikInput{
+		LakupandaiSourceID: body.LakupandaiSourceID,
+		Amount:             amount,
+		Fee:                fee,
+		AdminFee:           adminFee,
+		AdminCashSourceID:  body.AdminCashSourceID,
+		ExternalRef:        body.ExternalRef,
+		Note:               body.Note,
+	})
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -47,6 +59,8 @@ type lakupandaiTransferBody struct {
 	LakupandaiSourceID string `json:"lakupandaiSourceId"`
 	Amount             string `json:"amount"`
 	Commission         string `json:"commission"`
+	AdminFee           string `json:"adminFee"`
+	AdminCashSourceID  string `json:"adminCashSourceId"`
 	ExternalRef        string `json:"externalRef"`
 	Note               string `json:"note"`
 }
@@ -62,19 +76,23 @@ func (h *Handler) lakupandaiTransfer(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "nominal tidak valid")
 		return
 	}
-	commission := decimal.Zero
-	if body.Commission != "" {
-		commission, err = decimal.NewFromString(body.Commission)
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "komisi tidak valid")
-			return
-		}
+	commission, err := parseOptionalDecimal(body.Commission)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "komisi tidak valid")
+		return
+	}
+	adminFee, err := parseOptionalDecimal(body.AdminFee)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "biaya admin tidak valid")
+		return
 	}
 	err = h.svc.LakupandaiTransfer(r.Context(), service.LakupandaiTransferInput{
 		BankSourceID:       body.BankSourceID,
 		LakupandaiSourceID: body.LakupandaiSourceID,
 		Amount:             amount,
 		Commission:         commission,
+		AdminFee:           adminFee,
+		AdminCashSourceID:  body.AdminCashSourceID,
 		ExternalRef:        body.ExternalRef,
 		Note:               body.Note,
 	})
@@ -83,4 +101,11 @@ func (h *Handler) lakupandaiTransfer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]bool{"ok": true})
+}
+
+func parseOptionalDecimal(s string) (decimal.Decimal, error) {
+	if s == "" {
+		return decimal.Zero, nil
+	}
+	return decimal.NewFromString(s)
 }

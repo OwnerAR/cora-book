@@ -291,17 +291,17 @@ function VoucherSellContent() {
         </button>
       </div>
 
-      {fuelOptions.length === 0 && (
+      {fuelOptions.length === 0 && tab !== "fuel" && (
         <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <strong>{v.fuelInterimTitle}</strong> {v.fuelInterimBody}
         </p>
       )}
 
       {noVariants ? (
-        <VoucherEmpty />
+        <JualStokEmpty context="all" />
       ) : tab === "act" ? (
         blankOptions.length === 0 ? (
-          <VoucherEmpty />
+          <JualStokEmpty context="act" />
         ) : (
           <form
             onSubmit={onAct}
@@ -458,7 +458,7 @@ function VoucherSellContent() {
         )
       ) : tab === "fuel" ? (
         fuelOptions.length === 0 ? (
-          <VoucherEmpty />
+          <JualStokEmpty context="fuel" />
         ) : (
           <form
             onSubmit={onFuel}
@@ -542,7 +542,7 @@ function VoucherSellContent() {
         )
       ) : tab === "accessory" ? (
         accessoryOptions.length === 0 ? (
-          <VoucherEmpty />
+          <JualStokEmpty context="accessory" />
         ) : (
           <form
             onSubmit={onAccessory}
@@ -621,7 +621,7 @@ function VoucherSellContent() {
           </form>
         )
       ) : readyOptions.length === 0 ? (
-        <VoucherEmpty />
+        <JualStokEmpty context="ready" />
       ) : (
         <form
           onSubmit={onReady}
@@ -693,10 +693,30 @@ function VoucherSellContent() {
   );
 }
 
-function VoucherEmpty() {
+type JualStokEmptyContext = "all" | "act" | "ready" | "accessory" | "fuel";
+
+function JualStokEmpty({ context }: { context: JualStokEmptyContext }) {
+  const block =
+    context === "all"
+      ? v.emptyAll
+      : context === "act"
+        ? v.emptyAct
+        : context === "ready"
+          ? v.emptyReady
+          : context === "accessory"
+            ? v.emptyAccessory
+            : v.emptyFuel;
   return (
     <div className="mt-6">
-      <EmptyState title={v.emptyVariantsTitle}>{v.emptyVariantsBody}</EmptyState>
+      <EmptyState title={block.title}>
+        {block.body}
+        {context !== "all" ? ` ${v.emptyStokAdminHint}` : null}
+      </EmptyState>
+      {context === "fuel" && (
+        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <strong>{v.fuelInterimTitle}</strong> {v.fuelInterimBody}
+        </p>
+      )}
     </div>
   );
 }

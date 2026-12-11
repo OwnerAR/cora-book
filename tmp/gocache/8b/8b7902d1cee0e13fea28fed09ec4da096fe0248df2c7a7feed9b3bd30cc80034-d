@@ -1,4 +1,0 @@
-./admin_handler.go
-./auth_handler.go
-./handler.go
-./json_util.go

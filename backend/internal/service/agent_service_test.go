@@ -23,12 +23,33 @@ func (f *lakupandaiTransferFake) GetBalanceSource(_ context.Context, _, id strin
 	if id == "agent" {
 		return model.BalanceSource{ID: id, Kind: "agent"}, nil
 	}
+	if id == "kas" {
+		return model.BalanceSource{ID: id, Kind: "cash"}, nil
+	}
 	return model.BalanceSource{}, repository.ErrNotFound
 }
 
-func (f *lakupandaiTransferFake) LakupandaiTransfer(context.Context, string, string, string, decimal.Decimal, decimal.Decimal, string, string) error {
+func (f *lakupandaiTransferFake) LakupandaiTarikTunai(context.Context, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
+	return model.Transaction{}, nil
+}
+
+func (f *lakupandaiTransferFake) LakupandaiTransfer(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) error {
 	f.transferCalls++
 	return nil
+}
+
+func TestLakupandaiTarikTunai_adminFeeRequiresCash(t *testing.T) {
+	f := &lakupandaiTransferFake{destKind: "ppob"}
+	svc := New(f)
+	ctx := auth.WithUser(context.Background(), model.User{CabangID: "b1"})
+	_, err := svc.LakupandaiTarikTunai(ctx, LakupandaiTarikInput{
+		LakupandaiSourceID: "agent",
+		Amount:             decimal.NewFromInt(100_000),
+		AdminFee:           decimal.NewFromInt(3_000),
+	})
+	if err == nil {
+		t.Fatal("expected error when admin fee without kas")
+	}
 }
 
 func TestLakupandaiTransfer_ppobDest(t *testing.T) {

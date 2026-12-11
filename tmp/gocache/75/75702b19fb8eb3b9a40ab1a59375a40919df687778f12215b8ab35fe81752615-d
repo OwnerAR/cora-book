@@ -1,6 +1,0 @@
-./context.go
-./encrypt.go
-./middleware.go
-./password.go
-./token.go
-./password_test.go

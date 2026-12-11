@@ -11,15 +11,24 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
-import { tabActive } from "@/lib/uiClasses";
+import { tabActive, marginPreviewBox, marginPreviewHint } from "@/lib/uiClasses";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
+import { copy } from "@/lib/copy";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
+  formatRupiah,
   getBalanceSources,
   lakupandaiTarikTunai,
   lakupandaiTransfer,
 } from "@/lib/api";
 import type { BalanceSource } from "@/lib/types";
+
+const lp = copy.lakupandai;
+
+function parseNum(s: string): number | null {
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
 
 function LakupandaiContent() {
   const flash = useFlash();
@@ -31,6 +40,10 @@ function LakupandaiContent() {
     () => sources.filter((s) => s.kind === "agent"),
     [sources],
   );
+  const cashSources = useMemo(
+    () => sources.filter((s) => s.kind === "cash"),
+    [sources],
+  );
   const transferDestSources = useMemo(
     () => sources.filter((s) => s.kind === "bank" || s.kind === "ppob"),
     [sources],
@@ -38,28 +51,50 @@ function LakupandaiContent() {
 
   const [lakupandaiId, setLakupandaiId] = useState("");
   const [bankId, setBankId] = useState("");
+  const [adminCashId, setAdminCashId] = useState("");
   const [amount, setAmount] = useState("");
   const [fee, setFee] = useState("0");
   const [commission, setCommission] = useState("0");
+  const [adminFee, setAdminFee] = useState("0");
   const [externalRef, setExternalRef] = useState("");
   const [note, setNote] = useState("");
+
+  const agentCommission = tab === "tarik" ? fee : commission;
+
+  const marginEst = useMemo(() => {
+    const comm = parseNum(agentCommission) ?? 0;
+    const adm = parseNum(adminFee) ?? 0;
+    if (comm === 0 && adm === 0) return null;
+    return comm + adm;
+  }, [agentCommission, adminFee]);
 
   useAsyncMount(async (isActive) => {
     try {
       const b = await getBalanceSources();
       if (!isActive()) return;
       setSources(b);
-      const lp = b.find((x) => x.kind === "agent");
+      const lpAcc = b.find((x) => x.kind === "agent");
       const dest =
         b.find((x) => x.kind === "bank") ?? b.find((x) => x.kind === "ppob");
-      if (lp) setLakupandaiId(lp.id);
+      const cash = b.find((x) => x.kind === "cash");
+      if (lpAcc) setLakupandaiId(lpAcc.id);
       if (dest) setBankId(dest.id);
+      if (cash) setAdminCashId(cash.id);
     } catch (e) {
       if (isActive()) {
         flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
   }, [flash]);
+
+  function adminFeePayload() {
+    const n = parseNum(adminFee) ?? 0;
+    if (n <= 0) return {};
+    return {
+      adminFee: String(n),
+      adminCashSourceId: adminCashId,
+    };
+  }
 
   async function onSubmitTarik(e: React.FormEvent) {
     e.preventDefault();
@@ -69,12 +104,14 @@ function LakupandaiContent() {
         lakupandaiSourceId: lakupandaiId,
         amount,
         fee: fee || "0",
+        ...adminFeePayload(),
         externalRef: externalRef || undefined,
         note: note || undefined,
       });
       flash.showSuccess("Tarik tunai tercatat");
       setAmount("");
       setFee("0");
+      setAdminFee("0");
       setExternalRef("");
       setNote("");
     } catch (e) {
@@ -93,6 +130,7 @@ function LakupandaiContent() {
         lakupandaiSourceId: lakupandaiId,
         amount,
         commission: commission || "0",
+        ...adminFeePayload(),
         externalRef: externalRef || undefined,
         note: note || undefined,
       });
@@ -101,6 +139,7 @@ function LakupandaiContent() {
       );
       setAmount("");
       setCommission("0");
+      setAdminFee("0");
       setExternalRef("");
       setNote("");
     } catch (e) {
@@ -108,6 +147,59 @@ function LakupandaiContent() {
     } finally {
       setSaving(false);
     }
+  }
+
+  function AdminFeeFields({ idPrefix }: { idPrefix: string }) {
+    return (
+      <>
+        <Field
+          label="Biaya admin ke pelanggan (Rp)"
+          htmlFor={`${idPrefix}-admin`}
+          optional
+          hint={lp.adminFeeHint}
+        >
+          <input
+            id={`${idPrefix}-admin`}
+            type="number"
+            min="0"
+            className={inputClassName()}
+            value={adminFee}
+            onChange={(e) => setAdminFee(e.target.value)}
+          />
+        </Field>
+        {(parseNum(adminFee) ?? 0) > 0 && (
+          <Field
+            label="Uang masuk biaya admin ke"
+            htmlFor={`${idPrefix}-admin-cash`}
+            hint={lp.adminCashHint}
+          >
+            <select
+              id={`${idPrefix}-admin-cash`}
+              className={selectClassName()}
+              value={adminCashId}
+              onChange={(e) => setAdminCashId(e.target.value)}
+              required
+            >
+              {cashSources.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {balanceSourceOptionLabel(s)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+      </>
+    );
+  }
+
+  function MarginPreview() {
+    if (marginEst === null) return null;
+    return (
+      <p className={marginPreviewBox}>
+        {lp.marginPreview}: <strong>{formatRupiah(marginEst)}</strong>
+        <span className={marginPreviewHint}>{lp.marginHint}</span>
+      </p>
+    );
   }
 
   return (
@@ -162,7 +254,11 @@ function LakupandaiContent() {
               onChange={(e) => setAmount(e.target.value)}
             />
           </Field>
-          <Field label="Komisi agen (Rp)" htmlFor="lp-fee">
+          <Field
+            label="Komisi dari agen (Rp)"
+            htmlFor="lp-fee"
+            hint={lp.agentCommissionHint}
+          >
             <input
               id="lp-fee"
               type="number"
@@ -172,6 +268,8 @@ function LakupandaiContent() {
               onChange={(e) => setFee(e.target.value)}
             />
           </Field>
+          <AdminFeeFields idPrefix="lp" />
+          <MarginPreview />
           <Field label="Referensi" htmlFor="lp-ref" optional>
             <input
               id="lp-ref"
@@ -235,7 +333,11 @@ function LakupandaiContent() {
               onChange={(e) => setAmount(e.target.value)}
             />
           </Field>
-          <Field label="Komisi ke Lakupandai (Rp)" htmlFor="lp-commission">
+          <Field
+            label="Komisi dari agen (Rp)"
+            htmlFor="lp-commission"
+            hint={lp.agentCommissionHint}
+          >
             <input
               id="lp-commission"
               type="number"
@@ -245,6 +347,8 @@ function LakupandaiContent() {
               onChange={(e) => setCommission(e.target.value)}
             />
           </Field>
+          <AdminFeeFields idPrefix="lp-tr" />
+          <MarginPreview />
           <Field label="Referensi" htmlFor="lp-tr-ref" optional>
             <input
               id="lp-tr-ref"

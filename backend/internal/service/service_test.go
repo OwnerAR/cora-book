@@ -75,7 +75,10 @@ func (fakeRepo) BalanceSourceHasTransactions(context.Context, string, string) (b
 func (fakeRepo) BalanceSourceReferencedByInventory(context.Context, string) (bool, error) {
 	return false, nil
 }
-func (fakeRepo) LakupandaiTransfer(context.Context, string, string, string, decimal.Decimal, decimal.Decimal, string, string) error {
+func (fakeRepo) LakupandaiTarikTunai(context.Context, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
+	return model.Transaction{}, nil
+}
+func (fakeRepo) LakupandaiTransfer(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) error {
 	return nil
 }
 func (fakeRepo) ConsignmentSale(context.Context, string, string, string, decimal.Decimal, decimal.Decimal) (model.ConsignmentPayable, error) {

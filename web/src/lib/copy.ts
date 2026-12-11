@@ -58,6 +58,15 @@ export const copy = {
       "Admin perlu menambahkan Kas, saldo PPOB, atau rekening di menu Saldo dulu.",
     errorGeneric: "Gagal memuat data. Pastikan Anda masih masuk dan internet stabil.",
   },
+  lakupandai: {
+    agentCommissionHint:
+      "Komisi dari jaringan agen — masuk saldo akun Lakupandai (bukan tunai pelanggan).",
+    adminFeeHint:
+      "Biaya tambahan yang dibebankan ke pelanggan — masuk Kas laci, terpisah dari komisi agen.",
+    adminCashHint: "Pilih Kas laci tempat pelanggan membayar biaya admin.",
+    marginPreview: "Perkiraan untung konter",
+    marginHint: "Komisi agen + biaya admin pelanggan.",
+  },
   jualStok: {
     pageTitle: "Jual stok",
     pageSubtitle:
@@ -80,9 +89,27 @@ export const copy = {
     fuelInterimBody:
       "Sementara: Catat → Uang keluar (Kas, Lainnya) saat beli ke SPBU/toko; Catat → Uang masuk (Kas, Bensin eceran) saat jual. Saldo Payzone tidak dipakai untuk bensin fisik.",
     marginPreview: "Perkiraan untung",
-    emptyVariantsTitle: "Belum ada data voucher",
-    emptyVariantsBody:
-      "Minta admin mengatur varian dan stok di menu Stok.",
+    emptyStokAdminHint: "Minta admin mengatur varian dan stok di menu Stok.",
+    emptyAll: {
+      title: "Belum ada varian stok",
+      body: "Admin perlu menambah varian (voucher, aksesoris, bensin, dll.) dan terima stok untuk cabang aktif.",
+    },
+    emptyAct: {
+      title: "Belum ada voucher kosong",
+      body: "Admin: tambah varian voucher kosong di menu Stok, lalu terima stok untuk cabang ini.",
+    },
+    emptyReady: {
+      title: "Belum ada voucher sudah jadi",
+      body: "Admin: tambah varian voucher sudah jadi, terima stok, dan isi HPP per lembar (FIFO).",
+    },
+    emptyAccessory: {
+      title: "Belum ada aksesoris",
+      body: "Admin: tambah varian aksesoris di menu Stok, lalu terima stok untuk cabang ini.",
+    },
+    emptyFuel: {
+      title: "Belum ada bensin eceran di stok",
+      body: "Admin: tambah varian bensin eceran di menu Stok (terima stok + bayar dari kas laci).",
+    },
   },
   profile: {
     title: "Profil akun",

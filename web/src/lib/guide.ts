@@ -28,7 +28,7 @@ export const guide = {
       "Pilih sumber dana: Kas laci, Saldo PPOB (Payzone), rekening, atau Lakupandai — sesuai dari mana uangnya.",
       "Pilih jenis transaksi: Pulsa, paket data, token PLN, dll. Ini hanya label agar laporan rapi.",
       "Uang masuk: pilih Modal dipotong dari (mis. PPOB) dan Uang masuk ke (mis. Kas) — satu simpan untuk pulsa tanpa catat dua kali. Isi harga beli dan harga jual; komisi dari selisih (bisa diubah manual). Uang keluar: satu field nominal.",
-      "Laku Pandai: untuk tarik tunai atau transfer, pakai menu khusus Laku Pandai — bukan Catat generik. Transfer mencatat saldo ke rekening atau saldo PPOB penerima + komisi ke akun Lakupandai.",
+      "Laku Pandai: tarik tunai atau transfer — komisi dari agen masuk akun Lakupandai; biaya admin ke pelanggan (jika ada) isi terpisah dan masuk Kas. Jangan pakai menu Catat untuk tarik/transfer.",
       "Titip jual: Terima titip dulu (stok), lalu Barang laku pilih dari daftar stok. Baris dengan stok habis tetap tampil — gunakan Terima lagi untuk tambah lembar, atau Edit (admin) untuk qty/catatan. Hapus (admin) hanya jika stok 0 dan tidak ada hutang modal terbuka. Uang laku masuk kas; setor modal ke penitip terpisah.",
       "Setelah simpan, sisa saldo per sumber terupdate. Riwayat transaksi tampil di bawah form.",
       "Menu Jual stok: jual voucher sudah jadi (stok fisik), act voucher fisik (kosong + isi kuota lewat PPOB), aksesoris, atau bensin eceran dari stok (jika admin sudah atur varian). Pastikan cabang aktif sudah benar sebelum jual.",

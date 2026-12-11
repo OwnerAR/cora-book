@@ -10,30 +10,36 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func (s *Service) LakupandaiTarikTunai(ctx context.Context, lakupandaiSourceID string, amount, fee decimal.Decimal, externalRef, note string) (model.Transaction, error) {
-	if amount.LessThanOrEqual(decimal.Zero) {
+type LakupandaiTarikInput struct {
+	LakupandaiSourceID string
+	Amount             decimal.Decimal
+	Fee                decimal.Decimal
+	AdminFee           decimal.Decimal
+	AdminCashSourceID  string
+	ExternalRef        string
+	Note               string
+}
+
+func (s *Service) LakupandaiTarikTunai(ctx context.Context, in LakupandaiTarikInput) (model.Transaction, error) {
+	if in.Amount.LessThanOrEqual(decimal.Zero) {
 		return model.Transaction{}, fmt.Errorf("nominal harus lebih dari nol")
 	}
-	if fee.IsNegative() {
+	if in.Fee.IsNegative() {
 		return model.Transaction{}, fmt.Errorf("komisi tidak boleh negatif")
 	}
 	bid, err := branchFromContext(ctx)
 	if err != nil {
 		return model.Transaction{}, err
 	}
-	if err := s.assertAgentSource(ctx, bid, lakupandaiSourceID); err != nil {
+	if err := s.assertAgentSource(ctx, bid, in.LakupandaiSourceID); err != nil {
 		return model.Transaction{}, err
 	}
-	return s.repo.CreateTransaction(ctx, model.CreateTransactionInput{
-		BranchID:        bid,
-		BalanceSourceID: lakupandaiSourceID,
-		Direction:       "in",
-		ProductType:     "cash_withdrawal",
-		Amount:          amount,
-		Fee:             fee,
-		ExternalRef:     strings.TrimSpace(externalRef),
-		Note:            strings.TrimSpace(note),
-	})
+	adminCashID, err := s.resolveAdminCashSource(ctx, bid, in.AdminCashSourceID, in.AdminFee)
+	if err != nil {
+		return model.Transaction{}, err
+	}
+	return s.repo.LakupandaiTarikTunai(ctx, bid, in.LakupandaiSourceID, adminCashID,
+		in.Amount, in.Fee, in.AdminFee, strings.TrimSpace(in.ExternalRef), strings.TrimSpace(in.Note))
 }
 
 type LakupandaiTransferInput struct {
@@ -41,6 +47,8 @@ type LakupandaiTransferInput struct {
 	LakupandaiSourceID string
 	Amount             decimal.Decimal
 	Commission         decimal.Decimal
+	AdminFee           decimal.Decimal
+	AdminCashSourceID  string
 	ExternalRef        string
 	Note               string
 }
@@ -69,8 +77,35 @@ func (s *Service) LakupandaiTransfer(ctx context.Context, in LakupandaiTransferI
 	if err := s.assertAgentSource(ctx, bid, in.LakupandaiSourceID); err != nil {
 		return err
 	}
-	return s.repo.LakupandaiTransfer(ctx, bid, in.BankSourceID, in.LakupandaiSourceID,
-		in.Amount, in.Commission, strings.TrimSpace(in.ExternalRef), strings.TrimSpace(in.Note))
+	adminCashID, err := s.resolveAdminCashSource(ctx, bid, in.AdminCashSourceID, in.AdminFee)
+	if err != nil {
+		return err
+	}
+	return s.repo.LakupandaiTransfer(ctx, bid, in.BankSourceID, in.LakupandaiSourceID, adminCashID,
+		in.Amount, in.Commission, in.AdminFee, strings.TrimSpace(in.ExternalRef), strings.TrimSpace(in.Note))
+}
+
+func (s *Service) resolveAdminCashSource(ctx context.Context, branchID, cashSourceID string, adminFee decimal.Decimal) (string, error) {
+	if adminFee.IsNegative() {
+		return "", fmt.Errorf("biaya admin tidak boleh negatif")
+	}
+	if !adminFee.IsPositive() {
+		return "", nil
+	}
+	if cashSourceID == "" {
+		return "", fmt.Errorf("pilih kas untuk biaya admin pelanggan")
+	}
+	src, err := s.repo.GetBalanceSource(ctx, branchID, cashSourceID)
+	if err == repository.ErrNotFound {
+		return "", fmt.Errorf("kas untuk biaya admin tidak ditemukan")
+	}
+	if err != nil {
+		return "", err
+	}
+	if src.Kind != "cash" {
+		return "", fmt.Errorf("biaya admin harus masuk ke kas laci")
+	}
+	return cashSourceID, nil
 }
 
 func (s *Service) assertAgentSource(ctx context.Context, branchID, sourceID string) error {
