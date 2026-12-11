@@ -68,6 +68,36 @@ func (s *Service) ReceiveConsignmentStock(ctx context.Context, supplierName, pro
 		strings.TrimSpace(supplierName), strings.TrimSpace(productName), strings.TrimSpace(note), qty)
 }
 
+func (s *Service) DeleteConsignmentStock(ctx context.Context, id string) error {
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return err
+	}
+	row, err := s.repo.GetConsignmentStock(ctx, bid, id)
+	if err == repository.ErrNotFound {
+		return fmt.Errorf("stok tidak ditemukan")
+	}
+	if err != nil {
+		return err
+	}
+	if row.Qty > 0 {
+		return fmt.Errorf("hanya baris stok habis yang bisa dihapus")
+	}
+	open, err := s.repo.HasOpenConsignmentPayableForStock(ctx, bid, id)
+	if err != nil {
+		return err
+	}
+	if open {
+		return fmt.Errorf("masih ada hutang modal — setor atau selesaikan dulu")
+	}
+	if err := s.repo.DeleteConsignmentStock(ctx, bid, id); err == repository.ErrNotFound {
+		return fmt.Errorf("stok tidak ditemukan atau belum habis")
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
 func (s *Service) PatchConsignmentStock(ctx context.Context, id string, qty int, note string) (model.ConsignmentStock, error) {
 	if qty < 0 {
 		return model.ConsignmentStock{}, fmt.Errorf("stok tidak boleh negatif")

@@ -37,11 +37,17 @@ type Repository interface {
 	ListConsignmentStock(ctx context.Context, branchID string, includeZero bool) ([]model.ConsignmentStock, error)
 	ReceiveConsignmentStock(ctx context.Context, branchID, supplierName, productName, note string, qty int) (model.ConsignmentStock, error)
 	PatchConsignmentStock(ctx context.Context, branchID, id string, qty int, note string) (model.ConsignmentStock, error)
+	GetConsignmentStock(ctx context.Context, branchID, id string) (model.ConsignmentStock, error)
+	HasOpenConsignmentPayableForStock(ctx context.Context, branchID, stockID string) (bool, error)
+	DeleteConsignmentStock(ctx context.Context, branchID, stockID string) error
 	ListBranchLoans(ctx context.Context, status, branchID string) ([]model.BranchLoan, error)
 	DisburseBranchLoan(ctx context.Context, in model.BranchLoanDisburseInput) (model.BranchLoan, error)
 	SettleBranchLoan(ctx context.Context, loanID, borrowerBalanceSourceID, externalRef, note string) (model.BranchLoan, error)
 	VoidTransactionGroup(ctx context.Context, branchID, anchorID, userID, reason string) (model.TransactionCorrectionResult, error)
 	RefundTransaction(ctx context.Context, branchID, anchorInID, balanceSourceID string, amount decimal.Decimal, note, reason string) (model.TransactionCorrectionResult, error)
+	ListReconciliationOverview(ctx context.Context, asOf time.Time) ([]model.ReconciliationOverviewRow, error)
+	ListReconciliationBranch(ctx context.Context, branchID string, asOf time.Time) ([]model.ReconciliationAccountRow, error)
+	UpsertReconciliationStated(ctx context.Context, branchID string, asOf time.Time, userID string, entries []model.ReconciliationStatedEntry) error
 }
 
 func branchFromContext(ctx context.Context) (string, error) {

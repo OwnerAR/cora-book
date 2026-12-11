@@ -47,11 +47,52 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Patch("/fee-recommendations/{id}", h.patchFeeRecommendation)
 	r.Delete("/fee-recommendations/{id}", h.deleteFeeRecommendation)
 	r.Patch("/consignment/stock/{id}", h.patchConsignmentStock)
+	r.Delete("/consignment/stock/{id}", h.deleteConsignmentStock)
 	r.Get("/branch-loans", h.listBranchLoans)
 	r.Post("/branch-loans", h.createBranchLoan)
 	r.Post("/branch-loans/{id}/settle", h.settleBranchLoan)
 	r.Post("/transactions/{id}/void", h.voidTransaction)
 	r.Post("/transactions/{id}/refund", h.refundTransaction)
+	r.Get("/reconciliation/overview", h.reconciliationOverview)
+	r.Get("/reconciliation", h.reconciliationBranch)
+	r.Put("/reconciliation/stated", h.putReconciliationStated)
+}
+
+func (h *AdminHandler) reconciliationOverview(w http.ResponseWriter, r *http.Request) {
+	list, err := h.book.ReconciliationOverview(r.Context(), r.URL.Query().Get("asOf"))
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (h *AdminHandler) reconciliationBranch(w http.ResponseWriter, r *http.Request) {
+	list, err := h.book.ReconciliationBranch(r.Context(), r.URL.Query().Get("branchId"), r.URL.Query().Get("asOf"))
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type putReconciliationStatedBody struct {
+	AsOf     string                               `json:"asOf"`
+	BranchID string                               `json:"branchId"`
+	Entries  []model.ReconciliationStatedEntry    `json:"entries"`
+}
+
+func (h *AdminHandler) putReconciliationStated(w http.ResponseWriter, r *http.Request) {
+	var body putReconciliationStatedBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if err := h.book.SaveReconciliationStated(r.Context(), body.BranchID, body.AsOf, body.Entries); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 type patchConsignmentStockBody struct {
@@ -72,6 +113,15 @@ func (h *AdminHandler) patchConsignmentStock(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	writeJSON(w, http.StatusOK, s)
+}
+
+func (h *AdminHandler) deleteConsignmentStock(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if err := h.book.DeleteConsignmentStock(r.Context(), id); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (h *AdminHandler) listBranches(w http.ResponseWriter, r *http.Request) {

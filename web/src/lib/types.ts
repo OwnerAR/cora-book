@@ -52,6 +52,24 @@ export type BalanceSourceAdmin = {
   currentBalance: string;
 };
 
+export type ReconciliationOverviewRow = {
+  branchId: string;
+  branchName: string;
+  negativeCount: number;
+  varianceCount: number;
+};
+
+export type ReconciliationAccountRow = {
+  balanceSourceId: string;
+  name: string;
+  kind: string;
+  computedBalance: string;
+  statedBalance?: string;
+  variance?: string;
+  note?: string;
+  isNegative: boolean;
+};
+
 export type ConsignmentPayable = {
   id: string;
   branchId: string;

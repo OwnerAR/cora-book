@@ -24,6 +24,7 @@ import {
   getConsignmentPayables,
   getConsignmentStock,
   getMe,
+  deleteAdminConsignmentStock,
   patchAdminConsignmentStock,
   receiveConsignmentStock,
   recordConsignmentSale,
@@ -53,10 +54,11 @@ function TitipJualContent() {
   const [editQty, setEditQty] = useState("0");
   const [editNote, setEditNote] = useState("");
   const [receiveOpen, setReceiveOpen] = useState(false);
+  const [receiveAgain, setReceiveAgain] = useState(false);
   const [stockSearch, setStockSearch] = useState("");
 
-  const loadStock = useCallback(async (all: boolean) => {
-    setStock(await getConsignmentStock(all));
+  const loadStock = useCallback(async () => {
+    setStock(await getConsignmentStock());
   }, []);
 
   const loadPayables = useCallback(async () => {
@@ -71,7 +73,7 @@ function TitipJualContent() {
       setSources(b);
       const cash = b.find((x) => x.kind === "cash");
       if (cash) setCashId(cash.id);
-      await loadStock(u.role === "admin");
+      await loadStock();
       await loadPayables();
     } catch (e) {
       if (isActive()) {
@@ -109,7 +111,8 @@ function TitipJualContent() {
       setRecvQty("1");
       setRecvNote("");
       setReceiveOpen(false);
-      await loadStock(me?.role === "admin");
+      setReceiveAgain(false);
+      await loadStock();
     } catch (e) {
       flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
@@ -133,7 +136,7 @@ function TitipJualContent() {
       setSaleAmount("");
       setCommission("");
       setStockId("");
-      await loadStock(me?.role === "admin");
+      await loadStock();
       await loadPayables();
     } catch (e) {
       flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
@@ -156,10 +159,48 @@ function TitipJualContent() {
     }
   }
 
+  function openReceiveNew() {
+    setReceiveAgain(false);
+    setRecvSupplier("");
+    setRecvProduct("");
+    setRecvQty("1");
+    setRecvNote("");
+    setReceiveOpen(true);
+  }
+
+  function openReceiveAgain(s: ConsignmentStock) {
+    setReceiveAgain(true);
+    setRecvSupplier(s.supplierName);
+    setRecvProduct(s.productName);
+    setRecvQty("1");
+    setRecvNote("");
+    setReceiveOpen(true);
+  }
+
   function openEdit(s: ConsignmentStock) {
     setEditRow(s);
     setEditQty(String(s.qty));
     setEditNote(s.note ?? "");
+  }
+
+  async function onDeleteStock(s: ConsignmentStock) {
+    if (
+      !confirm(
+        `Hapus baris stok "${s.supplierName} — ${s.productName}" dari daftar?`,
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    try {
+      await deleteAdminConsignmentStock(s.id);
+      flash.showSuccess("Baris stok dihapus");
+      await loadStock();
+    } catch (e) {
+      flash.showError(e instanceof Error ? e.message : "Gagal menghapus");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function onSaveEdit(e: React.FormEvent) {
@@ -173,7 +214,7 @@ function TitipJualContent() {
       });
       setEditRow(null);
       flash.showSuccess("Stok diperbarui");
-      await loadStock(true);
+      await loadStock();
     } catch (e) {
       flash.showError(e instanceof Error ? e.message : "Gagal memperbarui");
     } finally {
@@ -194,15 +235,18 @@ function TitipJualContent() {
           onChange={setStockSearch}
           placeholder={copy.admin.searchPlaceholder}
         />
-        <Button type="button" onClick={() => setReceiveOpen(true)}>
+        <Button type="button" onClick={openReceiveNew}>
           + {copy.admin.receiveTitip}
         </Button>
       </div>
 
       <FormModal
         open={receiveOpen}
-        title="Terima titip"
-        onClose={() => setReceiveOpen(false)}
+        title={receiveAgain ? "Terima lagi" : "Terima titip"}
+        onClose={() => {
+          setReceiveOpen(false);
+          setReceiveAgain(false);
+        }}
         onSubmit={onReceive}
         submitting={saving}
       >
@@ -210,6 +254,7 @@ function TitipJualContent() {
           <input
             id="recv-supplier"
             required
+            readOnly={receiveAgain}
             className={inputClassName()}
             value={recvSupplier}
             onChange={(e) => setRecvSupplier(e.target.value)}
@@ -219,6 +264,7 @@ function TitipJualContent() {
           <input
             id="recv-product"
             required
+            readOnly={receiveAgain}
             className={inputClassName()}
             value={recvProduct}
             onChange={(e) => setRecvProduct(e.target.value)}
@@ -248,23 +294,48 @@ function TitipJualContent() {
           {filteredStock.map((s) => (
             <li
               key={s.id}
-              className="flex items-center justify-between gap-2 px-4 py-3 text-sm"
+              className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
                 <p className="font-medium text-zinc-900">
                   {s.supplierName} — {s.productName}
                 </p>
-                <p className="text-zinc-600">Qty: {s.qty}</p>
+                <p className="text-zinc-600">
+                  {s.qty > 0 ? (
+                    <>Qty: {s.qty}</>
+                  ) : (
+                    <span className="text-zinc-500">{copy.consignmentOutOfStock}</span>
+                  )}
+                </p>
               </div>
-              {me?.role === "admin" && (
+              <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
                   className="text-zinc-700 underline"
-                  onClick={() => openEdit(s)}
+                  onClick={() => openReceiveAgain(s)}
                 >
-                  Koreksi
+                  Terima lagi
                 </button>
-              )}
+                {me?.role === "admin" && (
+                  <>
+                    <button
+                      type="button"
+                      className="text-zinc-700 underline"
+                      onClick={() => openEdit(s)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={s.qty > 0 || saving}
+                      className="text-zinc-700 underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-40"
+                      onClick={() => void onDeleteStock(s)}
+                    >
+                      Hapus
+                    </button>
+                  </>
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -382,7 +453,7 @@ function TitipJualContent() {
 
       <Modal
         open={editRow !== null}
-        title="Koreksi stok (admin)"
+        title="Edit stok (admin)"
         onClose={() => setEditRow(null)}
       >
         <form onSubmit={onSaveEdit} className="flex flex-col gap-3">

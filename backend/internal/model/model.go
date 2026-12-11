@@ -60,6 +60,30 @@ type BalanceSourceAdmin struct {
 	CurrentBalance  decimal.Decimal `json:"currentBalance"`
 }
 
+type ReconciliationOverviewRow struct {
+	BranchID      string `json:"branchId"`
+	BranchName    string `json:"branchName"`
+	NegativeCount int    `json:"negativeCount"`
+	VarianceCount int    `json:"varianceCount"`
+}
+
+type ReconciliationAccountRow struct {
+	BalanceSourceID string           `json:"balanceSourceId"`
+	Name            string           `json:"name"`
+	Kind            string           `json:"kind"`
+	ComputedBalance decimal.Decimal  `json:"computedBalance"`
+	StatedBalance   *decimal.Decimal `json:"statedBalance,omitempty"`
+	Variance        *decimal.Decimal `json:"variance,omitempty"`
+	Note            string           `json:"note,omitempty"`
+	IsNegative      bool             `json:"isNegative"`
+}
+
+type ReconciliationStatedEntry struct {
+	BalanceSourceID string          `json:"balanceSourceId"`
+	StatedBalance   decimal.Decimal `json:"statedBalance"`
+	Note            string          `json:"note,omitempty"`
+}
+
 type ReportSummaryDay struct {
 	Date             string          `json:"date"`
 	TotalIn          decimal.Decimal `json:"totalIn"`

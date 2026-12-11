@@ -162,6 +162,9 @@ func (r *Repository) insertCorrectionRowTx(
 	saleGroupID *string, correctsID, correctionGroupID, productType string,
 ) (model.Transaction, error) {
 	if in.Direction == "out" && !productTypeSkipsBalanceGuard(productType) {
+		if err := r.lockBalanceSourceTx(ctx, tx, branchID, in.BalanceSourceID); err != nil {
+			return model.Transaction{}, err
+		}
 		if err := r.ensureSufficientBalance(ctx, tx, branchID, in.BalanceSourceID, outflowTotal(in.Amount, in.Fee)); err != nil {
 			return model.Transaction{}, err
 		}
@@ -397,7 +400,13 @@ func (r *Repository) RefundTransaction(ctx context.Context, branchID, anchorInID
 		return model.TransactionCorrectionResult{}, fmt.Errorf("nominal refund harus lebih dari nol")
 	}
 
-	row, err := r.loadCorrectionTxRow(ctx, r.pool, branchID, anchorInID)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return model.TransactionCorrectionResult{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	row, err := r.loadCorrectionTxRow(ctx, tx, branchID, anchorInID)
 	if err != nil {
 		return model.TransactionCorrectionResult{}, fmt.Errorf("transaksi tidak ditemukan")
 	}
@@ -409,6 +418,16 @@ func (r *Repository) RefundTransaction(ctx context.Context, branchID, anchorInID
 	}
 	if nonVoidableProductTypes[row.ProductType] || row.ProductType == model.ProductTypeKoreksiBatal {
 		return model.TransactionCorrectionResult{}, fmt.Errorf("transaksi ini tidak bisa di-refund")
+	}
+
+	var lockedID string
+	err = tx.QueryRow(ctx, `
+		SELECT id::text FROM transactions
+		WHERE id = $1 AND branch_id = $2::uuid AND status = 'active'
+		FOR UPDATE
+	`, anchorInID, branchID).Scan(&lockedID)
+	if err != nil {
+		return model.TransactionCorrectionResult{}, fmt.Errorf("transaksi tidak ditemukan")
 	}
 
 	sourceID := balanceSourceID
@@ -423,8 +442,9 @@ func (r *Repository) RefundTransaction(ctx context.Context, branchID, anchorInID
 		return model.TransactionCorrectionResult{}, fmt.Errorf("sumber saldo tidak ditemukan")
 	}
 
+	maxRefundable := row.Amount.Add(row.Fee)
 	var refunded decimal.Decimal
-	err = r.pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		SELECT COALESCE(SUM(amount), 0)
 		FROM transactions
 		WHERE corrects_transaction_id = $1::uuid AND product_type = $2 AND status = 'active'
@@ -432,7 +452,7 @@ func (r *Repository) RefundTransaction(ctx context.Context, branchID, anchorInID
 	if err != nil {
 		return model.TransactionCorrectionResult{}, err
 	}
-	if refunded.Add(amount).GreaterThan(row.Amount) {
+	if refunded.Add(amount).GreaterThan(maxRefundable) {
 		return model.TransactionCorrectionResult{}, fmt.Errorf("nominal refund melebihi uang masuk pada transaksi ini")
 	}
 
@@ -449,11 +469,6 @@ func (r *Repository) RefundTransaction(ctx context.Context, branchID, anchorInID
 	}
 
 	correctionGroupID := uuid.New().String()
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return model.TransactionCorrectionResult{}, err
-	}
-	defer tx.Rollback(ctx)
 
 	refund, err := r.insertCorrectionRowTx(ctx, tx, branchID, model.CreateTransactionInput{
 		BalanceSourceID: sourceID,

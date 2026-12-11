@@ -253,6 +253,9 @@ func (r *Repository) insertTransactionTx(ctx context.Context, tx pgx.Tx, in mode
 
 func (r *Repository) insertTransactionTxReturningID(ctx context.Context, tx pgx.Tx, in model.CreateTransactionInput, saleGroupID *string) (string, error) {
 	if in.Direction == "out" && !productTypeSkipsBalanceGuard(in.ProductType) {
+		if err := r.lockBalanceSourceTx(ctx, tx, in.BranchID, in.BalanceSourceID); err != nil {
+			return "", err
+		}
 		if err := r.ensureSufficientBalance(ctx, tx, in.BranchID, in.BalanceSourceID, outflowTotal(in.Amount, in.Fee)); err != nil {
 			return "", err
 		}

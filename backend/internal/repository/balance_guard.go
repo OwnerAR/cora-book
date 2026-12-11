@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -36,6 +37,19 @@ func (r *Repository) currentBalanceQueryRow(ctx context.Context, q rowQuerier, b
 		return bal, name, err
 	}
 	return bal, name, nil
+}
+
+func (r *Repository) lockBalanceSourceTx(ctx context.Context, tx pgx.Tx, branchID, sourceID string) error {
+	var id string
+	err := tx.QueryRow(ctx, `
+		SELECT id::text FROM balance_sources
+		WHERE id = $1 AND branch_id = $2::uuid
+		FOR UPDATE
+	`, sourceID, branchID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
 }
 
 func (r *Repository) ensureSufficientBalance(ctx context.Context, q rowQuerier, branchID, sourceID string, need decimal.Decimal) error {

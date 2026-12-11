@@ -42,7 +42,8 @@ func (h *Handler) consignmentSale(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) listConsignmentStock(w http.ResponseWriter, r *http.Request) {
-	includeZero := r.URL.Query().Get("all") == "1"
+	// Default: semua baris termasuk qty=0. ?saleOnly=1 untuk dropdown laku saja.
+	includeZero := r.URL.Query().Get("saleOnly") != "1"
 	list, err := h.svc.ListConsignmentStock(r.Context(), includeZero)
 	if err != nil {
 		h.fail(w, err)

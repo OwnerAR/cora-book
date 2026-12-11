@@ -78,33 +78,38 @@ func (r *Repository) ListTransactions(ctx context.Context, branchID string, limi
 }
 
 func (r *Repository) CreateTransaction(ctx context.Context, in model.CreateTransactionInput) (model.Transaction, error) {
-	if in.Direction == "out" && !productTypeSkipsBalanceGuard(in.ProductType) {
-		if err := r.ensureSufficientBalance(ctx, r.pool, in.BranchID, in.BalanceSourceID, outflowTotal(in.Amount, in.Fee)); err != nil {
-			return model.Transaction{}, err
-		}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return model.Transaction{}, err
 	}
+	defer tx.Rollback(ctx)
+
+	txID, err := r.insertTransactionTxReturningID(ctx, tx, in, nil)
+	if err != nil {
+		return model.Transaction{}, err
+	}
+
 	var t model.Transaction
 	var sourceName string
-	err := r.pool.QueryRow(ctx, `
-		INSERT INTO transactions (
-			branch_id, balance_source_id, direction, product_type, amount, fee, external_ref, note
-		) VALUES ($1::uuid, $2, $3::transaction_direction, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''))
-		RETURNING id::text, balance_source_id::text, direction::text, product_type,
+	err = tx.QueryRow(ctx, `
+		SELECT id::text, balance_source_id::text, direction::text, product_type,
 			amount, fee, COALESCE(external_ref, ''), COALESCE(note, ''), created_at
-	`, in.BranchID, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note).Scan(
+		FROM transactions WHERE id = $1::uuid
+	`, txID).Scan(
 		&t.ID, &t.BalanceSourceID, &t.Direction, &t.ProductType,
 		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt,
 	)
 	if err != nil {
-		return t, err
+		return model.Transaction{}, err
 	}
-	err = r.pool.QueryRow(ctx, `
+	_ = tx.QueryRow(ctx, `
 		SELECT name FROM balance_sources WHERE id = $1 AND branch_id = $2::uuid
 	`, in.BalanceSourceID, in.BranchID).Scan(&sourceName)
-	if err != nil {
-		return t, nil
-	}
 	t.BalanceSource = sourceName
+
+	if err := tx.Commit(ctx); err != nil {
+		return model.Transaction{}, err
+	}
 	return t, nil
 }
 

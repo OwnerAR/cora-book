@@ -223,7 +223,7 @@ function AdminLaporanContent() {
     const anchor = refundAnchorForGroup(detailTarget, detailGroup);
     if (!anchor) return;
     setRefundTarget(anchor);
-    setRefundAmount(anchor.amount);
+    setRefundAmount(String(transactionTotalAmount(anchor)));
     setRefundSourceId(anchor.balanceSourceId);
     setRefundNote("");
     setDetailTarget(null);
@@ -278,7 +278,9 @@ function AdminLaporanContent() {
           <h2 className="text-sm font-semibold">Hari ini ({today.date})</h2>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
             <div>
-              <dt className="text-zinc-500">Uang masuk</dt>
+              <dt className="text-zinc-500" title={a.laporanTotalInHint}>
+                Uang masuk (nominal)
+              </dt>
               <dd className="font-medium text-success">
                 {formatRupiah(today.totalIn)}
               </dd>
@@ -326,6 +328,10 @@ function AdminLaporanContent() {
           </tbody>
         </table>
       </section>
+
+      {rows.length >= 500 && (
+        <p className="mt-6 text-sm text-amber-800">{a.laporanTransactionLimitHint}</p>
+      )}
 
       <section className="mt-6 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
         <h2 className="border-b px-4 py-3 text-sm font-semibold">

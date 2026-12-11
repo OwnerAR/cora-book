@@ -87,6 +87,31 @@ func (r *Repository) PatchConsignmentStock(ctx context.Context, branchID, id str
 	return s, err
 }
 
+func (r *Repository) HasOpenConsignmentPayableForStock(ctx context.Context, branchID, stockID string) (bool, error) {
+	var exists bool
+	err := r.pool.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM consignment_payables
+			WHERE branch_id = $1::uuid AND consignment_stock_id = $2::uuid AND status = 'open'
+		)
+	`, branchID, stockID).Scan(&exists)
+	return exists, err
+}
+
+func (r *Repository) DeleteConsignmentStock(ctx context.Context, branchID, stockID string) error {
+	tag, err := r.pool.Exec(ctx, `
+		DELETE FROM consignment_stock
+		WHERE id = $1::uuid AND branch_id = $2::uuid AND qty = 0
+	`, stockID, branchID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 func (r *Repository) DecrementConsignmentStockTx(ctx context.Context, tx pgx.Tx, branchID, stockID string) (model.ConsignmentStock, error) {
 	var s model.ConsignmentStock
 	err := tx.QueryRow(ctx, `

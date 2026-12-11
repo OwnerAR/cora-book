@@ -269,10 +269,15 @@ export const lakupandaiTransfer = (body: {
     body: JSON.stringify(body),
   });
 
-export const getConsignmentStock = (all = false) =>
+export const getConsignmentStock = (saleOnly = false) =>
   apiList<ConsignmentStock>(
-    `/api/consignment/stock${all ? "?all=1" : ""}`,
+    `/api/consignment/stock${saleOnly ? "?saleOnly=1" : ""}`,
   );
+
+export const deleteAdminConsignmentStock = (id: string) =>
+  api<{ ok: boolean }>(`/api/admin/consignment/stock/${id}`, {
+    method: "DELETE",
+  });
 
 export const receiveConsignmentStock = (body: {
   supplierName: string;
@@ -333,6 +338,29 @@ export const setTargetBalance = (
   api<Transaction>(`/api/admin/balance-sources/${id}/set-balance`, {
     method: "POST",
     body: JSON.stringify({ targetBalance, note }),
+  });
+
+export const getReconciliationOverview = (asOf?: string) =>
+  apiList<import("@/lib/types").ReconciliationOverviewRow>(
+    `/api/admin/reconciliation/overview${asOf ? `?asOf=${encodeURIComponent(asOf)}` : ""}`,
+  );
+
+export const getReconciliationBranch = (branchId: string, asOf?: string) => {
+  const q = new URLSearchParams({ branchId });
+  if (asOf) q.set("asOf", asOf);
+  return apiList<import("@/lib/types").ReconciliationAccountRow>(
+    `/api/admin/reconciliation?${q.toString()}`,
+  );
+};
+
+export const putReconciliationStated = (body: {
+  asOf?: string;
+  branchId: string;
+  entries: { balanceSourceId: string; statedBalance: string; note?: string }[];
+}) =>
+  api<{ ok: boolean }>("/api/admin/reconciliation/stated", {
+    method: "PUT",
+    body: JSON.stringify(body),
   });
 
 export const createTransaction = (payload: CreateTransactionPayload) =>

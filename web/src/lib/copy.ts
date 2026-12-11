@@ -18,6 +18,7 @@ export const productTypeHints: Record<string, string> = {
 };
 
 export const copy = {
+  consignmentOutOfStock: "Stok habis",
   footerLine: "© 2026 ETAN — Qora Book untuk konter Anda",
   login: {
     emailPlaceholder: "kasir@konteranda.com",
@@ -137,6 +138,10 @@ export const copy = {
     smtpFromHint: "Alamat yang tampil sebagai pengirim OTP.",
     smtpTestHint: "Kirim email percobaan untuk memastikan OTP bisa terkirim.",
     laporanFromHint: "Awal rentang laporan (termasuk hari ini).",
+    laporanTotalInHint:
+      "Jumlah kolom nominal masuk (belum termasuk komisi di kolom fee). Untuk arus kas ke akun, lihat dampak saldo per baris.",
+    laporanTransactionLimitHint:
+      "Menampilkan paling banyak 500 transaksi terbaru dalam rentang — persempit tanggal jika ada yang hilang.",
     laporanVoidHint:
       "Batalkan = salah catat: transaksi jadi Dibatalkan (saldo & stok dibalik, tanpa baris pembalik baru). Refund = uang keluar ke pelanggan; stok tetap terjual.",
     laporanVoidReasonHint: "Jelaskan kenapa transaksi dibatalkan — untuk jejak admin.",
@@ -147,6 +152,12 @@ export const copy = {
     laporanBalanceImpact: "Dampak saldo",
     laporanAuditSaldoHint:
       "Jika saldo masih salah (mis. setelah batalkan versi lama), jalankan scripts/fix-legacy-koreksi-batal.sql lalu sesuaikan di menu Saldo bila perlu.",
+    reconSubtitle:
+      "Cocokkan saldo Qora dengan Payzone/kas fisik — simpan snapshot riil per tanggal.",
+    reconDateHint: "Tanggal untuk menyimpan saldo riil yang Anda ketik (bukan historis transaksi).",
+    reconComputedHint:
+      "Saldo Qora dihitung dari transaksi aktif saat ini. Isi saldo riil dari app/rekening, lalu Simpan atau Sesuaikan.",
+    reconAdjustNote: "Rekonsiliasi — selaraskan dengan saldo riil",
     variantNameHint: "Nama yang muncul di layar kasir, mis. Voucher kosong XL.",
     variantCostHint: "HPP / modal per lembar dalam rupiah.",
     profileActHint: "Shortcut di menu Voucher — isi nominal PPOB & jual otomatis.",

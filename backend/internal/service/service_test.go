@@ -96,6 +96,24 @@ func (fakeRepo) ReceiveConsignmentStock(context.Context, string, string, string,
 func (fakeRepo) PatchConsignmentStock(context.Context, string, string, int, string) (model.ConsignmentStock, error) {
 	return model.ConsignmentStock{}, nil
 }
+func (fakeRepo) GetConsignmentStock(context.Context, string, string) (model.ConsignmentStock, error) {
+	return model.ConsignmentStock{}, nil
+}
+func (fakeRepo) HasOpenConsignmentPayableForStock(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+func (fakeRepo) DeleteConsignmentStock(context.Context, string, string) error {
+	return nil
+}
+func (fakeRepo) ListReconciliationOverview(context.Context, time.Time) ([]model.ReconciliationOverviewRow, error) {
+	return nil, nil
+}
+func (fakeRepo) ListReconciliationBranch(context.Context, string, time.Time) ([]model.ReconciliationAccountRow, error) {
+	return nil, nil
+}
+func (fakeRepo) UpsertReconciliationStated(context.Context, string, time.Time, string, []model.ReconciliationStatedEntry) error {
+	return nil
+}
 func (fakeRepo) ListBranchLoans(context.Context, string, string) ([]model.BranchLoan, error) {
 	return nil, nil
 }
