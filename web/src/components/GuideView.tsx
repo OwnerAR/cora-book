@@ -8,12 +8,14 @@ function SectionBlock({ section }: { section: GuideSection }) {
     <section className="rounded-xl border border-border bg-surface p-5">
       <h2 className="text-lg font-semibold text-foreground">{section.title}</h2>
       {section.intro && (
-        <p className="mt-2 text-sm text-muted leading-relaxed">{section.intro}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted dark:text-foreground/85">
+          {section.intro}
+        </p>
       )}
       {section.steps && section.steps.length > 0 && (
-        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-foreground">
+        <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm text-foreground marker:text-brand dark:marker:text-brand">
           {section.steps.map((step) => (
-            <li key={step} className="leading-relaxed">
+            <li key={step} className="leading-relaxed text-foreground/95">
               {step}
             </li>
           ))}

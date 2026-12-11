@@ -12,8 +12,9 @@ import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
+import { Alert } from "@/components/ui/Alert";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
-import { SearchInput } from "@/components/ui/SearchInput";
+import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { DataTable } from "@/components/ui/TableSection";
 import { copy } from "@/lib/copy";
 import {
@@ -181,42 +182,51 @@ function AdminPinjamSaldoContent() {
   }
 
   return (
-    <AppPage width="wide">
+    <AppPage>
       <PageHeader title={a.pinjamSaldoTitle} subtitle={a.pinjamSaldoSubtitle} />
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" onClick={() => openLoanForm()}>
-            Pinjamkan saldo ke cabang lain
-          </Button>
-          <select
-            className={selectClassName()}
-            value={statusFilter}
-            onChange={(e) => {
-              const v = e.target.value as "open" | "settled";
-              setStatusFilter(v);
-              void getBranchLoans(v).then(setLoans);
-            }}
-          >
-            <option value="open">Terutang</option>
-            <option value="settled">Lunas</option>
-          </select>
-        </div>
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Cari cabang atau akun…"
-          className="sm:max-w-xs"
-        />
+      <div className="mt-4">
+        <Alert variant="info">
+          <p className="font-medium">{a.pinjamSaldoFlowIntro}</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            {a.pinjamSaldoFlowSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </Alert>
       </div>
+
+      <AdminPageToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Cari cabang atau akun…"
+        className="mb-4"
+      >
+        <Button type="button" size="sm" onClick={() => openLoanForm()}>
+          + {a.pinjamSaldoCreateButton}
+        </Button>
+        <select
+          className={`${selectClassName()} min-h-8 w-auto py-1 text-sm`}
+          value={statusFilter}
+          aria-label="Filter status pinjaman"
+          onChange={(e) => {
+            const v = e.target.value as "open" | "settled";
+            setStatusFilter(v);
+            void getBranchLoans(v).then(setLoans);
+          }}
+        >
+          <option value="open">Belum lunas</option>
+          <option value="settled">Sudah lunas</option>
+        </select>
+      </AdminPageToolbar>
 
       <div className={tablePanel}>
         <DataTable>
           <thead className={tableThead}>
             <tr>
-              <th className={tableTh}>Dari</th>
-              <th className={tableTh}>Ke</th>
-              <th className={tableTh}>Akun</th>
+              <th className={tableTh}>{a.pinjamSaldoTableLender}</th>
+              <th className={tableTh}>{a.pinjamSaldoTableBorrower}</th>
+              <th className={tableTh}>{a.pinjamSaldoTableAccounts}</th>
               <th className={tableTh}>Nominal</th>
               <th className={tableTh}>Status</th>
               <th className={tableTh} />
@@ -225,16 +235,28 @@ function AdminPinjamSaldoContent() {
           <tbody>
             {filtered.map((l) => (
               <tr key={l.id} className={tableRow}>
-                <td className={tableTd}>{l.fromBranchName}</td>
-                <td className={tableTd}>{l.toBranchName}</td>
+                <td className={tableTd}>
+                  <span className="font-medium">{l.fromBranchName}</span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    Uang keluar
+                  </span>
+                </td>
+                <td className={tableTd}>
+                  <span className="font-medium">{l.toBranchName}</span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    Uang masuk
+                  </span>
+                </td>
                 <td className={`${tableTd} text-muted`}>
-                  {l.fromBalanceSourceName} → {l.toBalanceSourceName}
+                  {l.fromBalanceSourceName}
+                  <span className="mx-1 text-foreground">→</span>
+                  {l.toBalanceSourceName}
                 </td>
                 <td className={`${tableTd} font-medium`}>
                   {formatRupiah(l.amount)}
                 </td>
                 <td className={tableTd}>
-                  {l.status === "open" ? "Terutang" : "Lunas"}
+                  {l.status === "open" ? "Belum lunas" : "Lunas"}
                 </td>
                 <td className={`${tableTd} text-right`}>
                   {l.status === "open" && (
@@ -257,7 +279,9 @@ function AdminPinjamSaldoContent() {
             {filtered.length === 0 && (
               <tr>
                 <td colSpan={6} className={`${tableTd} py-8 text-center text-muted`}>
-                  Belum ada data pinjaman untuk filter ini.
+                  {statusFilter === "open"
+                    ? "Tidak ada pinjaman yang belum lunas."
+                    : "Belum ada pinjaman yang sudah lunas."}
                 </td>
               </tr>
             )}
@@ -268,12 +292,17 @@ function AdminPinjamSaldoContent() {
       <FormModal
         open={loanOpen}
         onClose={() => setLoanOpen(false)}
-        title="Pinjamkan saldo ke cabang lain"
+        title={a.pinjamSaldoCreateButton}
         onSubmit={onSubmitLoan}
-        submitLabel="Simpan"
+        submitLabel="Simpan pinjaman"
         submitting={saving}
       >
-        <Field label="Dari cabang (peminjam)" htmlFor="from-branch">
+        <p className="text-sm font-medium text-foreground">Pemberi pinjaman</p>
+        <Field
+          label={a.pinjamSaldoLenderBranch}
+          htmlFor="from-branch"
+          hint={a.pinjamSaldoLenderBranchHint}
+        >
           <select
             id="from-branch"
             className={selectClassName()}
@@ -289,7 +318,7 @@ function AdminPinjamSaldoContent() {
             ))}
           </select>
         </Field>
-        <Field label="Akun sumber di cabang peminjam" htmlFor="from-source">
+        <Field label={a.pinjamSaldoLenderAccount} htmlFor="from-source">
           <select
             id="from-source"
             className={selectClassName()}
@@ -305,7 +334,15 @@ function AdminPinjamSaldoContent() {
             ))}
           </select>
         </Field>
-        <Field label="Ke cabang (penerima)" htmlFor="to-branch">
+
+        <p className="mt-2 text-sm font-medium text-foreground">
+          Penerima pinjaman
+        </p>
+        <Field
+          label={a.pinjamSaldoBorrowerBranch}
+          htmlFor="to-branch"
+          hint={a.pinjamSaldoBorrowerBranchHint}
+        >
           <select
             id="to-branch"
             className={selectClassName()}
@@ -323,7 +360,7 @@ function AdminPinjamSaldoContent() {
               ))}
           </select>
         </Field>
-        <Field label="Akun tujuan di cabang penerima" htmlFor="to-source">
+        <Field label={a.pinjamSaldoBorrowerAccount} htmlFor="to-source">
           <select
             id="to-source"
             className={selectClassName()}
@@ -333,11 +370,13 @@ function AdminPinjamSaldoContent() {
           >
             {toSources.map((s) => (
               <option key={s.id} value={s.id}>
-                {balanceSourceOptionLabel(s)}
+                {balanceSourceOptionLabel(s)} — sisa{" "}
+                {formatRupiah(s.currentBalance)}
               </option>
             ))}
           </select>
         </Field>
+
         <Field label="Nominal (Rp)" htmlFor="loan-amount" hint={a.pinjamSaldoAmountHint}>
           <input
             id="loan-amount"
@@ -350,7 +389,7 @@ function AdminPinjamSaldoContent() {
             required
           />
         </Field>
-        <Field label="ID transaksi / bukti" htmlFor="loan-ref" hint={a.pinjamSaldoRefHint}>
+        <Field label="ID transaksi / bukti" htmlFor="loan-ref" hint={a.pinjamSaldoRefHint} optional>
           <input
             id="loan-ref"
             className={inputClassName()}
@@ -358,7 +397,7 @@ function AdminPinjamSaldoContent() {
             onChange={(e) => setExternalRef(e.target.value)}
           />
         </Field>
-        <Field label="Catatan" htmlFor="loan-note">
+        <Field label="Catatan" htmlFor="loan-note" optional>
           <input
             id="loan-note"
             className={inputClassName()}
@@ -377,16 +416,27 @@ function AdminPinjamSaldoContent() {
             : "Pelunasan"
         }
         onSubmit={onSettle}
-        submitLabel="Catat pelunasan"
+        submitLabel="Simpan pelunasan"
         submitting={saving}
       >
         {settleTarget && (
-          <p className="mb-3 text-sm text-slate-600">
-            Dari {settleTarget.toBranchName} ke {settleTarget.fromBranchName}{" "}
-            ({settleTarget.toBalanceSourceName})
+          <p className="mb-3 text-sm text-muted">
+            {a.pinjamSaldoSettleLead}{" "}
+            <strong className="text-foreground">
+              {settleTarget.toBranchName}
+            </strong>{" "}
+            mengembalikan ke{" "}
+            <strong className="text-foreground">
+              {settleTarget.fromBranchName}
+            </strong>
+            .
+            <span className="mt-1 block text-xs">
+              Akun: {settleTarget.toBalanceSourceName} (keluar) →{" "}
+              {settleTarget.fromBalanceSourceName} (masuk)
+            </span>
           </p>
         )}
-        <Field label="Bukti transfer (opsional)" htmlFor="settle-ref">
+        <Field label="Bukti transfer (opsional)" htmlFor="settle-ref" optional>
           <input
             id="settle-ref"
             className={inputClassName()}
@@ -394,7 +444,7 @@ function AdminPinjamSaldoContent() {
             onChange={(e) => setSettleRef(e.target.value)}
           />
         </Field>
-        <Field label="Catatan" htmlFor="settle-note">
+        <Field label="Catatan" htmlFor="settle-note" optional>
           <input
             id="settle-note"
             className={inputClassName()}

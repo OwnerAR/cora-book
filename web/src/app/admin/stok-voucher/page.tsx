@@ -18,6 +18,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy } from "@/lib/copy";
 import { filterByQuery } from "@/lib/filterByQuery";
+import { bannerWarning } from "@/lib/uiClasses";
 import { Button } from "@/components/ui/Button";
 import {
   createAdminActivationProfile,
@@ -601,9 +602,7 @@ function AdminStokVoucherContent() {
               />
             </Field>
             {branchCashSources.length === 0 ? (
-              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                {a.receiveFuelNoCash}
-              </p>
+              <p className={bannerWarning}>{a.receiveFuelNoCash}</p>
             ) : (
               <Field
                 label="Bayar dari kas"

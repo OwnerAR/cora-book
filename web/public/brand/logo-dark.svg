@@ -1,0 +1,6 @@
+<!-- Wordmark terang untuk sidebar / login di dark mode -->
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40" role="img" aria-label="Qora Book">
+  <rect width="40" height="40" rx="8" fill="#3d5a9e"/>
+  <text x="20" y="26" text-anchor="middle" fill="#ffffff" font-family="system-ui,sans-serif" font-size="14" font-weight="700">QB</text>
+  <text x="48" y="25" fill="#e8eaed" font-family="system-ui,sans-serif" font-size="15" font-weight="700">Qora Book</text>
+</svg>

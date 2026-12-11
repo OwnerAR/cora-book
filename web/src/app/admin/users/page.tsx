@@ -333,7 +333,9 @@ function AdminUsersContent() {
               type="button"
               variant={actionUser.isActive ? "secondary" : "primary"}
               className={`w-full justify-start text-left ${
-                actionUser.isActive ? "border-amber-200 text-amber-900" : ""
+                actionUser.isActive
+                  ? "border-amber-200 text-amber-900 dark:border-amber-700 dark:text-amber-200"
+                  : ""
               }`}
               onClick={() => startToggleConfirm(actionUser)}
             >

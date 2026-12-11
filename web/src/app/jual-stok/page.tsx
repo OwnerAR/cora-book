@@ -15,6 +15,7 @@ import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
 import {
+  bannerWarning,
   marginPreviewBox,
   marginPreviewHint,
   tabActive,
@@ -707,7 +708,7 @@ function JualStokEmpty({ context }: { context: JualStokEmptyContext }) {
         {context !== "all" ? ` ${v.emptyStokAdminHint}` : null}
       </EmptyState>
       {context === "fuel" && (
-        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className={`${bannerWarning} mt-3`}>
           <strong>{v.fuelInterimTitle}</strong> {v.fuelInterimBody}
         </p>
       )}

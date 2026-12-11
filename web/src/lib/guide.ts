@@ -58,7 +58,7 @@ export const guide = {
       "Laporan: pilih rentang tanggal; data mengikuti cabang aktif di bar atas. Cocokkan dengan omzet harian konter. Di daftar transaksi, admin bisa Batalkan atau Refund baris yang masih aktif.",
       "Batalkan transaksi (di Laporan): untuk salah catat — baris jadi Dibatalkan (tidak masuk saldo lagi), tanpa entri pembalik terpisah. Stok voucher/titip dikembalikan jika ada; grup split PPOB+kas ikut sekaligus. Wajib isi alasan.",
       "Refund (di Laporan): transaksi benar tetapi uang dikembalikan ke pelanggan. Hanya dari baris uang masuk; mencatat uang keluar dari akun yang dipilih. Stok tidak naik otomatis. Refund parsial boleh selama tidak melebihi nominal masuk.",
-      "Pinjam saldo antar cabang: catat setelah transfer nyata antar akun cabang (mis. Payzone cabang A ke cabang B). Pelunasan lewat menu yang sama — jangan batalkan transaksi pinjaman dari Laporan.",
+      "Pinjam saldo antar cabang: setelah transfer nyata, catat pemberi (saldo keluar) dan penerima (saldo masuk). Pelunasan lewat menu Pinjam saldo — penerima mengembalikan ke pemberi; jangan Batalkan dari Laporan.",
       "Pengaturan: email OTP dan SMTP jika ingin kode verifikasi saat login.",
     ],
     tips: [

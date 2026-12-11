@@ -3,7 +3,8 @@
 import type { FlashItem, FlashVariant } from "@/components/flash/FlashProvider";
 
 const variants: Record<FlashVariant, string> = {
-  error: "border-red-200 bg-red-50 text-red-800 shadow-md",
+  error:
+    "border-red-200 bg-red-50 text-red-800 shadow-md dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200",
   success: "border-success-border bg-success-muted text-success shadow-md",
 };
 

@@ -28,12 +28,14 @@
   --foreground: #e8eaed;
   --surface: #141a22;
   --border: #2d3748;
-  --muted: #9ca3af;
+  --muted: #b0b8c4;
   --hover: #1e2633;
-  --brand-primary: #3d5a9e;
-  --brand-primary-hover: #4a6bb8;
+  --brand-primary: #8ba3d9;
+  --brand-primary-hover: #a3b8e6;
+  --brand-success: #5ee9b5;
   --brand-success-muted: #0d2818;
   --brand-success-border: #1a4d35;
+  --brand-info: #bfdbfe;
   --brand-info-muted: #0f1729;
   --brand-info-border: #1e3a5f;
   --primary: var(--brand-primary);

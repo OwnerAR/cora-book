@@ -330,7 +330,9 @@ function AdminLaporanContent() {
       </TableSection>
 
       {rows.length >= 500 && (
-        <p className="mt-6 text-sm text-amber-800">{a.laporanTransactionLimitHint}</p>
+        <p className="mt-6 text-sm text-amber-800 dark:text-amber-300">
+          {a.laporanTransactionLimitHint}
+        </p>
       )}
 
       <TableSection title="Daftar transaksi">
@@ -400,7 +402,7 @@ function AdminLaporanContent() {
                 <Button
                   type="button"
                   variant="secondary"
-                  className="flex-1 border-amber-200 text-amber-900"
+                  className="flex-1 border-amber-200 text-amber-900 dark:border-amber-700 dark:text-amber-200"
                   onClick={startVoidFromDetail}
                 >
                   Batalkan transaksi
@@ -524,7 +526,7 @@ function AdminLaporanContent() {
             <p>
               {a.laporanBalanceImpact}: {formatBalanceImpact(voidTarget)}
               {voidTarget.saleGroupId && (
-                <span className="block text-xs text-amber-800">
+                <span className="block text-xs text-amber-800 dark:text-amber-300">
                   {a.laporanGroupVoidHint}
                 </span>
               )}

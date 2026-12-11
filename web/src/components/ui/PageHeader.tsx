@@ -7,9 +7,11 @@ export function PageHeader({
 }) {
   return (
     <header>
-      <h1 className="text-2xl font-bold text-brand">{title}</h1>
+      <h1 className="text-2xl font-bold text-brand dark:text-foreground">{title}</h1>
       {subtitle && (
-        <p className="mt-1 text-sm leading-relaxed text-muted">{subtitle}</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted dark:text-foreground/80">
+          {subtitle}
+        </p>
       )}
     </header>
   );

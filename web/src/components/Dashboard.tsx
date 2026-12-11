@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { AdminListEmpty, AdminListStack } from "@/components/ui/AdminListStack";
 import { AdminListRow } from "@/components/ui/AdminListRow";
-import { cardPanel } from "@/lib/uiClasses";
+import { bannerInfo, cardPanel } from "@/lib/uiClasses";
 import { useFlash } from "@/components/flash/FlashProvider";
 import {
   balanceSourceLabelById,
@@ -371,7 +371,9 @@ export function Dashboard() {
 
             <FormSection title="Nominal">
               {direction === "in" && recommendedFee && (
-                <div className="mb-1 flex flex-wrap items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                <div
+                  className={`${bannerInfo} mb-1 flex flex-wrap items-center gap-2`}
+                >
                   <span>
                     {t.feeRecommendBanner}{" "}
                     <strong>{formatRupiah(recommendedFee)}</strong>
@@ -379,7 +381,7 @@ export function Dashboard() {
                   {(!feeEdited || feeDisplay !== recommendedFee) && (
                     <button
                       type="button"
-                      className="rounded-md border border-sky-300 bg-white px-2 py-1 text-xs font-medium hover:bg-sky-100"
+                      className="rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium hover:bg-hover"
                       onClick={() => {
                         setFee(recommendedFee);
                         setFeeEdited(false);
