@@ -212,14 +212,14 @@ function LakupandaiContent() {
       <div className="mt-4 flex gap-2">
         <button
           type="button"
-          className={`flex-1 rounded-lg py-2 text-sm ${tab === "tarik" ? tabActive : "border border-zinc-300 bg-white"}`}
+          className={`flex-1 rounded-lg py-2 text-sm ${tab === "tarik" ? tabActive : "border border-border bg-surface"}`}
           onClick={() => setTab("tarik")}
         >
           Tarik tunai
         </button>
         <button
           type="button"
-          className={`flex-1 rounded-lg py-2 text-sm ${tab === "transfer" ? tabActive : "border border-zinc-300 bg-white"}`}
+          className={`flex-1 rounded-lg py-2 text-sm ${tab === "transfer" ? tabActive : "border border-border bg-surface"}`}
           onClick={() => setTab("transfer")}
         >
           Transfer

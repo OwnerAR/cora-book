@@ -299,7 +299,7 @@ function VoucherSellContent() {
         ) : (
           <form
             onSubmit={onAct}
-            className="mt-6 flex flex-col gap-4 rounded-xl border bg-white p-4"
+            className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
           >
             <Field
               label="Paket sering dipakai"
@@ -456,7 +456,7 @@ function VoucherSellContent() {
         ) : (
           <form
             onSubmit={onFuel}
-            className="mt-6 flex flex-col gap-4 rounded-xl border bg-white p-4"
+            className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
           >
             <Field
               label={`Bensin (stok: ${qtyOf(fuelVariantId)} unit)`}
@@ -540,7 +540,7 @@ function VoucherSellContent() {
         ) : (
           <form
             onSubmit={onAccessory}
-            className="mt-6 flex flex-col gap-4 rounded-xl border bg-white p-4"
+            className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
           >
             <Field
               label={`Aksesoris (stok: ${qtyOf(accessoryVariantId)} pcs)`}
@@ -619,7 +619,7 @@ function VoucherSellContent() {
       ) : (
         <form
           onSubmit={onReady}
-          className="mt-6 flex flex-col gap-4 rounded-xl border bg-white p-4"
+          className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
         >
           <Field
             label={`Voucher jadi (stok: ${qtyOf(readyVariantId)} lembar)`}

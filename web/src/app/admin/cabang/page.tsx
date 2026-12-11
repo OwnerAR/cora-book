@@ -9,9 +9,11 @@ import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
-import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
+import { AdminListRow } from "@/components/ui/AdminListRow";
+import { AdminListStack } from "@/components/ui/AdminListStack";
+import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { filterByQuery } from "@/lib/filterByQuery";
 import {
   createBranch,
@@ -114,12 +116,15 @@ function AdminCabangContent() {
     <PageContainer>
       <PageHeader title="Cabang" subtitle={a.branchesSubtitle} />
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
-        <Button type="button" onClick={() => setCreateOpen(true)}>
+      <AdminPageToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder={a.searchPlaceholder}
+      >
+        <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
           + {a.addBranch}
         </Button>
-      </div>
+      </AdminPageToolbar>
 
       <FormModal
         open={createOpen}
@@ -140,32 +145,30 @@ function AdminCabangContent() {
         </Field>
       </FormModal>
 
-      <ul className="mt-8 divide-y rounded-xl border border-zinc-200 bg-white">
+      <AdminListStack>
         {filteredBranches.map((b) => (
-          <li
+          <AdminListRow
             key={b.id}
-            className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <p className="font-medium text-zinc-900">{b.name}</p>
-            <div className="flex gap-3 text-sm">
-              <button
-                type="button"
-                className="text-zinc-700 hover:underline"
-                onClick={() => openEdit(b)}
-              >
-                Ubah
-              </button>
-              <button
-                type="button"
-                className="text-red-700 hover:underline"
-                onClick={() => setDeleteTarget(b)}
-              >
-                Hapus
-              </button>
-            </div>
-          </li>
+            title={b.name}
+            actions={
+              <>
+                <Button type="button" variant="ghost" size="sm" onClick={() => openEdit(b)}>
+                  Ubah
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-red-700 hover:text-red-600"
+                  onClick={() => setDeleteTarget(b)}
+                >
+                  Hapus
+                </Button>
+              </>
+            }
+          />
         ))}
-      </ul>
+      </AdminListStack>
 
       <Modal
         open={editBranch !== null}

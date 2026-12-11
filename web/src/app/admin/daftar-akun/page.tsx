@@ -9,9 +9,11 @@ import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
-import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
+import { AdminListRow } from "@/components/ui/AdminListRow";
+import { AdminListStack } from "@/components/ui/AdminListStack";
+import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { filterByQuery } from "@/lib/filterByQuery";
 import {
   createBalanceSource,
@@ -143,12 +145,15 @@ function AdminDaftarAkunContent() {
     <PageContainer>
       <PageHeader title="Daftar akun" subtitle={a.accountsSubtitle} />
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
-        <Button type="button" onClick={() => setCreateOpen(true)}>
+      <AdminPageToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder={a.searchPlaceholder}
+      >
+        <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
           + {a.addAccount}
         </Button>
-      </div>
+      </AdminPageToolbar>
 
       <FormModal
         open={createOpen}
@@ -194,38 +199,36 @@ function AdminDaftarAkunContent() {
         </div>
       </FormModal>
 
-      <ul className="mt-8 divide-y rounded-xl border border-zinc-200 bg-white">
+      <AdminListStack>
         {filteredAccounts.map((row) => (
-          <li
+          <AdminListRow
             key={row.id}
-            className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div>
-              <p className="font-medium text-zinc-900">{row.name}</p>
-              <p className="text-sm text-zinc-600">
+            title={row.name}
+            meta={
+              <>
                 {kindLabel(row.kind)}
                 {row.provider ? ` · ${row.provider}` : ""}
-              </p>
-            </div>
-            <div className="flex gap-3 text-sm">
-              <button
-                type="button"
-                className="text-zinc-700 hover:underline"
-                onClick={() => openEdit(row)}
-              >
-                Ubah
-              </button>
-              <button
-                type="button"
-                className="text-red-700 hover:underline"
-                onClick={() => setDeleteTarget(row)}
-              >
-                Hapus
-              </button>
-            </div>
-          </li>
+              </>
+            }
+            actions={
+              <>
+                <Button type="button" variant="ghost" size="sm" onClick={() => openEdit(row)}>
+                  Ubah
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-red-700 hover:text-red-600"
+                  onClick={() => setDeleteTarget(row)}
+                >
+                  Hapus
+                </Button>
+              </>
+            }
+          />
         ))}
-      </ul>
+      </AdminListStack>
 
       <Modal
         open={editRow !== null}

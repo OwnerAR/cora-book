@@ -45,7 +45,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <p className="text-center text-zinc-600 py-12">Memuat sesi…</p>
+      <p className="py-12 text-center text-muted">Memuat sesi…</p>
     );
   }
 
@@ -55,7 +55,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   return (
     <FlashProvider>
-    <div className="flex h-screen overflow-hidden bg-zinc-100">
+    <div className="flex h-screen overflow-hidden bg-background">
       <AppSidebar
         user={user}
         mobileOpen={mobileNavOpen}

@@ -9,7 +9,7 @@ import { AppFooter } from "@/components/AppFooter";
 import { BrandLogo } from "@/components/BrandLogo";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
-import { getAuthConfig, login, verifyOtp } from "@/lib/api";
+import { getAuthConfig, getMe, login, verifyOtp } from "@/lib/api";
 
 const c = copy.login;
 
@@ -25,10 +25,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    getMe()
+      .then(() => router.replace("/"))
+      .catch(() => {});
     getAuthConfig()
       .then((cfg) => setEmailOtpRequired(cfg.emailOtpRequired))
       .catch(() => {});
-  }, []);
+  }, [router]);
 
   async function onLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -64,9 +67,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-100 px-4">
+    <div className="flex min-h-screen flex-col bg-background px-4">
       <div className="flex flex-1 items-center justify-center">
-      <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-sm">
         <div className="mb-4 flex justify-center">
           <BrandLogo className="h-10 w-auto" />
         </div>

@@ -14,9 +14,11 @@ import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
-import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
+import { AdminListRow } from "@/components/ui/AdminListRow";
+import { AdminListStack } from "@/components/ui/AdminListStack";
+import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { filterByQuery } from "@/lib/filterByQuery";
 import {
   createAdminUser,
@@ -189,12 +191,15 @@ function AdminUsersContent() {
     <PageContainer>
       <PageHeader title="Pengguna & kasir" subtitle={a.usersSubtitle} />
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
-        <Button type="button" onClick={() => setCreateOpen(true)}>
+      <AdminPageToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder={a.searchPlaceholder}
+      >
+        <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
           + {a.addUser}
         </Button>
-      </div>
+      </AdminPageToolbar>
 
       <FormModal
         open={createOpen}
@@ -238,7 +243,7 @@ function AdminUsersContent() {
             onChange={(e) => setNomorHp(e.target.value)}
           />
         </Field>
-        <p className="text-sm text-zinc-600">{a.userInviteHint}</p>
+        <p className="text-sm text-muted">{a.userInviteHint}</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Peran" htmlFor="user-role" hint="Kasir hanya catat transaksi.">
             <select
@@ -252,7 +257,7 @@ function AdminUsersContent() {
             </select>
           </Field>
           <Field label="Cabang" htmlFor="user-branch-0" hint={a.userBranchesHint}>
-            <ul className="space-y-2 rounded-lg border border-zinc-200 p-3">
+            <ul className="space-y-2 rounded-lg border border-border bg-surface p-3">
               {branches.map((b) => (
                 <li key={b.id}>
                   <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -276,30 +281,37 @@ function AdminUsersContent() {
         </div>
       </FormModal>
 
-      <ul className="mt-8 divide-y rounded-xl border border-zinc-200 bg-white">
+      <AdminListStack>
         {filteredUsers.map((u) => (
-          <li
+          <AdminListRow
             key={u.id}
-            className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div>
-              <p className="font-medium text-zinc-900">
+            title={
+              <>
                 {u.nama}{" "}
-                <span className="text-xs font-normal text-zinc-500">
+                <span className="text-xs font-normal text-muted">
                   ({u.role})
                   {!u.isActive && " · nonaktif"}
                 </span>
-              </p>
-              <p className="text-sm text-zinc-600">
+              </>
+            }
+            meta={
+              <>
                 {u.email} · {u.nomorHp || "—"} · {u.cabangName}
-              </p>
-            </div>
-            <Button type="button" variant="ghost" onClick={() => openActions(u)}>
-              {a.userActionMenu}
-            </Button>
-          </li>
+              </>
+            }
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => openActions(u)}
+              >
+                {a.userActionMenu}
+              </Button>
+            }
+          />
         ))}
-      </ul>
+      </AdminListStack>
 
       <Modal
         open={actionUser !== null && !editOpen && confirmToggle === null}
@@ -380,7 +392,7 @@ function AdminUsersContent() {
               </select>
             </Field>
             <Field label="Cabang" htmlFor="edit-branch">
-              <ul className="space-y-2 rounded-lg border border-zinc-200 p-3">
+              <ul className="space-y-2 rounded-lg border border-border bg-surface p-3">
                 {branches.map((b) => (
                   <li key={b.id}>
                     <label className="flex cursor-pointer items-center gap-2 text-sm">

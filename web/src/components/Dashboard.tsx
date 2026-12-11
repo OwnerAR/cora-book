@@ -72,6 +72,11 @@ export function Dashboard() {
   const [externalRef, setExternalRef] = useState("");
   const [note, setNote] = useState("");
 
+  const catatProductTypes = useMemo(
+    () => productTypes.filter((p) => p.value !== "fuel_purchase"),
+    [productTypes],
+  );
+
   const balanceBySource = useMemo(() => {
     const m = new Map<string, string>();
     for (const b of balances) {
@@ -114,9 +119,10 @@ export function Dashboard() {
     setTransactions(tx);
     setProductTypes(p);
     setFeeRecommendations(feeRec);
-    if (p.length > 0) {
+    const forCatat = p.filter((x) => x.value !== "fuel_purchase");
+    if (forCatat.length > 0) {
       setProductType((prev) =>
-        p.some((x) => x.value === prev) ? prev : p[0].value,
+        forCatat.some((x) => x.value === prev) ? prev : forCatat[0].value,
       );
     }
     setBalanceSourceId((prev) => prev || s[0]?.id || "");
@@ -244,7 +250,7 @@ export function Dashboard() {
         )}
       </section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+      <section className="rounded-xl border border-border bg-surface p-4 shadow-sm">
         <h2 className="text-sm font-semibold text-zinc-800">Catat transaksi</h2>
         {sources.length === 0 ? (
           <InputEmptyInForm />
@@ -351,7 +357,7 @@ export function Dashboard() {
                   value={productType}
                   onChange={(e) => setProductType(e.target.value)}
                 >
-                  {productTypes.map((p) => (
+                  {catatProductTypes.map((p) => (
                     <option key={p.value} value={p.value}>
                       {p.label}
                     </option>
@@ -505,7 +511,7 @@ export function Dashboard() {
         <h2 className="mb-3 text-sm font-semibold text-zinc-800">
           Transaksi terakhir
         </h2>
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+        <ul className="divide-y divide-zinc-200 rounded-xl border border-border bg-surface">
           {transactions.length === 0 && (
             <li className="px-4 py-6 text-center text-sm text-zinc-500">
               Belum ada transaksi — catat transaksi pertama di atas.

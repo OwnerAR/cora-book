@@ -3,15 +3,21 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
+export type ButtonSize = "sm" | "md";
 
 const variantClass: Record<ButtonVariant, string> = {
   primary:
     "bg-brand font-medium text-white hover:bg-brand-hover",
   secondary:
-    "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50",
+    "border border-border bg-surface text-foreground hover:bg-hover",
   danger: "bg-red-700 font-medium text-white hover:bg-red-800",
   ghost:
-    "min-h-0 border-0 bg-transparent px-0 py-0 text-zinc-700 hover:underline",
+    "min-h-0 border-0 bg-transparent px-2 py-1 text-muted hover:bg-hover hover:text-foreground hover:no-underline",
+};
+
+const sizeClass: Record<ButtonSize, string> = {
+  sm: "min-h-8 rounded-md px-2.5 py-1 text-xs",
+  md: "min-h-11 rounded-lg px-4 py-2 text-sm",
 };
 
 function cn(...parts: (string | undefined | false)[]) {
@@ -20,6 +26,7 @@ function cn(...parts: (string | undefined | false)[]) {
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
+  size?: ButtonSize;
   fullWidth?: boolean;
   loading?: boolean;
   loadingLabel?: string;
@@ -28,6 +35,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({
   variant = "primary",
+  size = "md",
   fullWidth = false,
   loading = false,
   loadingLabel = "Menyimpan…",
@@ -43,8 +51,10 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        !isGhost && "min-h-11 rounded-lg px-4 py-2 text-sm",
+        !isGhost && sizeClass[size],
         !isGhost && fullWidth && "w-full py-3",
+        isGhost && size === "sm" && "text-xs",
+        isGhost && size === "md" && "text-sm",
         variantClass[variant],
         !isGhost && "disabled:opacity-60",
         className,

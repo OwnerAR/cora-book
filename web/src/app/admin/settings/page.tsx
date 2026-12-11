@@ -102,7 +102,7 @@ function AdminSettingsContent() {
     <PageContainer>
       <PageHeader title="Pengaturan" subtitle={a.settingsSubtitle} />
 
-      <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-4">
+      <section className="mt-6 rounded-xl border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold">Keamanan (2FA email)</h2>
         <p className="mt-1 text-sm text-zinc-600">
           Jika aktif, setelah password benar sistem mengirim kode 6 digit ke
@@ -119,7 +119,7 @@ function AdminSettingsContent() {
 
       <form
         onSubmit={saveSmtp}
-        className="mt-6 flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4"
+        className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
       >
         <h2 className="text-sm font-semibold">SMTP (kirim email OTP)</h2>
         <Field label="Host SMTP" htmlFor="smtp-host" hint={a.smtpHostHint}>

@@ -24,15 +24,12 @@ import type {
   ReconciliationAccountRow,
   ReconciliationOverviewRow,
 } from "@/lib/types";
-
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
-}
+import { formatLocalDateInput } from "@/lib/localDate";
 
 function AdminRekonsiliasiContent() {
   const flash = useFlash();
   const router = useRouter();
-  const [asOf, setAsOf] = useState(todayISO);
+  const [asOf, setAsOf] = useState(() => formatLocalDateInput());
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchId, setBranchId] = useState("");
   const [overview, setOverview] = useState<ReconciliationOverviewRow[]>([]);
@@ -192,7 +189,7 @@ function AdminRekonsiliasiContent() {
 
       <section className="mt-8">
         <h2 className="mb-3 text-sm font-semibold text-zinc-800">Ringkasan cabang</h2>
-        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="min-w-full text-sm">
             <thead className="bg-zinc-50 text-left text-zinc-600">
               <tr>
@@ -256,7 +253,7 @@ function AdminRekonsiliasiContent() {
         {branchId && (
           <form onSubmit={onSaveStated} className="mt-4">
             <p className="mb-3 text-xs text-zinc-500">{a.reconComputedHint}</p>
-            <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+            <div className="overflow-x-auto rounded-xl border border-border bg-surface">
               <table className="min-w-full text-sm">
                 <thead className="bg-zinc-50 text-left text-zinc-600">
                   <tr>

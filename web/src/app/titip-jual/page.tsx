@@ -16,6 +16,8 @@ import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
+import { AdminListEmpty, AdminListStack } from "@/components/ui/AdminListStack";
+import { AdminListRow } from "@/components/ui/AdminListRow";
 import { filterByQuery } from "@/lib/filterByQuery";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
@@ -284,68 +286,66 @@ function TitipJualContent() {
       </FormModal>
 
       <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold text-zinc-800">Stok titip</h2>
-        <ul className="divide-y rounded-xl border border-zinc-200 bg-white">
+        <h2 className="mb-3 text-sm font-semibold text-foreground">Stok titip</h2>
+        <AdminListStack className="mt-0">
           {filteredStock.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-zinc-500">
-              Belum ada stok titip.
-            </li>
+            <AdminListEmpty>Belum ada stok titip.</AdminListEmpty>
           )}
           {filteredStock.map((s) => (
-            <li
+            <AdminListRow
               key={s.id}
-              className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="font-medium text-zinc-900">
-                  {s.supplierName} — {s.productName}
-                </p>
-                <p className="text-zinc-600">
-                  {s.qty > 0 ? (
-                    <>Qty: {s.qty}</>
-                  ) : (
-                    <span className="text-zinc-500">{copy.consignmentOutOfStock}</span>
+              title={`${s.supplierName} — ${s.productName}`}
+              meta={
+                s.qty > 0 ? (
+                  <>Qty: {s.qty}</>
+                ) : (
+                  <span>{copy.consignmentOutOfStock}</span>
+                )
+              }
+              actions={
+                <>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => openReceiveAgain(s)}
+                  >
+                    Terima lagi
+                  </Button>
+                  {me?.role === "admin" && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEdit(s)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-700 hover:text-red-600"
+                        disabled={s.qty > 0 || saving}
+                        onClick={() => void onDeleteStock(s)}
+                      >
+                        Hapus
+                      </Button>
+                    </>
                   )}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  className="text-zinc-700 underline"
-                  onClick={() => openReceiveAgain(s)}
-                >
-                  Terima lagi
-                </button>
-                {me?.role === "admin" && (
-                  <>
-                    <button
-                      type="button"
-                      className="text-zinc-700 underline"
-                      onClick={() => openEdit(s)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={s.qty > 0 || saving}
-                      className="text-zinc-700 underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-40"
-                      onClick={() => void onDeleteStock(s)}
-                    >
-                      Hapus
-                    </button>
-                  </>
-                )}
-              </div>
-            </li>
+                </>
+              }
+            />
           ))}
-        </ul>
+        </AdminListStack>
       </section>
 
       <form
         onSubmit={onSale}
-        className="mt-8 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4"
+        className="mt-8 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
       >
-        <h2 className="text-sm font-semibold text-zinc-800">Barang laku</h2>
+        <h2 className="text-sm font-semibold text-foreground">Barang laku</h2>
         <Field label="Kas penerima uang laku" htmlFor="titip-cash">
           <select
             id="titip-cash"
@@ -401,7 +401,7 @@ function TitipJualContent() {
             />
           </Field>
         </div>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted">
           Uang dari pembeli masuk penuh ke kas di atas. Modal ke penitip = harga
           laku − komisi; bayar lewat Setor di daftar hutang.
         </p>
@@ -416,39 +416,43 @@ function TitipJualContent() {
       </form>
 
       <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold text-zinc-800">
+        <h2 className="mb-3 text-sm font-semibold text-foreground">
           Hutang modal (belum disetor)
         </h2>
-        <ul className="divide-y rounded-xl border border-zinc-200 bg-white">
+        <AdminListStack className="mt-0">
           {payables.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-zinc-500">
-              Tidak ada hutang titip terbuka.
-            </li>
+            <AdminListEmpty>Tidak ada hutang titip terbuka.</AdminListEmpty>
           )}
           {payables.map((p) => (
-            <li key={p.id} className="flex flex-col gap-2 px-4 py-3">
-              <div>
-                <p className="font-medium text-zinc-900">
+            <AdminListRow
+              key={p.id}
+              title={
+                <>
                   {p.supplierName}
                   {p.itemNote ? ` — ${p.itemNote}` : ""}
-                </p>
-                <p className="text-sm text-zinc-600">
+                </>
+              }
+              meta={
+                <>
                   Laku {formatRupiah(p.saleAmount)} · komisi{" "}
                   {formatRupiah(p.commission)} · hutang{" "}
                   {formatRupiah(p.modalAmount)}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                className="self-start text-sm font-medium underline"
-                onClick={() => void onSettle(p.id, p.modalAmount)}
-              >
-                Setor modal
-              </button>
-            </li>
+                </>
+              }
+              actions={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => void onSettle(p.id, p.modalAmount)}
+                >
+                  Setor modal
+                </Button>
+              }
+            />
           ))}
-        </ul>
+        </AdminListStack>
       </section>
 
       <Modal

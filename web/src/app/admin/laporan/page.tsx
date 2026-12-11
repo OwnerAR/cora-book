@@ -33,14 +33,7 @@ import type {
   ReportSummaryDay,
   Transaction,
 } from "@/lib/types";
-
-function defaultRange() {
-  const to = new Date();
-  const from = new Date();
-  from.setDate(from.getDate() - 6);
-  const fmt = (d: Date) => d.toISOString().slice(0, 10);
-  return { from: fmt(from), to: fmt(to) };
-}
+import { defaultReportRange, formatLocalDateInput } from "@/lib/localDate";
 
 const NON_CORRECTABLE_TYPES = new Set([
   "koreksi_batal",
@@ -90,7 +83,7 @@ function refundAnchorForGroup(
 function AdminLaporanContent() {
   const flash = useFlash();
   const router = useRouter();
-  const { from: fromDefault, to: toDefault } = defaultRange();
+  const { from: fromDefault, to: toDefault } = defaultReportRange();
   const [from, setFrom] = useState(fromDefault);
   const [to, setTo] = useState(toDefault);
   const [summary, setSummary] = useState<ReportSummaryDay[]>([]);
@@ -120,7 +113,7 @@ function AdminLaporanContent() {
       const [s, t, r, p, sources] = await Promise.all([
         getAdminReportSummary(from, to),
         getAdminReportTransactions(from, to),
-        getAdminDailyReport(),
+        getAdminDailyReport(formatLocalDateInput()),
         getProductTypes(),
         getAdminBalanceSources(),
       ]);
@@ -147,7 +140,7 @@ function AdminLaporanContent() {
       const [s, t, r, p, sources] = await Promise.all([
         getAdminReportSummary(from, to),
         getAdminReportTransactions(from, to),
-        getAdminDailyReport(),
+        getAdminDailyReport(formatLocalDateInput()),
         getProductTypes(),
         getAdminBalanceSources(),
       ]);
@@ -274,7 +267,7 @@ function AdminLaporanContent() {
       </form>
 
       {today && (
-        <section className="mt-6 rounded-xl border border-zinc-200 bg-white p-4">
+        <section className="mt-6 rounded-xl border border-border bg-surface p-4">
           <h2 className="text-sm font-semibold">Hari ini ({today.date})</h2>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
             <div>
@@ -301,7 +294,7 @@ function AdminLaporanContent() {
         </section>
       )}
 
-      <section className="mt-6 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <section className="mt-6 overflow-x-auto rounded-xl border border-border bg-surface">
         <h2 className="border-b px-4 py-3 text-sm font-semibold">
           Ringkasan per hari
         </h2>
@@ -333,7 +326,7 @@ function AdminLaporanContent() {
         <p className="mt-6 text-sm text-amber-800">{a.laporanTransactionLimitHint}</p>
       )}
 
-      <section className="mt-6 overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <section className="mt-6 overflow-x-auto rounded-xl border border-border bg-surface">
         <h2 className="border-b px-4 py-3 text-sm font-semibold">
           Daftar transaksi
         </h2>

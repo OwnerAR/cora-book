@@ -62,16 +62,16 @@ export function AppSidebar({
   const pathname = usePathname();
 
   const panel = (
-    <aside className="flex h-full w-56 flex-col border-r border-zinc-200 bg-white">
-      <div className="border-b border-zinc-200 px-4 py-4">
+    <aside className="flex h-full w-56 flex-col border-r border-border bg-surface">
+      <div className="border-b border-border px-4 py-4">
         <BrandLogo className="h-9 w-auto" />
-        <p className="mt-1 text-xs text-zinc-500">Pembukuan konter</p>
+        <p className="mt-1 text-xs text-muted">Pembukuan konter</p>
       </div>
       <nav className="flex-1 overflow-y-auto px-2 py-3 text-sm">
         <NavSection items={operatorLinks} pathname={pathname} onNavigate={onCloseMobile} />
         {user.role === "admin" && (
           <div className="mt-4">
-            <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-zinc-400">
+            <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-muted">
               Admin
             </p>
             <NavSection
@@ -128,11 +128,11 @@ function NavSection({
               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${
                 active
                   ? "bg-brand font-medium text-white"
-                  : "text-zinc-700 hover:bg-zinc-100"
+                  : "text-foreground hover:bg-hover"
               }`}
             >
               <Icon
-                className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-zinc-500"}`}
+                className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-muted"}`}
               />
               <span className="truncate">{item.label}</span>
             </Link>

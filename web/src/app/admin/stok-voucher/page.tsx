@@ -13,6 +13,7 @@ import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
+import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy } from "@/lib/copy";
@@ -262,32 +263,25 @@ function AdminStokVoucherContent() {
     <PageContainer width="wide" className="space-y-8">
       <PageHeader title="Stok" subtitle={a.stokSubtitle} />
 
-      <p className="text-sm text-zinc-600">{a.fifoHint}</p>
+      <p className="text-sm text-muted">{a.fifoHint}</p>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={a.searchPlaceholder}
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" onClick={() => setVariantOpen(true)}>
-            + {a.addVariant}
-          </Button>
-          <Button type="button" onClick={() => setReceiveOpen(true)}>
-            + {a.receiveStock}
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => setProfileOpen(true)}>
-            + {a.addProfileAct}
-          </Button>
-        </div>
-      </div>
+      <AdminPageToolbar search={search} onSearch={setSearch} placeholder={a.searchPlaceholder}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setVariantOpen(true)}>
+          + {a.addVariant}
+        </Button>
+        <Button type="button" size="sm" onClick={() => setReceiveOpen(true)}>
+          + {a.receiveStock}
+        </Button>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setProfileOpen(true)}>
+          + {a.addProfileAct}
+        </Button>
+      </AdminPageToolbar>
 
-      <section className="rounded-xl border bg-white overflow-x-auto">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">Varian voucher</h2>
+      <section className="rounded-xl border border-border bg-surface overflow-x-auto">
+        <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Varian voucher</h2>
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-zinc-500">
+            <tr className="text-left text-muted">
               <th className="px-4 py-2">Nama</th>
               <th className="px-4 py-2">Jenis</th>
               <th className="px-4 py-2">HPP default</th>
@@ -299,7 +293,7 @@ function AdminStokVoucherContent() {
               v.name,
               v.provider,
             ]).map((v) => (
-              <tr key={v.id} className="border-t">
+              <tr key={v.id} className="border-t border-border">
                 <td className="px-4 py-2">{v.name}</td>
                 <td className="px-4 py-2">{variantTypeLabel(v.variantType)}</td>
                 <td className="px-4 py-2">{formatRupiah(v.costPrice)}</td>
@@ -312,11 +306,11 @@ function AdminStokVoucherContent() {
         </table>
       </section>
 
-      <section className="rounded-xl border bg-white overflow-x-auto">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">Varian aksesoris</h2>
+      <section className="rounded-xl border border-border bg-surface overflow-x-auto">
+        <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Varian aksesoris</h2>
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-zinc-500">
+            <tr className="text-left text-muted">
               <th className="px-4 py-2">Nama</th>
               <th className="px-4 py-2">HPP default</th>
               <th className="px-4 py-2">Jual default</th>
@@ -325,7 +319,7 @@ function AdminStokVoucherContent() {
           <tbody>
             {filterByQuery(accessoryVariants, search, (v) => [v.name, v.provider]).map(
               (v) => (
-                <tr key={v.id} className="border-t">
+                <tr key={v.id} className="border-t border-border">
                   <td className="px-4 py-2">{v.name}</td>
                   <td className="px-4 py-2">{formatRupiah(v.costPrice)}</td>
                   <td className="px-4 py-2">
@@ -336,7 +330,7 @@ function AdminStokVoucherContent() {
             )}
             {accessoryVariants.length === 0 && (
               <tr>
-                <td colSpan={3} className="px-4 py-4 text-zinc-500">
+                <td colSpan={3} className="px-4 py-4 text-muted">
                   Belum ada varian aksesoris — tambah lewat {a.addVariant}.
                 </td>
               </tr>
@@ -345,11 +339,11 @@ function AdminStokVoucherContent() {
         </table>
       </section>
 
-      <section className="rounded-xl border bg-white overflow-x-auto">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">Stok saat ini</h2>
+      <section className="rounded-xl border border-border bg-surface overflow-x-auto">
+        <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Stok saat ini</h2>
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-zinc-500">
+            <tr className="text-left text-muted">
               <th className="px-4 py-2">Varian</th>
               <th className="px-4 py-2">Cabang</th>
               <th className="px-4 py-2">Qty</th>
@@ -357,7 +351,7 @@ function AdminStokVoucherContent() {
           </thead>
           <tbody>
             {filteredStock.map((s) => (
-              <tr key={`${s.variantId}-${s.branchId}`} className="border-t">
+              <tr key={`${s.variantId}-${s.branchId}`} className="border-t border-border">
                 <td className="px-4 py-2">{s.variantName}</td>
                 <td className="px-4 py-2">
                   {branches.find((b) => b.id === s.branchId)?.name ?? s.branchId}
@@ -369,7 +363,7 @@ function AdminStokVoucherContent() {
         </table>
       </section>
 
-      <section className="rounded-xl border bg-white overflow-x-auto space-y-0">
+      <section className="rounded-xl border border-border bg-surface overflow-x-auto space-y-0">
         <div className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-sm font-semibold">Batch terbuka (FIFO)</h2>
           <SearchInput
@@ -381,7 +375,7 @@ function AdminStokVoucherContent() {
         </div>
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-zinc-500">
+            <tr className="text-left text-muted">
               <th className="px-4 py-2">Varian</th>
               <th className="px-4 py-2">Cabang</th>
               <th className="px-4 py-2">Sisa</th>
@@ -391,7 +385,7 @@ function AdminStokVoucherContent() {
           </thead>
           <tbody>
             {filteredBatches.map((b) => (
-              <tr key={b.id} className="border-t">
+              <tr key={b.id} className="border-t border-border">
                 <td className="px-4 py-2">{b.variantName}</td>
                 <td className="px-4 py-2">
                   {branches.find((br) => br.id === b.branchId)?.name ?? b.branchId}
@@ -407,13 +401,13 @@ function AdminStokVoucherContent() {
         </table>
       </section>
 
-      <section className="rounded-xl border bg-white overflow-x-auto">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">
+      <section className="rounded-xl border border-border bg-surface overflow-x-auto">
+        <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">
           Profil act ({filteredProfiles.length})
         </h2>
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-zinc-500">
+            <tr className="text-left text-muted">
               <th className="px-4 py-2">Nama</th>
               <th className="px-4 py-2">Voucher kosong</th>
               <th className="px-4 py-2">Default PPOB</th>
@@ -422,7 +416,7 @@ function AdminStokVoucherContent() {
           </thead>
           <tbody>
             {filteredProfiles.map((p) => (
-              <tr key={p.id} className="border-t">
+              <tr key={p.id} className="border-t border-border">
                 <td className="px-4 py-2">{p.name}</td>
                 <td className="px-4 py-2">{p.blankVariantName ?? p.blankVariantId}</td>
                 <td className="px-4 py-2">{formatRupiah(p.defaultPpobAmount)}</td>
@@ -435,11 +429,11 @@ function AdminStokVoucherContent() {
         </table>
       </section>
 
-      <section className="rounded-xl border bg-white overflow-x-auto">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">Penjualan voucher</h2>
+      <section className="rounded-xl border border-border bg-surface overflow-x-auto">
+        <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Penjualan voucher</h2>
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-zinc-500">
+            <tr className="text-left text-muted">
               <th className="px-4 py-2">Waktu</th>
               <th className="px-4 py-2">Jenis</th>
               <th className="px-4 py-2">Modal</th>
@@ -449,7 +443,7 @@ function AdminStokVoucherContent() {
           </thead>
           <tbody>
             {sales.map((s) => (
-              <tr key={s.id} className="border-t">
+              <tr key={s.id} className="border-t border-border">
                 <td className="px-4 py-2 whitespace-nowrap">
                   {new Date(s.createdAt).toLocaleString("id-ID")}
                 </td>

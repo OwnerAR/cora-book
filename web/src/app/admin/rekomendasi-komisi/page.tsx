@@ -9,7 +9,9 @@ import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
-import { SearchInput } from "@/components/ui/SearchInput";
+import { AdminListEmpty, AdminListStack } from "@/components/ui/AdminListStack";
+import { AdminListRow } from "@/components/ui/AdminListRow";
+import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
 import { filterByQuery } from "@/lib/filterByQuery";
@@ -160,12 +162,15 @@ function AdminFeeRecContent() {
     <PageContainer>
       <PageHeader title="Rekomendasi komisi" subtitle={a.feeRecSubtitle} />
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
-        <Button type="button" onClick={() => setCreateOpen(true)}>
+      <AdminPageToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder={a.searchPlaceholder}
+      >
+        <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
           + {a.addFeeRule}
         </Button>
-      </div>
+      </AdminPageToolbar>
 
       <FormModal
         open={createOpen}
@@ -235,44 +240,38 @@ function AdminFeeRecContent() {
         </div>
       </FormModal>
 
-      <ul className="mt-8 divide-y rounded-xl border border-zinc-200 bg-white">
+      <AdminListStack>
         {filteredRules.length === 0 && (
-          <li className="px-4 py-6 text-sm text-zinc-500">
-            Belum ada aturan. Tambahkan lewat tombol di atas.
-          </li>
+          <AdminListEmpty>Belum ada aturan. Tambahkan lewat tombol di atas.</AdminListEmpty>
         )}
         {filteredRules.map((r) => (
-          <li
+          <AdminListRow
             key={r.id}
-            className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div>
-              <p className="font-medium text-zinc-900">
-                {productTypeLabel(r.productType, productTypes)}
-              </p>
-              <p className="text-sm text-zinc-600">
+            title={productTypeLabel(r.productType, productTypes)}
+            meta={
+              <>
                 {rangeLabel(r)} → komisi {formatRupiah(r.recommendedFee)}
-              </p>
-            </div>
-            <div className="flex gap-3 text-sm">
-              <button
-                type="button"
-                className="text-zinc-700 hover:underline"
-                onClick={() => openEdit(r)}
-              >
-                Ubah
-              </button>
-              <button
-                type="button"
-                className="text-red-700 hover:underline"
-                onClick={() => setDeleteTarget(r)}
-              >
-                Hapus
-              </button>
-            </div>
-          </li>
+              </>
+            }
+            actions={
+              <>
+                <Button type="button" variant="ghost" size="sm" onClick={() => openEdit(r)}>
+                  Ubah
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-red-700 hover:text-red-600"
+                  onClick={() => setDeleteTarget(r)}
+                >
+                  Hapus
+                </Button>
+              </>
+            }
+          />
         ))}
-      </ul>
+      </AdminListStack>
 
       <Modal
         open={editRow !== null}

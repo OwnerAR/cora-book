@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { copy } from "@/lib/copy";
 import type { Branch, User } from "@/lib/types";
 
@@ -49,11 +50,11 @@ export function AppTopBar({
     user.role === "admin" || cabangOptions.length > 1;
 
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-zinc-200 bg-white px-4 py-3 sm:gap-3">
+    <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-3 sm:gap-3">
       <button
         type="button"
         aria-label="Buka menu"
-        className="rounded-lg border border-zinc-300 px-3 py-2 text-sm md:hidden"
+        className="rounded-lg border border-border bg-surface px-3 py-2 text-sm md:hidden"
         onClick={onOpenMenu}
       >
         Menu
@@ -63,7 +64,7 @@ export function AppTopBar({
         <label className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xs md:flex-none">
           <span className="sr-only">Cabang aktif</span>
           <select
-            className="min-h-10 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-2 text-sm"
+            className="min-h-10 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-sm text-foreground"
             value={user.cabangId}
             onChange={(e) => onCabangChange(e.target.value)}
           >
@@ -76,35 +77,37 @@ export function AppTopBar({
         </label>
       )}
       {!showCabangPicker && (
-        <span className="hidden min-w-0 flex-1 truncate text-sm text-zinc-500 md:block">
+        <span className="hidden min-w-0 flex-1 truncate text-sm text-muted md:block">
           {user.cabangName ?? "Cabang"} ·{" "}
           {user.role === "admin" ? "Admin" : "Kasir"}
         </span>
       )}
-      <div className="relative ml-auto" ref={wrapRef}>
+      <div className="ml-auto flex items-center gap-2">
+        <ThemeToggle />
+        <div className="relative" ref={wrapRef}>
         <button
           type="button"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-zinc-100"
+          className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-hover"
           onClick={() => setMenuOpen((v) => !v)}
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-medium text-white">
             {user.nama.charAt(0).toUpperCase()}
           </span>
-          <span className="hidden max-w-[10rem] truncate text-sm font-medium text-zinc-900 sm:block">
+          <span className="hidden max-w-[10rem] truncate text-sm font-medium text-foreground sm:block">
             {user.nama}
           </span>
         </button>
         {menuOpen && (
           <div
             role="menu"
-            className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-zinc-200 bg-white py-1 shadow-lg"
+            className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-border bg-surface py-1 shadow-lg"
           >
             <button
               type="button"
               role="menuitem"
-              className="block w-full px-4 py-2.5 text-left text-sm text-zinc-800 hover:bg-zinc-50"
+              className="block w-full px-4 py-2.5 text-left text-sm text-foreground hover:bg-hover"
               onClick={() => {
                 setMenuOpen(false);
                 onOpenProfile();
@@ -125,6 +128,7 @@ export function AppTopBar({
             </button>
           </div>
         )}
+        </div>
       </div>
     </header>
   );

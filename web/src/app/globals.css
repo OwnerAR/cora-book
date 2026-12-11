@@ -1,8 +1,14 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
+  --background: #f4f4f5;
   --foreground: #111926;
+  --surface: #ffffff;
+  --border: #e4e4e7;
+  --muted: #71717a;
+  --hover: #f4f4f5;
   --brand-primary: #0d1f43;
   --brand-primary-hover: #111926;
   --brand-success: #0d9b6c;
@@ -13,9 +19,28 @@
   --brand-info-border: #bfdbfe;
 }
 
+.dark {
+  --background: #0a0d12;
+  --foreground: #e8eaed;
+  --surface: #141a22;
+  --border: #2d3748;
+  --muted: #9ca3af;
+  --hover: #1e2633;
+  --brand-primary: #3d5a9e;
+  --brand-primary-hover: #4a6bb8;
+  --brand-success-muted: #0d2818;
+  --brand-success-border: #1a4d35;
+  --brand-info-muted: #0f1729;
+  --brand-info-border: #1e3a5f;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-hover: var(--hover);
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-primary-hover);
   --color-success: var(--brand-success);

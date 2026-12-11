@@ -178,7 +178,7 @@ function AdminPinjamSaldoContent() {
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={() => openLoanForm()}>
+          <Button type="button" size="sm" onClick={() => openLoanForm()}>
             Pinjamkan saldo ke cabang lain
           </Button>
           <select
@@ -202,9 +202,9 @@ function AdminPinjamSaldoContent() {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
         <table className="min-w-full text-sm">
-          <thead className="border-b bg-slate-50 text-left text-slate-600">
+          <thead className="border-b border-border bg-hover text-left text-muted">
             <tr>
               <th className="px-4 py-2">Dari</th>
               <th className="px-4 py-2">Ke</th>
@@ -216,10 +216,10 @@ function AdminPinjamSaldoContent() {
           </thead>
           <tbody>
             {filtered.map((l) => (
-              <tr key={l.id} className="border-b last:border-0">
+              <tr key={l.id} className="border-b border-border last:border-0">
                 <td className="px-4 py-2">{l.fromBranchName}</td>
                 <td className="px-4 py-2">{l.toBranchName}</td>
-                <td className="px-4 py-2 text-slate-600">
+                <td className="px-4 py-2 text-muted">
                   {l.fromBalanceSourceName} → {l.toBalanceSourceName}
                 </td>
                 <td className="px-4 py-2 font-medium">
@@ -233,6 +233,7 @@ function AdminPinjamSaldoContent() {
                     <Button
                       type="button"
                       variant="secondary"
+                      size="sm"
                       onClick={() => {
                         setSettleRef("");
                         setSettleNote("");

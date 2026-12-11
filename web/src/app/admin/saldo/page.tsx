@@ -9,9 +9,11 @@ import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
+import { AdminListStack } from "@/components/ui/AdminListStack";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
+import { AdminListRow } from "@/components/ui/AdminListRow";
 import { filterByQuery } from "@/lib/filterByQuery";
 import {
   formatRupiah,
@@ -105,41 +107,46 @@ function AdminSaldoContent() {
         <SearchInput value={search} onChange={setSearch} placeholder={a.searchPlaceholder} />
       </div>
 
-      <ul className="mt-4 space-y-4">
+      <AdminListStack className="mt-4">
         {filtered.map((s) => (
-          <li
+          <AdminListRow
             key={s.id}
-            className="rounded-xl border border-zinc-200 bg-white p-4"
-          >
-            <p className="font-medium text-zinc-900">{s.name}</p>
-            <p className="text-sm text-zinc-500">
-              {s.kind} · Saldo sekarang {formatRupiah(s.currentBalance)}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setOpeningModal(s);
-                  setOpeningValue(s.openingBalance);
-                }}
-                className="text-sm text-zinc-800 underline"
-              >
-                {a.saveOpening}
-              </button>
-              <Button
-                type="button"
-                onClick={() => {
-                  setAdjustModal(s);
-                  setTargetValue(s.currentBalance);
-                  setAdjustNote("");
-                }}
-              >
-                {a.adjustBalance}
-              </Button>
-            </div>
-          </li>
+            title={s.name}
+            meta={
+              <>
+                {s.kind} · Saldo sekarang {formatRupiah(s.currentBalance)}
+              </>
+            }
+            actions={
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setOpeningModal(s);
+                    setOpeningValue(s.openingBalance);
+                  }}
+                >
+                  {a.saveOpening}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setAdjustModal(s);
+                    setTargetValue(s.currentBalance);
+                    setAdjustNote("");
+                  }}
+                >
+                  {a.adjustBalance}
+                </Button>
+              </>
+            }
+          />
         ))}
-      </ul>
+      </AdminListStack>
 
       <FormModal
         open={openingModal !== null}
