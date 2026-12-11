@@ -38,6 +38,7 @@ type TransactionCorrectionResult struct {
 type BalanceSummary struct {
 	BalanceSourceID   string          `json:"balanceSourceId"`
 	BalanceSourceName string          `json:"balanceSourceName"`
+	Provider          string          `json:"provider,omitempty"`
 	Kind              string          `json:"kind"`
 	Balance           decimal.Decimal `json:"balance"`
 }

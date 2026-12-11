@@ -606,25 +606,31 @@ function AdminStokVoucherContent() {
                 onChange={(e) => setReceiveTotalPaid(e.target.value)}
               />
             </Field>
-            <Field
-              label="Bayar dari kas"
-              htmlFor="recv-cash"
-              hint={a.receiveFuelCashHint}
-            >
-              <select
-                id="recv-cash"
-                className={selectClassName()}
-                value={receiveCashId}
-                onChange={(e) => setReceiveCashId(e.target.value)}
-                required
+            {branchCashSources.length === 0 ? (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                {a.receiveFuelNoCash}
+              </p>
+            ) : (
+              <Field
+                label="Bayar dari kas"
+                htmlFor="recv-cash"
+                hint={a.receiveFuelCashHint}
               >
-                {branchCashSources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {balanceSourceOptionLabel(s)}
-                  </option>
-                ))}
-              </select>
-            </Field>
+                <select
+                  id="recv-cash"
+                  className={selectClassName()}
+                  value={receiveCashId}
+                  onChange={(e) => setReceiveCashId(e.target.value)}
+                  required
+                >
+                  {branchCashSources.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {balanceSourceOptionLabel(s)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
           </>
         )}
         {fifoVariant && (

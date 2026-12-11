@@ -11,7 +11,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
-import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
+import {
+  balanceSourceLabelById,
+  balanceSourceOptionLabel,
+  balanceSummaryLabel,
+} from "@/lib/balanceSourceLabel";
 import { copy, productTypeHint } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
 import { useAsyncMount } from "@/lib/useAsyncMount";
@@ -79,14 +83,22 @@ export function Dashboard() {
   const outSourceBalanceHint = useMemo(() => {
     if (direction !== "out" || !balanceSourceId) return null;
     const bal = balanceBySource.get(balanceSourceId);
-    return bal != null ? `Sisa saldo: ${formatRupiah(bal)}` : null;
-  }, [balanceBySource, balanceSourceId, direction]);
+    if (bal == null) return null;
+    const label = balanceSourceLabelById(
+      balanceSourceId,
+      sources,
+      balances,
+    );
+    return `Sisa saldo ${label}: ${formatRupiah(bal)}`;
+  }, [balanceBySource, balanceSourceId, balances, direction, sources]);
 
   const splitModalBalanceHint = useMemo(() => {
     if (direction !== "in" || !modalSourceId) return null;
     const bal = balanceBySource.get(modalSourceId);
-    return bal != null ? `Sisa modal (PPOB): ${formatRupiah(bal)}` : null;
-  }, [balanceBySource, direction, modalSourceId]);
+    if (bal == null) return null;
+    const label = balanceSourceLabelById(modalSourceId, sources, balances);
+    return `Sisa saldo ${label}: ${formatRupiah(bal)}`;
+  }, [balanceBySource, balances, direction, modalSourceId, sources]);
 
   const applyDashboard = useCallback(async (isActive: () => boolean) => {
     const [s, b, tx, p, feeRec] = await Promise.all([
@@ -222,7 +234,7 @@ export function Dashboard() {
                 key={b.balanceSourceId}
                 className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3"
               >
-                <p className="text-sm text-zinc-600">{b.balanceSourceName}</p>
+                <p className="text-sm text-zinc-600">{balanceSummaryLabel(b)}</p>
                 <p className="text-lg font-semibold text-zinc-900">
                   {formatRupiah(b.balance)}
                 </p>
@@ -507,7 +519,12 @@ export function Dashboard() {
               <div>
                 <p className="text-sm font-medium text-zinc-900">
                   {productTypeLabel(tx.productType, productTypes)} ·{" "}
-                  {tx.balanceSourceName}
+                  {balanceSourceLabelById(
+                    tx.balanceSourceId,
+                    sources,
+                    balances,
+                    tx.balanceSourceName,
+                  )}
                 </p>
                 <p className="text-xs text-zinc-500">
                   {tx.direction === "in" ? "Uang masuk" : "Uang keluar"}

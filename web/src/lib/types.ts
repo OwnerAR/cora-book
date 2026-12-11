@@ -8,6 +8,7 @@ export type BalanceSource = {
 export type BalanceSummary = {
   balanceSourceId: string;
   balanceSourceName: string;
+  provider?: string;
   kind: string;
   balance: string;
 };

@@ -222,6 +222,8 @@ export const copy = {
     receiveFuelTotalHint:
       "Total yang Anda bayar ke SPBU/toko — HPP per unit dihitung otomatis.",
     receiveFuelCashHint: "Hanya Kas laci — jangan pakai Saldo Payzone untuk beli bensin fisik.",
+    receiveFuelNoCash:
+      "Belum ada akun Kas untuk cabang ini. Tambah di menu Daftar akun / Saldo dulu.",
   },
 } as const;
 

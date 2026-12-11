@@ -291,12 +291,6 @@ function VoucherSellContent() {
         </button>
       </div>
 
-      {fuelOptions.length === 0 && tab !== "fuel" && (
-        <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          <strong>{v.fuelInterimTitle}</strong> {v.fuelInterimBody}
-        </p>
-      )}
-
       {noVariants ? (
         <JualStokEmpty context="all" />
       ) : tab === "act" ? (

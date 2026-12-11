@@ -127,12 +127,12 @@ const balanceDeltaJoin = `t.balance_source_id = bs.id AND t.branch_id = bs.branc
 
 func (r *Repository) BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT bs.id::text, bs.name, bs.kind::text,
+		SELECT bs.id::text, bs.name, COALESCE(bs.provider, ''), bs.kind::text,
 			bs.opening_balance + `+balanceDeltaSQL+` AS balance
 		FROM balance_sources bs
 		LEFT JOIN transactions t ON `+balanceDeltaJoin+`
 		WHERE bs.branch_id = $1::uuid
-		GROUP BY bs.id, bs.name, bs.kind, bs.opening_balance
+		GROUP BY bs.id, bs.name, bs.provider, bs.kind, bs.opening_balance
 		ORDER BY bs.name
 	`, branchID)
 	if err != nil {
@@ -143,7 +143,7 @@ func (r *Repository) BalanceSummaries(ctx context.Context, branchID string) ([]m
 	var out []model.BalanceSummary
 	for rows.Next() {
 		var s model.BalanceSummary
-		if err := rows.Scan(&s.BalanceSourceID, &s.BalanceSourceName, &s.Kind, &s.Balance); err != nil {
+		if err := rows.Scan(&s.BalanceSourceID, &s.BalanceSourceName, &s.Provider, &s.Kind, &s.Balance); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
