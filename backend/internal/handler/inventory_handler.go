@@ -25,6 +25,7 @@ func (h *InventoryHandler) MountAPI(r chi.Router) {
 	r.Post("/inventory/sell/act", h.sellAct)
 	r.Post("/inventory/sell/ready", h.sellReady)
 	r.Post("/inventory/sell/accessory", h.sellAccessory)
+	r.Post("/inventory/sell/fuel", h.sellFuel)
 }
 
 func (h *InventoryHandler) MountAdmin(r chi.Router) {
@@ -129,17 +130,32 @@ func (h *InventoryHandler) createVariant(w http.ResponseWriter, r *http.Request)
 }
 
 type receiveStockBody struct {
-	VariantID string `json:"variantId"`
-	BranchID  string `json:"branchId"`
-	Qty       int    `json:"qty"`
-	UnitCost  string `json:"unitCost"`
-	Note      string `json:"note"`
+	VariantID     string `json:"variantId"`
+	BranchID      string `json:"branchId"`
+	Qty           int    `json:"qty"`
+	UnitCost      string `json:"unitCost"`
+	CashSourceID  string `json:"cashSourceId"`
+	TotalPaid     string `json:"totalPaid"`
+	Note          string `json:"note"`
 }
 
 func (h *InventoryHandler) receiveStock(w http.ResponseWriter, r *http.Request) {
 	var body receiveStockBody
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if body.TotalPaid != "" || body.CashSourceID != "" {
+		totalPaid, err := decimal.NewFromString(body.TotalPaid)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "total bayar tidak valid")
+			return
+		}
+		if err := h.inv.ReceiveFuelStock(r.Context(), body.VariantID, body.BranchID, body.CashSourceID, body.Qty, totalPaid, body.Note); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 		return
 	}
 	var unitCost decimal.Decimal
@@ -305,6 +321,31 @@ func (h *InventoryHandler) sellAccessory(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	sale, err := h.inv.SellAccessory(r.Context(), service.SellAccessoryInput{
+		VariantID:    body.VariantID,
+		CashSourceID: body.CashSourceID,
+		SellAmount:   sell,
+		Qty:          body.Qty,
+		Note:         body.Note,
+	})
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, sale)
+}
+
+func (h *InventoryHandler) sellFuel(w http.ResponseWriter, r *http.Request) {
+	var body sellAccessoryBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	sell, err := decimal.NewFromString(body.SellAmount)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "harga jual tidak valid")
+		return
+	}
+	sale, err := h.inv.SellFuelRetail(r.Context(), service.SellFuelInput{
 		VariantID:    body.VariantID,
 		CashSourceID: body.CashSourceID,
 		SellAmount:   sell,

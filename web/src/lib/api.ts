@@ -512,6 +512,8 @@ export const receiveAdminStock = (body: {
   branchId: string;
   qty: number;
   unitCost?: string;
+  cashSourceId?: string;
+  totalPaid?: string;
   note?: string;
 }) =>
   api<{ ok: boolean }>("/api/admin/inventory/stock/receive", {
@@ -530,6 +532,18 @@ export const sellAccessory = (body: {
   note?: string;
 }) =>
   api<VoucherSale>("/api/inventory/sell/accessory", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const sellFuelRetail = (body: {
+  variantId: string;
+  cashSourceId: string;
+  sellAmount: string;
+  qty?: number;
+  note?: string;
+}) =>
+  api<VoucherSale>("/api/inventory/sell/fuel", {
     method: "POST",
     body: JSON.stringify(body),
   });

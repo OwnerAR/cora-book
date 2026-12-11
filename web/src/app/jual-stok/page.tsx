@@ -29,6 +29,7 @@ import {
   getInventoryVariants,
   sellActVoucher,
   sellAccessory,
+  sellFuelRetail,
   sellReadyVoucher,
 } from "@/lib/api";
 import type {
@@ -47,7 +48,7 @@ function parseNum(s: string): number | null {
 
 function VoucherSellContent() {
   const flash = useFlash();
-  const [tab, setTab] = useState<"act" | "ready" | "accessory">("act");
+  const [tab, setTab] = useState<"act" | "ready" | "accessory" | "fuel">("act");
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [stock, setStock] = useState<StockLevel[]>([]);
   const [profiles, setProfiles] = useState<ActivationProfile[]>([]);
@@ -70,6 +71,11 @@ function VoucherSellContent() {
   const [accessoryCashId, setAccessoryCashId] = useState("");
   const [accessoryQty, setAccessoryQty] = useState("1");
 
+  const [fuelVariantId, setFuelVariantId] = useState("");
+  const [fuelSell, setFuelSell] = useState("");
+  const [fuelCashId, setFuelCashId] = useState("");
+  const [fuelQty, setFuelQty] = useState("1");
+
   useAsyncMount(async (isActive) => {
     try {
       const [varList, st, p, b] = await Promise.all([
@@ -89,6 +95,7 @@ function VoucherSellContent() {
         setCashSourceId(cash.id);
         setReadyCashId(cash.id);
         setAccessoryCashId(cash.id);
+        setFuelCashId(cash.id);
       }
       if (ppob) setPpobSourceId(ppob.id);
       const blanks = varList.filter((x) => x.variantType === "voucher_blank");
@@ -102,6 +109,11 @@ function VoucherSellContent() {
       if (acc[0]) {
         setAccessoryVariantId(acc[0].id);
         if (acc[0].defaultSellPrice) setAccessorySell(acc[0].defaultSellPrice);
+      }
+      const fuel = varList.filter((x) => x.variantType === "fuel_retail");
+      if (fuel[0]) {
+        setFuelVariantId(fuel[0].id);
+        if (fuel[0].defaultSellPrice) setFuelSell(fuel[0].defaultSellPrice);
       }
       if (p[0]) {
         setProfileId(p[0].id);
@@ -127,6 +139,7 @@ function VoucherSellContent() {
   const blankVariant = variants.find((x) => x.id === blankVariantId);
   const readyVariant = variants.find((x) => x.id === readyVariantId);
   const accessoryVariant = variants.find((x) => x.id === accessoryVariantId);
+  const fuelVariant = variants.find((x) => x.id === fuelVariantId);
 
   const actMarginEst = useMemo(() => {
     const sell = parseNum(sellAmount);
@@ -150,6 +163,14 @@ function VoucherSellContent() {
     if (sell === null || hpp === null) return null;
     return sell * qty - hpp * qty;
   }, [accessorySell, accessoryVariant, accessoryQty]);
+
+  const fuelMarginEst = useMemo(() => {
+    const sell = parseNum(fuelSell);
+    const hpp = parseNum(fuelVariant?.costPrice ?? "");
+    const qty = parseNum(fuelQty) ?? 1;
+    if (sell === null || hpp === null) return null;
+    return sell * qty - hpp * qty;
+  }, [fuelSell, fuelVariant, fuelQty]);
 
   async function onAct(e: React.FormEvent) {
     e.preventDefault();
@@ -190,6 +211,23 @@ function VoucherSellContent() {
     }
   }
 
+  async function onFuel(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      const sale = await sellFuelRetail({
+        variantId: fuelVariantId,
+        cashSourceId: fuelCashId,
+        sellAmount: fuelSell,
+        qty: Number(fuelQty) || 1,
+        note: note || undefined,
+      });
+      flash.showSuccess(`Bensin terjual. Untung ${formatRupiah(sale.margin)}`);
+      setStock(await getInventoryStock());
+    } catch (err) {
+      flash.showError(err instanceof Error ? err.message : "Gagal menyimpan");
+    }
+  }
+
   async function onReady(e: React.FormEvent) {
     e.preventDefault();
     try {
@@ -211,10 +249,12 @@ function VoucherSellContent() {
   const blankOptions = variants.filter((x) => x.variantType === "voucher_blank");
   const readyOptions = variants.filter((x) => x.variantType === "voucher_ready");
   const accessoryOptions = variants.filter((x) => x.variantType === "accessory");
+  const fuelOptions = variants.filter((x) => x.variantType === "fuel_retail");
   const noVariants =
     blankOptions.length === 0 &&
     readyOptions.length === 0 &&
-    accessoryOptions.length === 0;
+    accessoryOptions.length === 0 &&
+    fuelOptions.length === 0;
 
   return (
     <PageContainer>
@@ -242,7 +282,20 @@ function VoucherSellContent() {
         >
           {v.accessoryTab}
         </button>
+        <button
+          type="button"
+          onClick={() => setTab("fuel")}
+          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "fuel" ? tabActive : tabIdle}`}
+        >
+          {v.fuelTab}
+        </button>
       </div>
+
+      {fuelOptions.length === 0 && (
+        <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <strong>{v.fuelInterimTitle}</strong> {v.fuelInterimBody}
+        </p>
+      )}
 
       {noVariants ? (
         <VoucherEmpty />
@@ -400,6 +453,90 @@ function VoucherSellContent() {
             </Field>
             <Button type="submit" fullWidth>
               Simpan penjualan act
+            </Button>
+          </form>
+        )
+      ) : tab === "fuel" ? (
+        fuelOptions.length === 0 ? (
+          <VoucherEmpty />
+        ) : (
+          <form
+            onSubmit={onFuel}
+            className="mt-6 flex flex-col gap-4 rounded-xl border bg-white p-4"
+          >
+            <Field
+              label={`Bensin (stok: ${qtyOf(fuelVariantId)} unit)`}
+              htmlFor="v-fuel"
+              hint={v.fuelHint}
+            >
+              <select
+                id="v-fuel"
+                className={selectClassName()}
+                value={fuelVariantId}
+                onChange={(e) => {
+                  setFuelVariantId(e.target.value);
+                  const item = variants.find((x) => x.id === e.target.value);
+                  if (item?.defaultSellPrice) setFuelSell(item.defaultSellPrice);
+                }}
+                required
+              >
+                {fuelOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} — HPP referensi {formatRupiah(item.costPrice)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Jumlah" htmlFor="v-fuel-qty" hint={v.fuelQtyHint}>
+              <input
+                id="v-fuel-qty"
+                type="number"
+                min={1}
+                required
+                className={inputClassName()}
+                value={fuelQty}
+                onChange={(e) => setFuelQty(e.target.value)}
+              />
+            </Field>
+            <Field label="Uang masuk ke" htmlFor="v-fuel-cash" hint={v.cashHint}>
+              <select
+                id="v-fuel-cash"
+                className={selectClassName()}
+                value={fuelCashId}
+                onChange={(e) => setFuelCashId(e.target.value)}
+              >
+                {cashSources.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {balanceSourceOptionLabel(s)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field
+              label="Harga jual per unit (Rp)"
+              htmlFor="v-fuel-sell"
+              hint={v.sellHint}
+            >
+              <input
+                id="v-fuel-sell"
+                type="number"
+                required
+                placeholder={v.sellPlaceholder}
+                className={inputClassName()}
+                value={fuelSell}
+                onChange={(e) => setFuelSell(e.target.value)}
+              />
+            </Field>
+            {fuelMarginEst !== null && (
+              <p className={marginPreviewBox}>
+                {v.marginPreview}: <strong>{formatRupiah(fuelMarginEst)}</strong>
+                <span className={marginPreviewHint}>
+                  Perkiraan kasir — untung final pakai HPP FIFO di server.
+                </span>
+              </p>
+            )}
+            <Button type="submit" fullWidth>
+              Jual bensin
             </Button>
           </form>
         )

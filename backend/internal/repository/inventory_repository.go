@@ -125,7 +125,7 @@ func (r *Repository) ReceiveStock(ctx context.Context, variantID, branchID strin
 	}
 	defer tx.Rollback(ctx)
 
-	fifo := v.VariantType == "voucher_ready" || v.VariantType == "accessory"
+	fifo := model.VariantUsesFIFO(v.VariantType)
 	if fifo {
 		if unitCost.IsNegative() {
 			return fmt.Errorf("HPP per lembar tidak valid")
@@ -142,6 +142,48 @@ func (r *Repository) ReceiveStock(ctx context.Context, variantID, branchID strin
 	return tx.Commit(ctx)
 }
 
+func (r *Repository) ReceiveFuelStock(ctx context.Context, variantID, branchID, cashSourceID string, qty int, totalPaid decimal.Decimal, note string) error {
+	if qty <= 0 {
+		return fmt.Errorf("jumlah terima stok harus lebih dari nol")
+	}
+	if totalPaid.LessThanOrEqual(decimal.Zero) {
+		return fmt.Errorf("total bayar harus lebih dari nol")
+	}
+	v, err := r.GetVariant(ctx, variantID)
+	if err != nil {
+		return fmt.Errorf("varian tidak ditemukan")
+	}
+	if v.VariantType != model.VariantTypeFuelRetail {
+		return fmt.Errorf("varian bukan bensin eceran")
+	}
+	unitCost := totalPaid.Div(decimal.NewFromInt(int64(qty)))
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	if err := r.insertStockBatchTx(ctx, tx, variantID, branchID, qty, unitCost, note); err != nil {
+		return err
+	}
+	if err := r.AdjustStockTx(ctx, tx, variantID, branchID, qty, "receive_fuel", note, nil); err != nil {
+		return err
+	}
+	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
+		BranchID:        branchID,
+		BalanceSourceID: cashSourceID,
+		Direction:       "out",
+		ProductType:     model.ProductTypeFuelPurchase,
+		Amount:          totalPaid,
+		Fee:             decimal.Zero,
+		Note:            note,
+	}, nil); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 func (r *Repository) ListStockBatches(ctx context.Context) ([]model.StockBatch, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT sb.id::text, sb.variant_id::text, pv.name, sb.branch_id::text,
@@ -149,7 +191,7 @@ func (r *Repository) ListStockBatches(ctx context.Context) ([]model.StockBatch, 
 		FROM stock_batches sb
 		JOIN product_variants pv ON pv.id = sb.variant_id
 		WHERE sb.qty_remaining > 0
-		  AND pv.variant_type IN ('voucher_ready', 'accessory')
+		  AND pv.variant_type IN ('voucher_ready', 'accessory', 'fuel_retail')
 		ORDER BY sb.received_at ASC, sb.id ASC
 	`)
 	if err != nil {
@@ -459,6 +501,69 @@ func (r *Repository) SellAccessory(ctx context.Context, branchID, variantID, cas
 			id, sale_group_id, kind, branch_id, ready_variant_id, cash_source_id,
 			qty, blank_cost, ppob_amount, ready_cost, total_cost, sell_amount, margin, note
 		) VALUES ($1, $2, 'accessory', $3, $4, $5, $6, 0, 0, $7, $7, $8, $9, NULLIF($10, ''))
+		RETURNING id::text, sale_group_id::text, kind::text, ready_cost, total_cost, sell_amount, margin, qty, created_at
+	`, saleID, groupID, branchID, variantID, cashSourceID, qty, readyCost, sellTotal, margin, note).Scan(
+		&sale.ID, &sale.SaleGroupID, &sale.Kind, &sale.ReadyCost,
+		&sale.TotalCost, &sale.SellAmount, &sale.Margin, &sale.Qty, &sale.CreatedAt,
+	)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return model.VoucherSale{}, err
+	}
+	return sale, nil
+}
+
+func (r *Repository) SellFuelRetail(ctx context.Context, branchID, variantID, cashSourceID string,
+	sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error) {
+	item, err := r.GetVariant(ctx, variantID)
+	if err != nil {
+		return model.VoucherSale{}, fmt.Errorf("varian tidak ditemukan")
+	}
+	if item.VariantType != model.VariantTypeFuelRetail {
+		return model.VoucherSale{}, fmt.Errorf("varian bukan bensin eceran")
+	}
+	sellTotal := sellAmount.Mul(decimal.NewFromInt(int64(qty)))
+
+	groupID := uuid.New().String()
+	saleID := uuid.New().String()
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	readyCost, err := r.ConsumeStockFIFOTx(ctx, tx, variantID, branchID, qty)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	margin := sellTotal.Sub(readyCost)
+
+	if err := r.AdjustStockTx(ctx, tx, variantID, branchID, -qty, "sale_fuel_retail", note, &saleID); err != nil {
+		return model.VoucherSale{}, err
+	}
+
+	gid := groupID
+	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
+		BranchID:        branchID,
+		BalanceSourceID: cashSourceID,
+		Direction:       "in",
+		ProductType:     model.ProductTypeFuelRetailSale,
+		Amount:          sellTotal,
+		Fee:             decimal.Zero,
+		Note:            note,
+	}, &gid); err != nil {
+		return model.VoucherSale{}, err
+	}
+
+	var sale model.VoucherSale
+	err = tx.QueryRow(ctx, `
+		INSERT INTO voucher_sales (
+			id, sale_group_id, kind, branch_id, ready_variant_id, cash_source_id,
+			qty, blank_cost, ppob_amount, ready_cost, total_cost, sell_amount, margin, note
+		) VALUES ($1, $2, 'fuel_retail', $3, $4, $5, $6, 0, 0, $7, $7, $8, $9, NULLIF($10, ''))
 		RETURNING id::text, sale_group_id::text, kind::text, ready_cost, total_cost, sell_amount, margin, qty, created_at
 	`, saleID, groupID, branchID, variantID, cashSourceID, qty, readyCost, sellTotal, margin, note).Scan(
 		&sale.ID, &sale.SaleGroupID, &sale.Kind, &sale.ReadyCost,

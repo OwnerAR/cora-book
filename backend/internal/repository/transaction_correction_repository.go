@@ -218,7 +218,7 @@ func (r *Repository) voidRestoreStockTx(ctx context.Context, tx pgx.Tx, branchID
 			if err := r.AdjustStockTx(ctx, tx, blankID, branchID, qty, "void_sale", restoreNote, &saleID); err != nil {
 				return err
 			}
-		case "voucher_ready", "accessory":
+		case "voucher_ready", "accessory", "fuel_retail":
 			if readyID == "" || qty <= 0 {
 				continue
 			}

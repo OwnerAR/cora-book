@@ -139,6 +139,7 @@ var ProductTypes = []ProductType{
 	{Value: "ewallet_topup", Label: "Top-up e-wallet"},
 	{Value: "accessory", Label: "Aksesoris"},
 	{Value: "fuel_retail", Label: "Bensin eceran"},
+	{Value: "fuel_purchase", Label: "Beli stok bensin"},
 	{Value: "transfer", Label: "Jasa transfer"},
 	{Value: "cash_withdrawal", Label: "Tarik tunai"},
 	{Value: "consignment", Label: "Titip jual"},

@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy } from "@/lib/copy";
 import { filterByQuery } from "@/lib/filterByQuery";
 import { Button } from "@/components/ui/Button";
@@ -26,12 +27,14 @@ import {
   getAdminInventoryVariants,
   getAdminStockBatches,
   getAdminVoucherSales,
+  getAdminBalanceSources,
   getBranches,
   getMe,
   receiveAdminStock,
 } from "@/lib/api";
 import type {
   ActivationProfile,
+  BalanceSourceAdmin,
   Branch,
   ProductVariant,
   StockBatch,
@@ -43,6 +46,7 @@ function variantTypeLabel(t: string) {
   if (t === "voucher_blank") return "Kosong";
   if (t === "voucher_ready") return "Sudah jadi";
   if (t === "accessory") return "Aksesoris";
+  if (t === "fuel_retail") return "Bensin eceran";
   return t;
 }
 
@@ -74,6 +78,11 @@ function AdminStokVoucherContent() {
   const [stockBranchId, setStockBranchId] = useState("");
   const [receiveQty, setReceiveQty] = useState("1");
   const [receiveUnitCost, setReceiveUnitCost] = useState("");
+  const [receiveTotalPaid, setReceiveTotalPaid] = useState("");
+  const [receiveCashId, setReceiveCashId] = useState("");
+  const [branchCashSources, setBranchCashSources] = useState<BalanceSourceAdmin[]>(
+    [],
+  );
   const [receiveNote, setReceiveNote] = useState("");
 
   const [pName, setPName] = useState("");
@@ -105,7 +114,16 @@ function AdminStokVoucherContent() {
     if (b[0] && !stockBranchId) setStockBranchId(b[0].id);
     const blank = v.find((x) => x.variantType === "voucher_blank");
     if (blank) setPBlankId(blank.id);
-  }, [router, stockBranchId, stockVariantId]);
+    if (stockBranchId || b[0]?.id) {
+      const bid = stockBranchId || b[0]?.id;
+      if (bid) {
+        const src = await getAdminBalanceSources(bid);
+        const cashOnly = src.filter((x) => x.kind === "cash");
+        setBranchCashSources(cashOnly);
+        if (cashOnly[0] && !receiveCashId) setReceiveCashId(cashOnly[0].id);
+      }
+    }
+  }, [router, receiveCashId, stockBranchId, stockVariantId]);
 
   useAsyncMount(async (isActive) => {
     try {
@@ -118,6 +136,7 @@ function AdminStokVoucherContent() {
   }, [load]);
 
   const selectedVariant = variants.find((x) => x.id === stockVariantId);
+  const fuelVariant = selectedVariant?.variantType === "fuel_retail";
   const fifoVariant =
     selectedVariant?.variantType === "voucher_ready" ||
     selectedVariant?.variantType === "accessory";
@@ -185,16 +204,28 @@ function AdminStokVoucherContent() {
     e.preventDefault();
     setSaving(true);
     try {
-      await receiveAdminStock({
-        variantId: stockVariantId,
-        branchId: stockBranchId,
-        qty: Number(receiveQty) || 0,
-        unitCost: fifoVariant ? receiveUnitCost : undefined,
-        note: receiveNote || undefined,
-      });
+      if (fuelVariant) {
+        await receiveAdminStock({
+          variantId: stockVariantId,
+          branchId: stockBranchId,
+          qty: Number(receiveQty) || 0,
+          cashSourceId: receiveCashId,
+          totalPaid: receiveTotalPaid,
+          note: receiveNote || undefined,
+        });
+      } else {
+        await receiveAdminStock({
+          variantId: stockVariantId,
+          branchId: stockBranchId,
+          qty: Number(receiveQty) || 0,
+          unitCost: fifoVariant ? receiveUnitCost : undefined,
+          note: receiveNote || undefined,
+        });
+      }
       flash.showSuccess("Stok diterima");
       setReceiveQty("1");
       setReceiveUnitCost("");
+      setReceiveTotalPaid("");
       setReceiveNote("");
       setReceiveOpen(false);
       await load();
@@ -229,7 +260,7 @@ function AdminStokVoucherContent() {
 
   return (
     <PageContainer width="wide" className="space-y-8">
-      <PageHeader title="Stok & voucher" subtitle={a.stokSubtitle} />
+      <PageHeader title="Stok" subtitle={a.stokSubtitle} />
 
       <p className="text-sm text-zinc-600">{a.fifoHint}</p>
 
@@ -427,7 +458,9 @@ function AdminStokVoucherContent() {
                     ? `Act ${s.profileName || ""}`
                     : s.kind === "accessory"
                       ? `Aksesoris ${s.readyVariantName || ""}`
-                      : s.readyVariantName}
+                      : s.kind === "fuel_retail"
+                        ? `Bensin ${s.readyVariantName || ""}`
+                        : s.readyVariantName}
                 </td>
                 <td className="px-4 py-2">{formatRupiah(s.totalCost)}</td>
                 <td className="px-4 py-2">{formatRupiah(s.sellAmount)}</td>
@@ -458,7 +491,7 @@ function AdminStokVoucherContent() {
           />
         </Field>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Jenis" htmlFor="var-type" hint="Kosong / jadi / aksesoris fisik.">
+          <Field label="Jenis" htmlFor="var-type" hint="Kosong / jadi / aksesoris / bensin eceran.">
             <select
               id="var-type"
               className={selectClassName()}
@@ -468,6 +501,7 @@ function AdminStokVoucherContent() {
               <option value="voucher_blank">Voucher kosong</option>
               <option value="voucher_ready">Voucher sudah jadi</option>
               <option value="accessory">Aksesoris</option>
+              <option value="fuel_retail">Bensin eceran</option>
             </select>
           </Field>
           <Field label="Provider" htmlFor="var-provider" hint="Mis. Telkomsel, XL.">
@@ -520,7 +554,18 @@ function AdminStokVoucherContent() {
             id="stock-branch"
             className={selectClassName()}
             value={stockBranchId}
-            onChange={(e) => setStockBranchId(e.target.value)}
+            onChange={async (e) => {
+              const bid = e.target.value;
+              setStockBranchId(bid);
+              try {
+                const src = await getAdminBalanceSources(bid);
+                const cashOnly = src.filter((x) => x.kind === "cash");
+                setBranchCashSources(cashOnly);
+                if (cashOnly[0]) setReceiveCashId(cashOnly[0].id);
+              } catch {
+                setBranchCashSources([]);
+              }
+            }}
           >
             {branches.map((b) => (
               <option key={b.id} value={b.id}>
@@ -529,7 +574,11 @@ function AdminStokVoucherContent() {
             ))}
           </select>
         </Field>
-        <Field label="Jumlah lembar" htmlFor="recv-qty" hint="Ditambahkan ke stok, bukan total absolut.">
+        <Field
+          label={fuelVariant ? "Jumlah unit (liter)" : "Jumlah lembar"}
+          htmlFor="recv-qty"
+          hint="Ditambahkan ke stok, bukan total absolut."
+        >
           <input
             id="recv-qty"
             type="number"
@@ -540,6 +589,44 @@ function AdminStokVoucherContent() {
             onChange={(e) => setReceiveQty(e.target.value)}
           />
         </Field>
+        {fuelVariant && (
+          <>
+            <Field
+              label="Total bayar (Rp)"
+              htmlFor="recv-total"
+              hint={a.receiveFuelTotalHint}
+            >
+              <input
+                id="recv-total"
+                type="number"
+                min={1}
+                required
+                className={inputClassName()}
+                value={receiveTotalPaid}
+                onChange={(e) => setReceiveTotalPaid(e.target.value)}
+              />
+            </Field>
+            <Field
+              label="Bayar dari kas"
+              htmlFor="recv-cash"
+              hint={a.receiveFuelCashHint}
+            >
+              <select
+                id="recv-cash"
+                className={selectClassName()}
+                value={receiveCashId}
+                onChange={(e) => setReceiveCashId(e.target.value)}
+                required
+              >
+                {branchCashSources.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {balanceSourceOptionLabel(s)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </>
+        )}
         {fifoVariant && (
           <Field label="HPP per lembar (Rp)" htmlFor="recv-cost" hint="Wajib — masuk batch FIFO.">
             <input

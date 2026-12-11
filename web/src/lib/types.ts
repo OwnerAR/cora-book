@@ -180,7 +180,7 @@ export type ProductVariant = {
   id: string;
   name: string;
   provider: string;
-  variantType: "voucher_blank" | "voucher_ready" | "accessory";
+  variantType: "voucher_blank" | "voucher_ready" | "accessory" | "fuel_retail";
   costPrice: string;
   defaultSellPrice?: string;
   isActive: boolean;

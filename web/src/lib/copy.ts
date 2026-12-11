@@ -7,7 +7,8 @@ export const productTypeHints: Record<string, string> = {
   bill_payment: "Pembayaran tagihan (PDAM, internet, dll.).",
   ewallet_topup: "Top-up saldo e-wallet pelanggan.",
   accessory: "Barang fisik (kabel, casing, dll.).",
-  fuel_retail: "Bensin eceran — nominal penjualan.",
+  fuel_retail: "Penjualan bensin eceran ke pelanggan — uang masuk kas.",
+  fuel_purchase: "Beli stok bensin fisik — uang keluar dari kas laci (bukan Payzone).",
   transfer: "Jasa transfer uang.",
   cash_withdrawal: "Tarik tunai / agen bank.",
   consignment:
@@ -60,7 +61,7 @@ export const copy = {
   jualStok: {
     pageTitle: "Jual stok",
     pageSubtitle:
-      "Voucher kuota (kosong, sudah jadi) dan aksesoris fisik — dari stok cabang aktif.",
+      "Voucher kuota, aksesoris, dan bensin eceran — dari stok cabang aktif.",
     profileHint: "Pilih paket yang sering dijual agar nominal terisi otomatis.",
     blankHint: "Lembar voucher kosong yang dipakai untuk transaksi ini.",
     ppobSourceHint: "Saldo app yang terpotong saat mengisi kuota.",
@@ -72,10 +73,16 @@ export const copy = {
     readyHint: "Voucher yang sudah berisi paket, tinggal jual.",
     accessoryHint: "Barang fisik dari stok — untung dihitung dari HPP FIFO.",
     accessoryTab: "Aksesoris",
+    fuelTab: "Bensin eceran",
+    fuelHint: "Liter atau jerigen dari stok — untung dari HPP FIFO.",
+    fuelQtyHint: "Jumlah unit eceran (mis. liter).",
+    fuelInterimTitle: "Belum ada varian bensin di stok?",
+    fuelInterimBody:
+      "Sementara: Catat → Uang keluar (Kas, Lainnya) saat beli ke SPBU/toko; Catat → Uang masuk (Kas, Bensin eceran) saat jual. Saldo Payzone tidak dipakai untuk bensin fisik.",
     marginPreview: "Perkiraan untung",
     emptyVariantsTitle: "Belum ada data voucher",
     emptyVariantsBody:
-      "Minta admin mengatur varian dan stok di menu Stok voucher.",
+      "Minta admin mengatur varian dan stok di menu Stok.",
   },
   profile: {
     title: "Profil akun",
@@ -123,7 +130,8 @@ export const copy = {
     branchDeleteConfirm: "Hapus cabang ini? Hanya bisa jika tidak ada pengguna, stok, atau riwayat penjualan.",
     settingsSubtitle: "Email OTP dan SMTP untuk pengiriman kode login.",
     laporanSubtitle: "Ringkasan uang masuk/keluar dan untung per hari.",
-    stokSubtitle: "Varian voucher, stok, dan profil act untuk kasir.",
+    stokSubtitle:
+      "Varian fisik (voucher, aksesoris, bensin…), stok per cabang, dan profil act untuk kasir.",
     userNamePlaceholder: "Budi Santoso",
     userEmailPlaceholder: "kasir@konteranda.com",
     userHpPlaceholder: "081234567890",
@@ -183,7 +191,10 @@ export const copy = {
     fifoHint:
       "Stok masuk pakai FIFO — HPP batch pertama yang laku duluan saat jual.",
     receiveStockHint:
-      "Tambah lembar ke stok cabang. Voucher jadi & aksesoris wajib isi HPP per lembar.",
+      "Tambah qty ke stok cabang. Voucher jadi & aksesoris: HPP per lembar. Bensin: total bayar + kas laci (uang keluar otomatis).",
+    receiveFuelTotalHint:
+      "Total yang Anda bayar ke SPBU/toko — HPP per unit dihitung otomatis.",
+    receiveFuelCashHint: "Hanya Kas laci — jangan pakai Saldo Payzone untuk beli bensin fisik.",
   },
 } as const;
 

@@ -9,6 +9,13 @@ import (
 const ProductTypeActVoucherFisik = "act_voucher_fisik"
 const ProductTypeVoucherReadySale = "voucher_ready_sale"
 const ProductTypeAccessorySale = "accessory"
+const ProductTypeFuelPurchase = "fuel_purchase"
+const ProductTypeFuelRetailSale = "fuel_retail"
+const VariantTypeFuelRetail = "fuel_retail"
+
+func VariantUsesFIFO(variantType string) bool {
+	return variantType == "voucher_ready" || variantType == "accessory" || variantType == VariantTypeFuelRetail
+}
 
 type ProductVariant struct {
 	ID               string          `json:"id"`

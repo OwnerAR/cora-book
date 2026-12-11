@@ -17,6 +17,7 @@ type InventoryRepository interface {
 	ListStockByBranch(ctx context.Context, branchID string) ([]model.StockLevel, error)
 	ListAllStock(ctx context.Context) ([]model.StockLevel, error)
 	ReceiveStock(ctx context.Context, variantID, branchID string, qty int, unitCost decimal.Decimal, note string) error
+	ReceiveFuelStock(ctx context.Context, variantID, branchID, cashSourceID string, qty int, totalPaid decimal.Decimal, note string) error
 	ListStockBatches(ctx context.Context) ([]model.StockBatch, error)
 	ListActivationProfiles(ctx context.Context, activeOnly bool) ([]model.ActivationProfile, error)
 	CreateActivationProfile(ctx context.Context, p model.ActivationProfile) (model.ActivationProfile, error)
@@ -25,6 +26,8 @@ type InventoryRepository interface {
 	SellVoucherReady(ctx context.Context, branchID, readyVariantID, cashSourceID string,
 		sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error)
 	SellAccessory(ctx context.Context, branchID, variantID, cashSourceID string,
+		sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error)
+	SellFuelRetail(ctx context.Context, branchID, variantID, cashSourceID string,
 		sellAmount decimal.Decimal, qty int, note string) (model.VoucherSale, error)
 	ListVoucherSales(ctx context.Context, branchID string, limit int) ([]model.VoucherSale, error)
 	BalanceSourceExists(ctx context.Context, branchID, id string) (bool, error)
@@ -87,7 +90,10 @@ func (s *InventoryService) ReceiveStock(ctx context.Context, variantID, branchID
 	if err != nil {
 		return err
 	}
-	fifo := v.VariantType == "voucher_ready" || v.VariantType == "accessory"
+	if v.VariantType == model.VariantTypeFuelRetail {
+		return fmt.Errorf("gunakan total bayar dan kas laci untuk terima stok bensin")
+	}
+	fifo := model.VariantUsesFIFO(v.VariantType)
 	if fifo {
 		if unitCost.LessThanOrEqual(decimal.Zero) {
 			return fmt.Errorf("HPP per lembar wajib untuk voucher jadi dan aksesoris")
@@ -96,6 +102,33 @@ func (s *InventoryService) ReceiveStock(ctx context.Context, variantID, branchID
 		unitCost = v.CostPrice
 	}
 	return s.repo.ReceiveStock(ctx, variantID, branchID, qty, unitCost, note)
+}
+
+func (s *InventoryService) ReceiveFuelStock(ctx context.Context, variantID, branchID, cashSourceID string, qty int, totalPaid decimal.Decimal, note string) error {
+	if qty <= 0 {
+		return fmt.Errorf("jumlah terima stok harus lebih dari nol")
+	}
+	if totalPaid.LessThanOrEqual(decimal.Zero) {
+		return fmt.Errorf("total bayar harus lebih dari nol")
+	}
+	if cashSourceID == "" {
+		return fmt.Errorf("sumber kas wajib untuk beli stok bensin")
+	}
+	v, err := s.repo.GetVariant(ctx, variantID)
+	if err == repository.ErrNotFound {
+		return fmt.Errorf("varian tidak ditemukan")
+	}
+	if err != nil {
+		return err
+	}
+	if v.VariantType != model.VariantTypeFuelRetail {
+		return fmt.Errorf("varian bukan bensin eceran")
+	}
+	ok, err := s.repo.BalanceSourceExists(ctx, branchID, cashSourceID)
+	if err != nil || !ok {
+		return fmt.Errorf("sumber kas tidak valid untuk cabang ini")
+	}
+	return s.repo.ReceiveFuelStock(ctx, variantID, branchID, cashSourceID, qty, totalPaid, note)
 }
 
 func (s *InventoryService) ListStockBatches(ctx context.Context) ([]model.StockBatch, error) {
@@ -204,6 +237,32 @@ func (s *InventoryService) SellAccessory(ctx context.Context, in SellAccessoryIn
 		return model.VoucherSale{}, fmt.Errorf("sumber kas tidak valid")
 	}
 	return s.repo.SellAccessory(ctx, bid, in.VariantID, in.CashSourceID, in.SellAmount, in.Qty, in.Note)
+}
+
+type SellFuelInput struct {
+	VariantID    string
+	CashSourceID string
+	SellAmount   decimal.Decimal
+	Qty          int
+	Note         string
+}
+
+func (s *InventoryService) SellFuelRetail(ctx context.Context, in SellFuelInput) (model.VoucherSale, error) {
+	bid, err := s.branchID(ctx)
+	if err != nil {
+		return model.VoucherSale{}, err
+	}
+	if in.Qty <= 0 {
+		in.Qty = 1
+	}
+	if in.SellAmount.LessThanOrEqual(decimal.Zero) {
+		return model.VoucherSale{}, fmt.Errorf("harga jual harus lebih dari nol")
+	}
+	ok, err := s.repo.BalanceSourceExists(ctx, bid, in.CashSourceID)
+	if err != nil || !ok {
+		return model.VoucherSale{}, fmt.Errorf("sumber kas tidak valid")
+	}
+	return s.repo.SellFuelRetail(ctx, bid, in.VariantID, in.CashSourceID, in.SellAmount, in.Qty, in.Note)
 }
 
 func (s *InventoryService) ListSales(ctx context.Context, adminAllBranches bool) ([]model.VoucherSale, error) {
