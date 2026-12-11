@@ -12,7 +12,15 @@ import { Button } from "@/components/ui/Button";
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { IconSettings } from "@/components/NavIcons";
+import { DataTable, TableSection } from "@/components/ui/TableSection";
 import { copy } from "@/lib/copy";
+import {
+  summaryCard,
+  tableRow,
+  tableTd,
+  tableTh,
+  tableThead,
+} from "@/lib/tableClasses";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import {
   formatRupiah,
@@ -267,11 +275,13 @@ function AdminLaporanContent() {
       </form>
 
       {today && (
-        <section className="mt-6 rounded-xl border border-border bg-surface p-4">
-          <h2 className="text-sm font-semibold">Hari ini ({today.date})</h2>
+        <section className={summaryCard}>
+          <h2 className="text-sm font-semibold text-foreground">
+            Hari ini ({today.date})
+          </h2>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
             <div>
-              <dt className="text-zinc-500" title={a.laporanTotalInHint}>
+              <dt className="text-muted" title={a.laporanTotalInHint}>
                 Uang masuk (nominal)
               </dt>
               <dd className="font-medium text-success">
@@ -279,108 +289,102 @@ function AdminLaporanContent() {
               </dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Uang keluar</dt>
+              <dt className="text-muted">Uang keluar</dt>
               <dd className="font-medium">{formatRupiah(today.totalOut)}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Komisi / untung</dt>
+              <dt className="text-muted">Komisi / untung</dt>
               <dd>{formatRupiah(today.totalFee)}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500">Jumlah transaksi</dt>
+              <dt className="text-muted">Jumlah transaksi</dt>
               <dd>{today.transactionCount}</dd>
             </div>
           </dl>
         </section>
       )}
 
-      <section className="mt-6 overflow-x-auto rounded-xl border border-border bg-surface">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">
-          Ringkasan per hari
-        </h2>
-        <table className="min-w-full text-sm">
-          <thead className="bg-zinc-50 text-left text-zinc-600">
+      <TableSection title="Ringkasan per hari">
+        <DataTable>
+          <thead className={tableThead}>
             <tr>
-              <th className="px-4 py-2">Tanggal</th>
-              <th className="px-4 py-2">Masuk</th>
-              <th className="px-4 py-2">Keluar</th>
-              <th className="px-4 py-2">Admin</th>
-              <th className="px-4 py-2">Trx</th>
+              <th className={tableTh}>Tanggal</th>
+              <th className={tableTh}>Masuk</th>
+              <th className={tableTh}>Keluar</th>
+              <th className={tableTh}>Admin</th>
+              <th className={tableTh}>Trx</th>
             </tr>
           </thead>
           <tbody>
             {summary.map((d) => (
-              <tr key={d.date} className="border-t">
-                <td className="px-4 py-2">{d.date}</td>
-                <td className="px-4 py-2">{formatRupiah(d.totalIn)}</td>
-                <td className="px-4 py-2">{formatRupiah(d.totalOut)}</td>
-                <td className="px-4 py-2">{formatRupiah(d.totalFee)}</td>
-                <td className="px-4 py-2">{d.transactionCount}</td>
+              <tr key={d.date} className={tableRow}>
+                <td className={tableTd}>{d.date}</td>
+                <td className={tableTd}>{formatRupiah(d.totalIn)}</td>
+                <td className={tableTd}>{formatRupiah(d.totalOut)}</td>
+                <td className={tableTd}>{formatRupiah(d.totalFee)}</td>
+                <td className={tableTd}>{d.transactionCount}</td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </section>
+        </DataTable>
+      </TableSection>
 
       {rows.length >= 500 && (
         <p className="mt-6 text-sm text-amber-800">{a.laporanTransactionLimitHint}</p>
       )}
 
-      <section className="mt-6 overflow-x-auto rounded-xl border border-border bg-surface">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">
-          Daftar transaksi
-        </h2>
-        <table className="min-w-full text-sm">
-          <thead className="bg-zinc-50 text-left text-zinc-600">
+      <TableSection title="Daftar transaksi">
+        <DataTable>
+          <thead className={tableThead}>
             <tr>
-              <th className="px-4 py-2">Waktu</th>
-              <th className="px-4 py-2">Sumber</th>
-              <th className="px-4 py-2">Jenis</th>
-              <th className="px-4 py-2">Arah</th>
-              <th className="px-4 py-2">Nominal</th>
-              <th className="px-4 py-2">Status</th>
-              <th className="px-4 py-2">Catatan</th>
-              <th className="px-4 py-2">Aksi</th>
+              <th className={tableTh}>Waktu</th>
+              <th className={tableTh}>Sumber</th>
+              <th className={tableTh}>Jenis</th>
+              <th className={tableTh}>Arah</th>
+              <th className={tableTh}>Nominal</th>
+              <th className={tableTh}>Status</th>
+              <th className={tableTh}>Catatan</th>
+              <th className={tableTh}>Aksi</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((t) => (
-              <tr key={t.id} className="border-t">
-                <td className="px-4 py-2 whitespace-nowrap">
+              <tr key={t.id} className={tableRow}>
+                <td className={`${tableTd} whitespace-nowrap`}>
                   {new Date(t.createdAt).toLocaleString("id-ID")}
                 </td>
-                <td className="px-4 py-2">{t.balanceSourceName}</td>
-                <td className="px-4 py-2">
+                <td className={tableTd}>{t.balanceSourceName}</td>
+                <td className={tableTd}>
                   {productTypeLabel(t.productType, productTypes)}
                 </td>
-                <td className="px-4 py-2">
+                <td className={tableTd}>
                   {t.direction === "in" ? "Masuk" : "Keluar"}
                 </td>
-                <td className="px-4 py-2">{formatRupiah(t.amount)}</td>
-                <td className="px-4 py-2">
+                <td className={tableTd}>{formatRupiah(t.amount)}</td>
+                <td className={tableTd}>
                   {(t.status ?? "active") === "voided" ? (
-                    <span className="text-zinc-500">Dibatalkan</span>
+                    <span className="text-muted">Dibatalkan</span>
                   ) : (
                     "Aktif"
                   )}
                 </td>
-                <td className="px-4 py-2 max-w-xs truncate">{t.note}</td>
-                <td className="px-4 py-2 whitespace-nowrap">
+                <td className={`${tableTd} max-w-xs truncate`}>{t.note}</td>
+                <td className={`${tableTd} whitespace-nowrap`}>
                   <Button
                     type="button"
                     variant="ghost"
-                    className="px-2"
+                    size="sm"
                     aria-label="Detail dan koreksi transaksi"
                     onClick={() => setDetailTarget(t)}
                   >
-                    <IconSettings className="h-5 w-5 text-zinc-600" />
+                    <IconSettings className="h-4 w-4 text-muted" />
                   </Button>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </section>
+        </DataTable>
+      </TableSection>
 
       <Modal
         open={detailTarget !== null}

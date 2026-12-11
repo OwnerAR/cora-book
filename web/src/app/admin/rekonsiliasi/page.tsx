@@ -8,7 +8,17 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
+import { DataTable, TableSection } from "@/components/ui/TableSection";
 import { copy } from "@/lib/copy";
+import {
+  pageSectionTitle,
+  tablePanel,
+  tableRow,
+  tableRowNegative,
+  tableTdCompact,
+  tableThCompact,
+  tableThead,
+} from "@/lib/tableClasses";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   formatRupiah,
@@ -187,54 +197,54 @@ function AdminRekonsiliasiContent() {
         </Button>
       </form>
 
-      <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold text-zinc-800">Ringkasan cabang</h2>
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="min-w-full text-sm">
-            <thead className="bg-zinc-50 text-left text-zinc-600">
-              <tr>
-                <th className="px-4 py-2">Cabang</th>
-                <th className="px-4 py-2">Akun minus</th>
-                <th className="px-4 py-2">Selisih ≠ 0</th>
-                <th className="px-4 py-2" />
+      <TableSection title="Ringkasan cabang" className="mt-8">
+        <DataTable>
+          <thead className={tableThead}>
+            <tr>
+              <th className={tableThCompact}>Cabang</th>
+              <th className={tableThCompact}>Akun minus</th>
+              <th className={tableThCompact}>Selisih ≠ 0</th>
+              <th className={tableThCompact} />
+            </tr>
+          </thead>
+          <tbody>
+            {overview.map((o) => (
+              <tr key={o.branchId} className={tableRow}>
+                <td className={`${tableTdCompact} font-medium`}>{o.branchName}</td>
+                <td className={tableTdCompact}>
+                  {o.negativeCount > 0 ? (
+                    <span className="text-red-700">{o.negativeCount}</span>
+                  ) : (
+                    "0"
+                  )}
+                </td>
+                <td className={tableTdCompact}>
+                  {o.varianceCount > 0 ? (
+                    <span className="text-amber-800 dark:text-amber-400">
+                      {o.varianceCount}
+                    </span>
+                  ) : (
+                    "0"
+                  )}
+                </td>
+                <td className={tableTdCompact}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setBranchId(o.branchId)}
+                  >
+                    Detail
+                  </Button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {overview.map((o) => (
-                <tr key={o.branchId} className="border-t">
-                  <td className="px-4 py-2 font-medium">{o.branchName}</td>
-                  <td className="px-4 py-2">
-                    {o.negativeCount > 0 ? (
-                      <span className="text-red-700">{o.negativeCount}</span>
-                    ) : (
-                      "0"
-                    )}
-                  </td>
-                  <td className="px-4 py-2">
-                    {o.varianceCount > 0 ? (
-                      <span className="text-amber-800">{o.varianceCount}</span>
-                    ) : (
-                      "0"
-                    )}
-                  </td>
-                  <td className="px-4 py-2">
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={() => setBranchId(o.branchId)}
-                    >
-                      Detail
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            ))}
+          </tbody>
+        </DataTable>
+      </TableSection>
 
       <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold text-zinc-800">Detail cabang</h2>
+        <h2 className={pageSectionTitle}>Detail cabang</h2>
         <Field label="Cabang" htmlFor="recon-branch">
           <select
             id="recon-branch"
@@ -252,17 +262,17 @@ function AdminRekonsiliasiContent() {
 
         {branchId && (
           <form onSubmit={onSaveStated} className="mt-4">
-            <p className="mb-3 text-xs text-zinc-500">{a.reconComputedHint}</p>
-            <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-              <table className="min-w-full text-sm">
-                <thead className="bg-zinc-50 text-left text-zinc-600">
+            <p className="mb-3 text-xs text-muted">{a.reconComputedHint}</p>
+            <div className={tablePanel}>
+              <DataTable>
+                <thead className={tableThead}>
                   <tr>
-                    <th className="px-3 py-2">Akun</th>
-                    <th className="px-3 py-2">Saldo Qora (sekarang)</th>
-                    <th className="px-3 py-2">Saldo riil</th>
-                    <th className="px-3 py-2">Selisih</th>
-                    <th className="px-3 py-2">Catatan</th>
-                    <th className="px-3 py-2" />
+                    <th className={tableThCompact}>Akun</th>
+                    <th className={tableThCompact}>Saldo Qora (sekarang)</th>
+                    <th className={tableThCompact}>Saldo riil</th>
+                    <th className={tableThCompact}>Selisih</th>
+                    <th className={tableThCompact}>Catatan</th>
+                    <th className={tableThCompact} />
                   </tr>
                 </thead>
                 <tbody>
@@ -279,18 +289,18 @@ function AdminRekonsiliasiContent() {
                     return (
                       <tr
                         key={row.balanceSourceId}
-                        className={`border-t ${row.isNegative ? "bg-red-50/50" : ""}`}
+                        className={`${tableRow} ${row.isNegative ? tableRowNegative : ""}`}
                       >
-                        <td className="px-3 py-2">
+                        <td className={tableTdCompact}>
                           <span className="font-medium">{row.name}</span>
-                          <span className="block text-xs text-zinc-500">{row.kind}</span>
+                          <span className="block text-xs text-muted">{row.kind}</span>
                         </td>
                         <td
-                          className={`px-3 py-2 font-medium ${row.isNegative ? "text-red-700" : ""}`}
+                          className={`${tableTdCompact} font-medium ${row.isNegative ? "text-red-700" : ""}`}
                         >
                           {formatRupiah(row.computedBalance)}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className={tableTdCompact}>
                           <input
                             type="number"
                             min="0"
@@ -307,11 +317,13 @@ function AdminRekonsiliasiContent() {
                             }
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className={tableTdCompact}>
                           {variance != null && !Number.isNaN(variance) ? (
                             <span
                               className={
-                                Math.abs(variance) > 0.001 ? "text-amber-800" : "text-zinc-600"
+                                Math.abs(variance) > 0.001
+                                  ? "text-amber-800 dark:text-amber-400"
+                                  : "text-muted"
                               }
                             >
                               {variance >= 0 ? "+" : "−"}
@@ -321,7 +333,7 @@ function AdminRekonsiliasiContent() {
                             "—"
                           )}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className={tableTdCompact}>
                           <input
                             className={inputClassName()}
                             value={d.note}
@@ -333,27 +345,28 @@ function AdminRekonsiliasiContent() {
                             }
                           />
                         </td>
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          <button
+                        <td className={`${tableTdCompact} whitespace-nowrap`}>
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="sm"
                             disabled={saving}
-                            className="text-sm underline"
                             onClick={() => void onAdjust(row)}
                           >
                             Sesuaikan
-                          </button>
+                          </Button>
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
-            <Button type="submit" className="mt-4" loading={saving}>
+            <Button type="submit" className="mt-4" size="sm" loading={saving}>
               Simpan saldo riil
             </Button>
             {branchName && (
-              <p className="mt-2 text-xs text-zinc-500">
+              <p className="mt-2 text-xs text-muted">
                 Cabang: {branchName} · tanggal snapshot: {asOf}
               </p>
             )}

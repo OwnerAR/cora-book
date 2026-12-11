@@ -14,7 +14,15 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { DataTable } from "@/components/ui/TableSection";
 import { copy } from "@/lib/copy";
+import {
+  tablePanel,
+  tableRow,
+  tableTd,
+  tableTh,
+  tableThead,
+} from "@/lib/tableClasses";
 import { Button } from "@/components/ui/Button";
 import { filterByQuery } from "@/lib/filterByQuery";
 import { useAsyncMount } from "@/lib/useAsyncMount";
@@ -202,33 +210,33 @@ function AdminPinjamSaldoContent() {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-        <table className="min-w-full text-sm">
-          <thead className="border-b border-border bg-hover text-left text-muted">
+      <div className={tablePanel}>
+        <DataTable>
+          <thead className={tableThead}>
             <tr>
-              <th className="px-4 py-2">Dari</th>
-              <th className="px-4 py-2">Ke</th>
-              <th className="px-4 py-2">Akun</th>
-              <th className="px-4 py-2">Nominal</th>
-              <th className="px-4 py-2">Status</th>
-              <th className="px-4 py-2" />
+              <th className={tableTh}>Dari</th>
+              <th className={tableTh}>Ke</th>
+              <th className={tableTh}>Akun</th>
+              <th className={tableTh}>Nominal</th>
+              <th className={tableTh}>Status</th>
+              <th className={tableTh} />
             </tr>
           </thead>
           <tbody>
             {filtered.map((l) => (
-              <tr key={l.id} className="border-b border-border last:border-0">
-                <td className="px-4 py-2">{l.fromBranchName}</td>
-                <td className="px-4 py-2">{l.toBranchName}</td>
-                <td className="px-4 py-2 text-muted">
+              <tr key={l.id} className={tableRow}>
+                <td className={tableTd}>{l.fromBranchName}</td>
+                <td className={tableTd}>{l.toBranchName}</td>
+                <td className={`${tableTd} text-muted`}>
                   {l.fromBalanceSourceName} → {l.toBalanceSourceName}
                 </td>
-                <td className="px-4 py-2 font-medium">
+                <td className={`${tableTd} font-medium`}>
                   {formatRupiah(l.amount)}
                 </td>
-                <td className="px-4 py-2">
+                <td className={tableTd}>
                   {l.status === "open" ? "Terutang" : "Lunas"}
                 </td>
-                <td className="px-4 py-2 text-right">
+                <td className={`${tableTd} text-right`}>
                   {l.status === "open" && (
                     <Button
                       type="button"
@@ -248,13 +256,13 @@ function AdminPinjamSaldoContent() {
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={6} className={`${tableTd} py-8 text-center text-muted`}>
                   Belum ada data pinjaman untuk filter ini.
                 </td>
               </tr>
             )}
           </tbody>
-        </table>
+        </DataTable>
       </div>
 
       <FormModal
