@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { Alert } from "@/components/ui/Alert";
 import { guide, type GuideSection } from "@/lib/guide";
 
@@ -38,13 +38,13 @@ type GuideViewProps = {
 
 export function GuideView({ showAdmin }: GuideViewProps) {
   return (
-    <PageContainer>
+    <AppPage>
       <PageHeader title={guide.pageTitle} subtitle={guide.pageSubtitle} />
       <div className="mt-6 flex flex-col gap-6">
         <SectionBlock section={guide.mulaiCepat} />
         <SectionBlock section={guide.panduanKasir} />
         {showAdmin && <SectionBlock section={guide.panduanAdmin} />}
       </div>
-    </PageContainer>
+    </AppPage>
   );
 }

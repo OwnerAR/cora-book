@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
 import { copy } from "@/lib/copy";
@@ -99,7 +99,7 @@ function AdminSettingsContent() {
   const a = copy.admin;
 
   return (
-    <PageContainer>
+    <AppPage>
       <PageHeader title="Pengaturan" subtitle={a.settingsSubtitle} />
 
       <section className="mt-6 rounded-xl border border-border bg-surface p-4">
@@ -222,7 +222,7 @@ function AdminSettingsContent() {
           </div>
         </Field>
       </form>
-    </PageContainer>
+    </AppPage>
   );
 }
 

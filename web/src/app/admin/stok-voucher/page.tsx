@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -260,7 +260,7 @@ function AdminStokVoucherContent() {
   }
 
   return (
-    <PageContainer width="wide" className="space-y-8">
+    <AppPage width="wide" className="space-y-8">
       <PageHeader title="Stok" subtitle={a.stokSubtitle} />
 
       <p className="text-sm text-muted">{a.fifoHint}</p>
@@ -692,7 +692,7 @@ function AdminStokVoucherContent() {
           ppob
         />
       </FormModal>
-    </PageContainer>
+    </AppPage>
   );
 }
 

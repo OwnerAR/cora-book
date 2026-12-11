@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import {
   balanceSourceLabelById,
@@ -224,7 +224,7 @@ export function Dashboard() {
   }
 
   return (
-    <PageContainer className="flex flex-col gap-8">
+    <AppPage className="flex flex-col gap-8">
       <PageHeader title="Qora Book" subtitle={t.pageSubtitle} />
 
       <section>
@@ -551,7 +551,7 @@ export function Dashboard() {
           ))}
         </ul>
       </section>
-    </PageContainer>
+    </AppPage>
   );
 }
 

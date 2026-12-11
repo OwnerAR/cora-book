@@ -12,7 +12,7 @@ import {
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -188,7 +188,7 @@ function AdminUsersContent() {
   const a = copy.admin;
 
   return (
-    <PageContainer>
+    <AppPage>
       <PageHeader title="Pengguna & kasir" subtitle={a.usersSubtitle} />
 
       <AdminPageToolbar
@@ -467,7 +467,7 @@ function AdminUsersContent() {
           </>
         )}
       </Modal>
-    </PageContainer>
+    </AppPage>
   );
 }
 

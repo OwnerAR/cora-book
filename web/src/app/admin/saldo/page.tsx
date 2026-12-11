@@ -7,7 +7,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { AdminListStack } from "@/components/ui/AdminListStack";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -100,7 +100,7 @@ function AdminSaldoContent() {
   const a = copy.admin;
 
   return (
-    <PageContainer>
+    <AppPage>
       <PageHeader title="Kelola saldo sumber" subtitle={a.saldoSubtitle} />
 
       <div className="mt-6">
@@ -194,7 +194,7 @@ function AdminSaldoContent() {
           />
         </Field>
       </FormModal>
-    </PageContainer>
+    </AppPage>
   );
 }
 

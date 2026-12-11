@@ -7,7 +7,7 @@ import { Field, inputClassName } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -113,7 +113,7 @@ function AdminCabangContent() {
   );
 
   return (
-    <PageContainer>
+    <AppPage>
       <PageHeader title="Cabang" subtitle={a.branchesSubtitle} />
 
       <AdminPageToolbar
@@ -218,7 +218,7 @@ function AdminCabangContent() {
           </button>
         </div>
       </Modal>
-    </PageContainer>
+    </AppPage>
   );
 }
 

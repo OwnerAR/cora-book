@@ -7,7 +7,7 @@ import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { AdminListEmpty, AdminListStack } from "@/components/ui/AdminListStack";
 import { AdminListRow } from "@/components/ui/AdminListRow";
@@ -159,7 +159,7 @@ function AdminFeeRecContent() {
   );
 
   return (
-    <PageContainer>
+    <AppPage>
       <PageHeader title="Rekomendasi komisi" subtitle={a.feeRecSubtitle} />
 
       <AdminPageToolbar
@@ -367,7 +367,7 @@ function AdminFeeRecContent() {
           </button>
         </div>
       </Modal>
-    </PageContainer>
+    </AppPage>
   );
 }
 

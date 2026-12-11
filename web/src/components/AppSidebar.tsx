@@ -2,139 +2,148 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentType } from "react";
-import {
-  IconAkun,
-  IconCabang,
-  IconCatat,
-  IconKomisi,
-  IconLakupandai,
-  IconLaporan,
-  IconTitip,
-  IconPanduan,
-  IconSaldo,
-  IconSettings,
-  IconStok,
-  IconUsers,
-  IconVoucher,
-} from "@/components/NavIcons";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useSidebar } from "@/components/layout/SidebarProvider";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { adminNav, isNavActive, operatorNav, type NavItem } from "@/lib/nav";
+import { cn } from "@/lib/utils";
 import type { User } from "@/lib/types";
-
-type NavItem = {
-  href: string;
-  label: string;
-  icon: ComponentType<{ className?: string }>;
-};
-
-const operatorLinks: NavItem[] = [
-  { href: "/", label: "Catat", icon: IconCatat },
-  { href: "/lakupandai", label: "Laku Pandai", icon: IconLakupandai },
-  { href: "/titip-jual", label: "Titip jual", icon: IconTitip },
-  { href: "/jual-stok", label: "Jual stok", icon: IconVoucher },
-  { href: "/panduan", label: "Panduan", icon: IconPanduan },
-];
-
-const adminLinks: NavItem[] = [
-  { href: "/admin/cabang", label: "Cabang", icon: IconCabang },
-  { href: "/admin/users", label: "Pengguna", icon: IconUsers },
-  { href: "/admin/rekomendasi-komisi", label: "Rekomendasi komisi", icon: IconKomisi },
-  { href: "/admin/daftar-akun", label: "Daftar akun", icon: IconAkun },
-  { href: "/admin/saldo", label: "Saldo", icon: IconSaldo },
-  { href: "/admin/rekonsiliasi", label: "Rekonsiliasi", icon: IconSaldo },
-  { href: "/admin/pinjam-saldo", label: "Pinjam saldo", icon: IconCabang },
-  { href: "/admin/laporan", label: "Laporan", icon: IconLaporan },
-  { href: "/admin/stok-voucher", label: "Stok", icon: IconStok },
-  { href: "/admin/settings", label: "Pengaturan", icon: IconSettings },
-];
 
 type AppSidebarProps = {
   user: User;
-  mobileOpen: boolean;
-  onCloseMobile: () => void;
 };
 
-export function AppSidebar({
-  user,
-  mobileOpen,
-  onCloseMobile,
-}: AppSidebarProps) {
+export function AppSidebar({ user }: AppSidebarProps) {
   const pathname = usePathname();
+  const { collapsed, mobileOpen, setMobileOpen, isMobile } = useSidebar();
 
   const panel = (
-    <aside className="flex h-full w-56 flex-col border-r border-border bg-surface">
-      <div className="border-b border-border px-4 py-4">
-        <BrandLogo className="h-9 w-auto" />
-        <p className="mt-1 text-xs text-muted">Pembukuan konter</p>
+    <SidebarPanel
+      user={user}
+      pathname={pathname}
+      collapsed={!isMobile && collapsed}
+      onNavigate={() => setMobileOpen(false)}
+    />
+  );
+
+  if (isMobile) {
+    return (
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent side="left" className="p-0">
+          {panel}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "hidden h-screen shrink-0 transition-[width] duration-200 ease-out md:block",
+        collapsed ? "w-[4.5rem]" : "w-56",
+      )}
+    >
+      {panel}
+    </div>
+  );
+}
+
+function SidebarPanel({
+  user,
+  pathname,
+  collapsed,
+  onNavigate,
+}: {
+  user: User;
+  pathname: string;
+  collapsed: boolean;
+  onNavigate: () => void;
+}) {
+  return (
+    <aside className="flex h-full w-full flex-col border-r border-border bg-surface">
+      <div
+        className={cn(
+          "border-b border-border py-4",
+          collapsed ? "px-2 text-center" : "px-4",
+        )}
+      >
+        <BrandLogo
+          className={cn("h-9 w-auto", collapsed && "mx-auto h-8")}
+          showWordmark={!collapsed}
+        />
+        {!collapsed && (
+          <p className="mt-1 text-xs text-muted">Pembukuan konter</p>
+        )}
       </div>
-      <nav className="flex-1 overflow-y-auto px-2 py-3 text-sm">
-        <NavSection items={operatorLinks} pathname={pathname} onNavigate={onCloseMobile} />
+      <nav
+        className={cn(
+          "flex-1 overflow-y-auto py-3 text-sm",
+          collapsed ? "px-1.5" : "px-2",
+        )}
+      >
+        <NavSection
+          items={operatorNav}
+          pathname={pathname}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
         {user.role === "admin" && (
-          <div className="mt-4">
-            <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-muted">
-              Admin
-            </p>
+          <div className={cn("mt-4", collapsed && "mt-2")}>
+            {!collapsed && (
+              <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-muted">
+                Admin
+              </p>
+            )}
             <NavSection
-              items={adminLinks}
+              items={adminNav}
               pathname={pathname}
-              onNavigate={onCloseMobile}
+              collapsed={collapsed}
+              onNavigate={onNavigate}
             />
           </div>
         )}
       </nav>
     </aside>
   );
-
-  return (
-    <>
-      <div className="hidden h-screen shrink-0 md:flex">{panel}</div>
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <button
-            type="button"
-            aria-label="Tutup menu"
-            className="absolute inset-0 bg-black/40"
-            onClick={onCloseMobile}
-          />
-          <div className="relative h-full w-56 shadow-xl">{panel}</div>
-        </div>
-      )}
-    </>
-  );
 }
 
 function NavSection({
   items,
   pathname,
+  collapsed,
   onNavigate,
 }: {
   items: NavItem[];
   pathname: string;
+  collapsed: boolean;
   onNavigate: () => void;
 }) {
   return (
     <ul className="space-y-0.5">
       {items.map((item) => {
-        const active =
-          item.href === "/"
-            ? pathname === "/"
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const active = isNavActive(pathname, item.href);
         const Icon = item.icon;
         return (
           <li key={item.href}>
             <Link
               href={item.href}
+              title={collapsed ? item.label : undefined}
               onClick={onNavigate}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${
+              className={cn(
+                "flex items-center rounded-lg py-2.5 transition-colors",
+                collapsed ? "justify-center px-2" : "gap-3 px-3",
                 active
                   ? "bg-brand font-medium text-white"
-                  : "text-foreground hover:bg-hover"
-              }`}
+                  : "text-foreground hover:bg-hover",
+              )}
             >
               <Icon
-                className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-muted"}`}
+                className={cn(
+                  "h-5 w-5 shrink-0",
+                  active ? "text-white" : "text-muted",
+                )}
               />
-              <span className="truncate">{item.label}</span>
+              {!collapsed && <span className="truncate">{item.label}</span>}
             </Link>
           </li>
         );

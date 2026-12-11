@@ -6,7 +6,7 @@ import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
 import { Field, inputClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
 import { FormModal } from "@/components/ui/FormModal";
@@ -238,7 +238,7 @@ function AdminLaporanContent() {
       : null;
 
   return (
-    <PageContainer width="wide">
+    <AppPage width="wide">
       <PageHeader
         title="Laporan"
         subtitle={`${a.laporanSubtitle} (tanpa penyesuaian saldo manual). ${a.laporanVoidHint}`}
@@ -592,7 +592,7 @@ function AdminLaporanContent() {
           />
         </Field>
       </FormModal>
-    </PageContainer>
+    </AppPage>
   );
 }
 

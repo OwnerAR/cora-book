@@ -7,7 +7,7 @@ import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -142,7 +142,7 @@ function AdminDaftarAkunContent() {
   );
 
   return (
-    <PageContainer>
+    <AppPage>
       <PageHeader title="Daftar akun" subtitle={a.accountsSubtitle} />
 
       <AdminPageToolbar
@@ -286,7 +286,7 @@ function AdminDaftarAkunContent() {
           </button>
         </div>
       </Modal>
-    </PageContainer>
+    </AppPage>
   );
 }
 

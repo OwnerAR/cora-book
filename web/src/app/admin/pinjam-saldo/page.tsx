@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -181,7 +181,7 @@ function AdminPinjamSaldoContent() {
   }
 
   return (
-    <PageContainer width="wide">
+    <AppPage width="wide">
       <PageHeader title={a.pinjamSaldoTitle} subtitle={a.pinjamSaldoSubtitle} />
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -403,7 +403,7 @@ function AdminPinjamSaldoContent() {
           />
         </Field>
       </FormModal>
-    </PageContainer>
+    </AppPage>
   );
 }
 

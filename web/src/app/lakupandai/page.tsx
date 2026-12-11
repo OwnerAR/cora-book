@@ -8,7 +8,7 @@ import {
   selectClassName,
 } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
 import { tabActive, marginPreviewBox, marginPreviewHint } from "@/lib/uiClasses";
@@ -203,7 +203,7 @@ function LakupandaiContent() {
   }
 
   return (
-    <PageContainer>
+    <AppPage>
       <PageHeader
         title="Laku Pandai"
         subtitle="Tarik tunai atau transfer — saldo tercatat ke akun yang benar."
@@ -370,7 +370,7 @@ function LakupandaiContent() {
           </Button>
         </form>
       )}
-    </PageContainer>
+    </AppPage>
   );
 }
 

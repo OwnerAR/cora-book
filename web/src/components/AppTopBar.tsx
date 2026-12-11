@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useSidebar } from "@/components/layout/SidebarProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { copy } from "@/lib/copy";
 import type { Branch, User } from "@/lib/types";
@@ -12,7 +13,6 @@ type AppTopBarProps = {
   user: User;
   cabangOptions: Branch[];
   onCabangChange: (cabangId: string) => void;
-  onOpenMenu: () => void;
   onOpenProfile: () => void;
   onLogout: () => void;
 };
@@ -21,10 +21,10 @@ export function AppTopBar({
   user,
   cabangOptions,
   onCabangChange,
-  onOpenMenu,
   onOpenProfile,
   onLogout,
 }: AppTopBarProps) {
+  const { toggleSidebar, isMobile, collapsed } = useSidebar();
   const [menuOpen, setMenuOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -53,11 +53,21 @@ export function AppTopBar({
     <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-3 sm:gap-3">
       <button
         type="button"
-        aria-label="Buka menu"
-        className="rounded-lg border border-border bg-surface px-3 py-2 text-sm md:hidden"
-        onClick={onOpenMenu}
+        aria-label={isMobile ? "Buka menu" : collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-hover"
+        onClick={toggleSidebar}
       >
-        Menu
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden
+        >
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
       </button>
       <BrandLogo className="h-7 w-auto md:hidden" showWordmark={false} />
       {showCabangPicker && cabangOptions.length > 0 && (

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/AuthGate";
 import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
 import { DataTable, TableSection } from "@/components/ui/TableSection";
@@ -173,7 +173,7 @@ function AdminRekonsiliasiContent() {
   const a = copy.admin;
 
   return (
-    <PageContainer width="wide">
+    <AppPage width="wide">
       <PageHeader title="Rekonsiliasi" subtitle={a.reconSubtitle} />
 
       <form
@@ -373,7 +373,7 @@ function AdminRekonsiliasiContent() {
           </form>
         )}
       </section>
-    </PageContainer>
+    </AppPage>
   );
 }
 

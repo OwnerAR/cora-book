@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/layout/PageContainer";
+import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy } from "@/lib/copy";
@@ -257,7 +257,7 @@ function VoucherSellContent() {
     fuelOptions.length === 0;
 
   return (
-    <PageContainer>
+    <AppPage>
       <PageHeader title={v.pageTitle} subtitle={v.pageSubtitle} />
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -683,7 +683,7 @@ function VoucherSellContent() {
           </Button>
         </form>
       )}
-    </PageContainer>
+    </AppPage>
   );
 }
 
