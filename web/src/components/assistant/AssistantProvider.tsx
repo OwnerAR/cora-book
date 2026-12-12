@@ -14,6 +14,7 @@ import type { AssistantChatMessage } from "@/lib/types";
 import { copy } from "@/lib/copy";
 import { inputClassName } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { AssistantMessageBody } from "@/components/assistant/AssistantMessageBody";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
 type AssistantContextValue = {
@@ -149,7 +150,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
                       : "mr-4 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground"
                   }
                 >
-                  {m.content}
+                  {m.role === "assistant" ? (
+                    <AssistantMessageBody text={m.content} />
+                  ) : (
+                    m.content
+                  )}
                 </div>
               ))}
               {loading &&
