@@ -58,7 +58,7 @@ export const guide = {
       "Laporan: pilih rentang tanggal; data mengikuti cabang aktif di bar atas. Cocokkan dengan omzet harian konter. Di daftar transaksi, admin bisa Batalkan atau Refund baris yang masih aktif.",
       "Batalkan transaksi (di Laporan): untuk salah catat — baris jadi Dibatalkan (tidak masuk saldo lagi), tanpa entri pembalik terpisah. Stok voucher/titip dikembalikan jika ada; grup split PPOB+kas ikut sekaligus. Wajib isi alasan.",
       "Refund (di Laporan): transaksi benar tetapi uang dikembalikan ke pelanggan. Hanya dari baris uang masuk; mencatat uang keluar dari akun yang dipilih. Stok tidak naik otomatis. Refund parsial boleh selama tidak melebihi nominal masuk.",
-      "Pinjam saldo antar cabang: setelah transfer nyata, catat pemberi (saldo keluar) dan penerima (saldo masuk). Pelunasan lewat menu Pinjam saldo — penerima mengembalikan ke pemberi; jangan Batalkan dari Laporan.",
+      "Pinjam saldo antar cabang: untuk alokasi saldo yang sudah ada di Payzone pusat ke cabang — lihat juga bagian Pusat & Payzone di bawah. Pelunasan lewat menu Pinjam saldo; jangan Batalkan dari Laporan.",
       "Pengaturan: email OTP dan SMTP jika ingin kode verifikasi saat login.",
     ],
     tips: [
@@ -67,6 +67,22 @@ export const guide = {
       "Dari Laporan tidak bisa batalkan: penyesuaian saldo, saldo awal, pinjaman antar cabang, atau entri koreksi yang sudah dibuat. Titip jual yang sudah dilunasi ke supplier juga tidak bisa dibatalkan dari sini.",
       "Refund membutuhkan saldo cukup di akun yang dipilih. Batalkan tidak membuat uang keluar baru.",
       "Saldo masih selisih setelah batalkan? Cek duplikat catat di Laporan (grup split), pakai menu Rekonsiliasi atau skrip scripts/audit-transactions.sql, lalu penyesuaian jika perlu.",
+    ],
+  } satisfies GuideSection,
+
+  pusatPayzone: {
+    title: "Pusat & Payzone — deposit dan alokasi ke cabang",
+    intro:
+      "Kalau pusat punya akun Payzone sendiri lalu mengirim saldo ke akun Payzone tiap cabang: catat dua langkah terpisah di Qora Book. Jangan gabung deposit ke agregator dengan kirim ke cabang dalam satu entri.",
+    steps: [
+      "Top-up / beli saldo Payzone untuk akun pusat: pilih cabang aktif Pusat di bar atas → menu Catat → arah Uang masuk. Modal dipotong dari rekening yang dipakai bayar deposit; Uang masuk ke akun Payzone milik Pusat. Jenis transaksi: Lainnya. Harga beli dan harga jual sama (komisi 0). Isi catatan atau ID bukti Payzone jika ada — satu simpan mengurangi rekening dan menambah saldo Payzone pusat.",
+      "Alternatif top-up: Catat uang keluar dari rekening (Lainnya), lalu menu Saldo → Sesuaikan akun Payzone Pusat ke angka di app Payzone. Kurang rapi di laporan harian; pakai split Catat jika bisa.",
+      "Kirim saldo ke cabang (transfer internal Payzone): lakukan dulu di app Payzone dari akun pusat ke akun cabang. Lalu menu Pinjam saldo — cabang pemberi: Pusat (akun Payzone pusat); penerima: cabang tujuan (akun Payzone cabang). Nominal = yang benar-benar masuk di Payzone cabang. Bukan catatan beli saldo ke agregator.",
+      "Pelunasan: jika cabang mengembalikan saldo ke pusat lewat Payzone, gunakan Pelunasan di menu Pinjam saldo (bukan Batalkan di Laporan).",
+    ],
+    tips: [
+      "Deposit pusat ke Payzone hanya menambah saldo Payzone pusat. Alokasi ke cabang selalu lewat Pinjam saldo setelah transfer nyata di Payzone.",
+      "Laporan cabang Pusat: top-up tampil sebagai transaksi biasa; pinjaman ke cabang sebagai pinjaman antar cabang.",
     ],
   } satisfies GuideSection,
 };

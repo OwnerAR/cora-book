@@ -46,6 +46,7 @@ export function GuideView({ showAdmin }: GuideViewProps) {
         <SectionBlock section={guide.mulaiCepat} />
         <SectionBlock section={guide.panduanKasir} />
         {showAdmin && <SectionBlock section={guide.panduanAdmin} />}
+        {showAdmin && <SectionBlock section={guide.pusatPayzone} />}
       </div>
     </AppPage>
   );

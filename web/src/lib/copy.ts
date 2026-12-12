@@ -136,11 +136,14 @@ export const copy = {
     pinjamSaldoFlowIntro:
       "Alur catatan (sesuai mutasi saldo di Qora Book):",
     pinjamSaldoFlowSteps: [
-      "Lakukan transfer nyata dulu di Payzone / kas / bank antar cabang.",
+      "Beli/top-up saldo Payzone untuk akun pusat: menu Catat (cabang aktif Pusat), bukan menu ini — lihat Panduan bagian Pusat & Payzone.",
+      "Lakukan transfer nyata dulu di Payzone / kas / bank antar cabang (mis. Payzone pusat → Payzone cabang).",
       "Pemberi pinjaman: cabang yang saldonya berkurang (uang keluar).",
       "Penerima pinjaman: cabang yang saldonya bertambah (uang masuk).",
       "Pelunasan: penerima mengembalikan ke pemberi — gunakan tombol di tabel (bukan Batalkan di Laporan).",
     ] as const,
+    pinjamSaldoNotForDeposit:
+      "Menu ini untuk alokasi saldo antar cabang setelah transfer nyata — bukan untuk deposit/pembelian saldo langsung ke agregator Payzone.",
     pinjamSaldoLenderBranch: "Cabang pemberi pinjaman",
     pinjamSaldoLenderBranchHint: "Cabang yang mengirim saldo — akun di bawah akan berkurang.",
     pinjamSaldoLenderAccount: "Akun pemberi (saldo keluar)",

@@ -193,6 +193,7 @@ function AdminPinjamSaldoContent() {
               <li key={step}>{step}</li>
             ))}
           </ol>
+          <p className="mt-3 text-foreground/90">{a.pinjamSaldoNotForDeposit}</p>
         </Alert>
       </div>
 
