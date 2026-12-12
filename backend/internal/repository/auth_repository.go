@@ -488,3 +488,35 @@ func boolStr(b bool) string {
 	}
 	return "false"
 }
+
+func (r *AuthRepository) AssistantFromDB(ctx context.Context) (enabled bool, keyEnc, model string, err error) {
+	enStr, _ := r.GetSetting(ctx, "assistant_enabled")
+	enabled = enStr == "true" || enStr == "1"
+	keyEnc, _ = r.GetSetting(ctx, "openai_api_key_enc")
+	model, _ = r.GetSetting(ctx, "openai_model")
+	return enabled, keyEnc, model, nil
+}
+
+func (r *AuthRepository) SaveAssistant(ctx context.Context, enabled bool, keyEnc, model string) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	kv := map[string]string{
+		"assistant_enabled": boolStr(enabled),
+		"openai_model":      model,
+	}
+	if keyEnc != "" {
+		kv["openai_api_key_enc"] = keyEnc
+	}
+	for k, v := range kv {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO app_settings (key, value, updated_at) VALUES ($1, $2, now())
+			ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
+		`, k, v); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}

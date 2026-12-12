@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { Field, inputClassName } from "@/components/ui/Field";
+import { useAssistant } from "@/components/assistant/AssistantProvider";
+import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
@@ -11,9 +12,11 @@ import { Button } from "@/components/ui/Button";
 import { copy } from "@/lib/copy";
 import {
   getMe,
+  getAssistantSettings,
   getSecuritySettings,
   getSmtpSettings,
   patchSecuritySettings,
+  putAssistantSettings,
   putSmtpSettings,
   testSmtp,
 } from "@/lib/api";
@@ -30,6 +33,11 @@ function AdminSettingsContent() {
   const [fromName, setFromName] = useState("Qora Book");
   const [useTls, setUseTls] = useState(true);
   const [testTo, setTestTo] = useState("");
+  const [assistantEnabled, setAssistantEnabled] = useState(false);
+  const [assistantModel, setAssistantModel] = useState("gpt-4o-mini");
+  const [assistantApiKey, setAssistantApiKey] = useState("");
+  const [assistantHasKey, setAssistantHasKey] = useState(false);
+  const { refreshStatus: refreshAssistantStatus } = useAssistant();
 
   useEffect(() => {
     (async () => {
@@ -40,9 +48,10 @@ function AdminSettingsContent() {
           return;
         }
         setTestTo(me.email);
-        const [sec, smtp] = await Promise.all([
+        const [sec, smtp, asst] = await Promise.all([
           getSecuritySettings(),
           getSmtpSettings(),
+          getAssistantSettings(),
         ]);
         setEmailOtpRequired(sec.emailOtpRequired);
         setHost(smtp.host);
@@ -51,6 +60,9 @@ function AdminSettingsContent() {
         setFromEmail(smtp.fromEmail);
         setFromName(smtp.fromName || "Qora Book");
         setUseTls(smtp.useTls);
+        setAssistantEnabled(asst.enabled);
+        setAssistantModel(asst.model || "gpt-4o-mini");
+        setAssistantHasKey(asst.hasApiKey);
       } catch (e) {
         flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
@@ -82,6 +94,23 @@ function AdminSettingsContent() {
       flash.showSuccess("Email uji terkirim");
     } catch (e) {
       flash.showError(e instanceof Error ? e.message : "Tes SMTP gagal");
+    }
+  }
+
+  async function saveAssistant(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await putAssistantSettings({
+        enabled: assistantEnabled,
+        apiKey: assistantApiKey || undefined,
+        model: assistantModel,
+      });
+      setAssistantApiKey("");
+      setAssistantHasKey(true);
+      await refreshAssistantStatus();
+      flash.showSuccess("Pengaturan AI disimpan");
+    } catch (e) {
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan AI");
     }
   }
 
@@ -221,6 +250,54 @@ function AdminSettingsContent() {
             </button>
           </div>
         </Field>
+      </form>
+
+      <form
+        onSubmit={saveAssistant}
+        className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
+      >
+        <h2 className="text-sm font-semibold">{a.assistantSectionTitle}</h2>
+        <p className="text-sm text-muted">{a.assistantSectionHint}</p>
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input
+            type="checkbox"
+            checked={assistantEnabled}
+            onChange={(e) => setAssistantEnabled(e.target.checked)}
+          />
+          {a.assistantEnabledLabel}
+        </label>
+        <Field
+          label="API key OpenAI"
+          htmlFor="openai-key"
+          optional={assistantHasKey}
+          hint={a.assistantApiKeyHint}
+        >
+          <input
+            id="openai-key"
+            type="password"
+            placeholder={assistantHasKey ? "••••••••" : "sk-…"}
+            className={inputClassName()}
+            value={assistantApiKey}
+            onChange={(e) => setAssistantApiKey(e.target.value)}
+            autoComplete="off"
+          />
+        </Field>
+        <Field label="Model" htmlFor="openai-model" hint={a.assistantModelHint}>
+          <select
+            id="openai-model"
+            className={selectClassName()}
+            value={assistantModel}
+            onChange={(e) => setAssistantModel(e.target.value)}
+          >
+            <option value="gpt-4o-mini">gpt-4o-mini</option>
+            <option value="gpt-4o">gpt-4o</option>
+            <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+            <option value="gpt-4.1">gpt-4.1</option>
+          </select>
+        </Field>
+        <Button type="submit" fullWidth>
+          {a.assistantSave}
+        </Button>
       </form>
     </AppPage>
   );

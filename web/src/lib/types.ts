@@ -177,6 +177,21 @@ export type SMTPSettingsPublic = {
 
 export type SecuritySettings = { emailOtpRequired: boolean };
 
+export type AssistantSettingsPublic = {
+  enabled: boolean;
+  hasApiKey: boolean;
+  model: string;
+};
+
+export type AssistantStatus = {
+  enabled: boolean;
+};
+
+export type AssistantChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 export type ProductVariant = {
   id: string;
   name: string;

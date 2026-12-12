@@ -42,6 +42,8 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/settings/smtp", h.getSMTP)
 	r.Put("/settings/smtp", h.putSMTP)
 	r.Post("/settings/smtp/test", h.testSMTP)
+	r.Get("/settings/assistant", h.getAssistant)
+	r.Put("/settings/assistant", h.putAssistant)
 	r.Get("/fee-recommendations", h.listFeeRecommendations)
 	r.Post("/fee-recommendations", h.createFeeRecommendation)
 	r.Patch("/fee-recommendations/{id}", h.patchFeeRecommendation)

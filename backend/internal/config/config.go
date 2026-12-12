@@ -31,6 +31,7 @@ type Config struct {
 	SMTPFromEmail string
 	SMTPFromName  string
 	SMTPUseTLS    bool
+	OpenAIAPIKey  string
 }
 
 func Load() Config {
@@ -75,6 +76,7 @@ func Load() Config {
 		SMTPFromEmail:          envOr("SMTP_FROM_EMAIL", os.Getenv("SMTP_USERNAME")),
 		SMTPFromName:           envOr("SMTP_FROM_NAME", "Qora Book"),
 		SMTPUseTLS:             envOr("SMTP_USE_TLS", "true") != "false",
+		OpenAIAPIKey:           os.Getenv("OPENAI_API_KEY"),
 	}
 }
 

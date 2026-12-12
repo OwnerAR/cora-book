@@ -7,6 +7,7 @@ import { AppTopBar } from "@/components/AppTopBar";
 import { AppFooter } from "@/components/AppFooter";
 import { FlashProvider } from "@/components/flash/FlashProvider";
 import { SidebarProvider } from "@/components/layout/SidebarProvider";
+import { AssistantProvider } from "@/components/assistant/AssistantProvider";
 import { ProfileModal } from "@/components/ProfileModal";
 import { getMe, logout, patchActiveCabang } from "@/lib/api";
 import { useAsyncMount } from "@/lib/useAsyncMount";
@@ -56,6 +57,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <FlashProvider>
+        <AssistantProvider>
         <div className="flex h-screen overflow-hidden bg-background">
           <AppSidebar user={user} />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -81,6 +83,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             />
           )}
         </div>
+        </AssistantProvider>
       </FlashProvider>
     </SidebarProvider>
   );

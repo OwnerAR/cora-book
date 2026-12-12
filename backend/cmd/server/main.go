@@ -44,7 +44,8 @@ func main() {
 	authSvc := service.NewAuthService(authRepo, cfg, logger)
 	adminSvc := service.NewAdminService(authRepo, repo, authSvc, cfg)
 	invSvc := service.NewInventory(repo)
-	h := handler.New(svc, authSvc, adminSvc, invSvc, cfg, logger, version)
+	asstSvc := service.NewAssistantService(authRepo, cfg)
+	h := handler.New(svc, authSvc, adminSvc, invSvc, asstSvc, cfg, logger, version)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

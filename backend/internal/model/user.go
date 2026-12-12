@@ -54,3 +54,32 @@ type SMTPSettingsPublic struct {
 type SecuritySettings struct {
 	EmailOtpRequired bool `json:"emailOtpRequired"`
 }
+
+type AssistantSettings struct {
+	Enabled bool   `json:"enabled"`
+	APIKey  string `json:"apiKey,omitempty"`
+	Model   string `json:"model"`
+}
+
+type AssistantSettingsPublic struct {
+	Enabled    bool   `json:"enabled"`
+	HasAPIKey  bool   `json:"hasApiKey"`
+	Model      string `json:"model"`
+}
+
+type AssistantStatus struct {
+	Enabled bool `json:"enabled"`
+}
+
+type AssistantChatMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type AssistantChatRequest struct {
+	Messages []AssistantChatMessage `json:"messages"`
+}
+
+type AssistantChatResponse struct {
+	Reply string `json:"reply"`
+}

@@ -104,7 +104,10 @@ Admin dapat menambah **kasir/operator** di `/admin/users` (nama, email, HP, pass
 | GET | `/api/meta/product-types` | Jenis produk |
 
 Endpoint auth (publik): `/api/auth/login`, `/api/auth/verify-otp`, `/api/auth/me`.  
-Admin: `/api/admin/users`, `/api/admin/settings/smtp`, `/api/admin/settings/security`.
+Admin: `/api/admin/users`, `/api/admin/settings/smtp`, `/api/admin/settings/security`, `/api/admin/settings/assistant` (AI Asisten OpenAI — kunci terenkripsi, butuh `SETTINGS_ENCRYPTION_KEY`).  
+Asisten (kasir/admin): `GET /api/assistant/status`, `POST /api/assistant/chat` — aktif lewat Pengaturan admin.
+
+Setelah mengubah [`web/src/lib/guide.ts`](web/src/lib/guide.ts), perbarui [`backend/internal/assistant/knowledge.md`](backend/internal/assistant/knowledge.md) (lihat `scripts/sync-assistant-knowledge.sh`).
 
 Semua endpoint pembukuan membutuhkan cookie sesi setelah login.
 

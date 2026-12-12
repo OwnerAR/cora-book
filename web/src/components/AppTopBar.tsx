@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useSidebar } from "@/components/layout/SidebarProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { useAssistant } from "@/components/assistant/AssistantProvider";
 import { copy } from "@/lib/copy";
 import type { Branch, User } from "@/lib/types";
 
@@ -25,6 +26,8 @@ export function AppTopBar({
   onLogout,
 }: AppTopBarProps) {
   const { toggleSidebar, isMobile, collapsed } = useSidebar();
+  const assistant = useAssistant();
+  const a = copy.admin;
   const [menuOpen, setMenuOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -93,6 +96,16 @@ export function AppTopBar({
         </span>
       )}
       <div className="ml-auto flex items-center gap-2">
+        {assistant.enabled && (
+          <button
+            type="button"
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-foreground hover:bg-hover"
+            onClick={() => assistant.setOpen(true)}
+          >
+            <span aria-hidden>✦</span>
+            <span className="hidden sm:inline">{a.assistantTopBarLabel}</span>
+          </button>
+        )}
         <ThemeToggle />
         <div className="relative" ref={wrapRef}>
         <button

@@ -10,6 +10,9 @@ import type {
   ReportSummaryDay,
   SecuritySettings,
   SMTPSettingsPublic,
+  AssistantSettingsPublic,
+  AssistantStatus,
+  AssistantChatMessage,
   ActivationProfile,
   ProductVariant,
   StockLevel,
@@ -455,6 +458,88 @@ export const testSmtp = (toEmail: string) =>
     method: "POST",
     body: JSON.stringify({ toEmail }),
   });
+
+export const getAssistantSettings = () =>
+  api<AssistantSettingsPublic>("/api/admin/settings/assistant");
+
+export const putAssistantSettings = (body: {
+  enabled: boolean;
+  apiKey?: string;
+  model: string;
+}) =>
+  api<{ ok: boolean }>("/api/admin/settings/assistant", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
+export const getAssistantStatus = () =>
+  api<AssistantStatus>("/api/assistant/status");
+
+/** Event SSE dari POST /api/assistant/chat?stream=1 */
+export type AssistantSSEEvent =
+  | { type: "delta"; content: string }
+  | { type: "done" }
+  | { type: "error"; message: string };
+
+export async function streamAssistantChat(
+  messages: AssistantChatMessage[],
+  handlers: {
+    onDelta: (chunk: string) => void;
+    onDone?: () => void;
+  },
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(
+    `${base()}/api/assistant/chat?stream=1`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+      },
+      body: JSON.stringify({ messages }),
+      signal,
+      cache: "no-store",
+    },
+  );
+  if (!res.ok) {
+    let message = "Permintaan gagal";
+    try {
+      const body = (await res.json()) as { message?: string };
+      if (body.message) message = body.message;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(message);
+  }
+  const reader = res.body?.getReader();
+  if (!reader) {
+    throw new Error("Streaming tidak didukung di browser ini");
+  }
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() ?? "";
+    for (const block of blocks) {
+      for (const line of block.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const json = trimmed.slice(5).trim();
+        if (!json) continue;
+        const event = JSON.parse(json) as AssistantSSEEvent;
+        if (event.type === "delta") handlers.onDelta(event.content);
+        if (event.type === "error") throw new Error(event.message);
+        if (event.type === "done") handlers.onDone?.();
+      }
+    }
+  }
+}
 
 export const getInventoryVariants = () =>
   apiList<ProductVariant>("/api/inventory/variants");

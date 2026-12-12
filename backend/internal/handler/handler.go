@@ -21,17 +21,19 @@ type Handler struct {
 	authH   *AuthHandler
 	adminH  *AdminHandler
 	invH    *InventoryHandler
+	asstH   *AssistantHandlers
 	log     *slog.Logger
 	version string
 	cfg     config.Config
 }
 
-func New(svc *service.Service, authSvc *service.AuthService, adminSvc *service.AdminService, invSvc *service.InventoryService, cfg config.Config, log *slog.Logger, version string) *Handler {
+func New(svc *service.Service, authSvc *service.AuthService, adminSvc *service.AdminService, invSvc *service.InventoryService, asstSvc *service.AssistantService, cfg config.Config, log *slog.Logger, version string) *Handler {
 	return &Handler{
 		svc: svc, authSvc: authSvc,
 		authH: NewAuthHandler(authSvc, cfg),
 		adminH: NewAdminHandler(adminSvc, svc),
 		invH:   NewInventoryHandler(invSvc),
+		asstH:  &AssistantHandlers{assistant: asstSvc},
 		log: log, version: version, cfg: cfg,
 	}
 }
@@ -86,6 +88,8 @@ func (h *Handler) Router() http.Handler {
 		r.Post("/consignment/sales", h.consignmentSale)
 		r.Get("/consignment/payables", h.listConsignmentPayables)
 		r.Post("/consignment/payables/{id}/settle", h.settleConsignmentPayable)
+		r.Get("/assistant/status", h.asstH.status)
+		r.With(middleware.Timeout(90*time.Second)).Post("/assistant/chat", h.asstH.chat)
 	})
 
 	return r
