@@ -204,45 +204,58 @@ func (r *Repository) voidRestoreStockTx(ctx context.Context, tx pgx.Tx, branchID
 		return err
 	}
 	defer rows.Close()
+
+	type saleToRestore struct {
+		id, kind, blankID, readyID string
+		qty                        int
+		readyCost                  decimal.Decimal
+	}
+	var sales []saleToRestore
 	for rows.Next() {
-		var saleID, kind, blankID, readyID string
-		var qty int
-		var readyCost decimal.Decimal
-		if err := rows.Scan(&saleID, &kind, &blankID, &readyID, &qty, &readyCost); err != nil {
+		var sale saleToRestore
+		if err := rows.Scan(&sale.id, &sale.kind, &sale.blankID, &sale.readyID, &sale.qty, &sale.readyCost); err != nil {
 			return err
 		}
+		sales = append(sales, sale)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	rows.Close()
+
+	for _, sale := range sales {
 		restoreNote := "Pembatalan penjualan"
 		if note != "" {
 			restoreNote = note
 		}
-		switch kind {
+		switch sale.kind {
 		case "act_voucher_fisik":
-			if blankID == "" {
+			if sale.blankID == "" {
 				continue
 			}
-			if err := r.AdjustStockTx(ctx, tx, blankID, branchID, qty, "void_sale", restoreNote, &saleID); err != nil {
+			if err := r.AdjustStockTx(ctx, tx, sale.blankID, branchID, sale.qty, "void_sale", restoreNote, &sale.id); err != nil {
 				return err
 			}
 		case "voucher_ready", "accessory", "fuel_retail":
-			if readyID == "" || qty <= 0 {
+			if sale.readyID == "" || sale.qty <= 0 {
 				continue
 			}
-			unitCost := readyCost.Div(decimal.NewFromInt(int64(qty)))
-			if err := r.insertStockBatchTx(ctx, tx, readyID, branchID, qty, unitCost, restoreNote); err != nil {
+			unitCost := sale.readyCost.Div(decimal.NewFromInt(int64(sale.qty)))
+			if err := r.insertStockBatchTx(ctx, tx, sale.readyID, branchID, sale.qty, unitCost, restoreNote); err != nil {
 				return err
 			}
-			if err := r.AdjustStockTx(ctx, tx, readyID, branchID, qty, "void_sale", restoreNote, &saleID); err != nil {
+			if err := r.AdjustStockTx(ctx, tx, sale.readyID, branchID, sale.qty, "void_sale", restoreNote, &sale.id); err != nil {
 				return err
 			}
 		}
 		_, err := tx.Exec(ctx, `
 			UPDATE voucher_sales SET voided_at = now() WHERE id = $1::uuid
-		`, saleID)
+		`, sale.id)
 		if err != nil {
 			return err
 		}
 	}
-	return rows.Err()
+	return nil
 }
 
 func (r *Repository) voidConsignmentForSaleTx(ctx context.Context, tx pgx.Tx, branchID string, saleTxIDs []string) error {
