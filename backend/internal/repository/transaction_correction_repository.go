@@ -431,6 +431,14 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 	if err := tx.Commit(ctx); err != nil {
 		return model.TransactionCorrectionResult{}, err
 	}
+	r.emitTransaction(branchID, "voided")
+	if len(recipientIDs) > 0 {
+		recipients := make([]string, 0, len(recipientIDs))
+		for id := range recipientIDs {
+			recipients = append(recipients, id)
+		}
+		r.emitNotifications(recipients...)
+	}
 	return model.TransactionCorrectionResult{Corrections: nil, Voided: voided}, nil
 }
 
@@ -531,6 +539,10 @@ func (r *Repository) RefundTransaction(ctx context.Context, branchID, anchorInID
 
 	if err := tx.Commit(ctx); err != nil {
 		return model.TransactionCorrectionResult{}, err
+	}
+	r.emitTransaction(branchID, "refunded")
+	if row.CreatedByUserID != "" {
+		r.emitNotifications(row.CreatedByUserID)
 	}
 	return model.TransactionCorrectionResult{Corrections: []model.Transaction{refund}, Refund: &refund}, nil
 }
@@ -713,17 +725,32 @@ func (r *Repository) RequestTransactionCorrection(
 		)
 	}
 
-	tag, err := r.pool.Exec(ctx, `
+	rows, err := r.pool.Query(ctx, `
 		INSERT INTO notifications (user_id, event_type, title, message, transaction_id)
 		SELECT id, $1, $2, $3, $4::uuid
 		FROM users
 		WHERE role = 'admin' AND is_active = true
+		RETURNING user_id::text
 	`, eventType, title, message, row.ID)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	defer rows.Close()
+
+	var adminIDs []string
+	for rows.Next() {
+		var adminID string
+		if err := rows.Scan(&adminID); err != nil {
+			return err
+		}
+		adminIDs = append(adminIDs, adminID)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(adminIDs) == 0 {
 		return fmt.Errorf("tidak ada admin aktif untuk menerima notifikasi")
 	}
+	r.emitNotifications(adminIDs...)
 	return nil
 }

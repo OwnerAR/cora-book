@@ -13,6 +13,7 @@ import (
 	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/config"
 	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/realtime"
 	"github.com/qora-book/qora-book/backend/internal/service"
 	"github.com/shopspring/decimal"
 )
@@ -24,6 +25,7 @@ type Handler struct {
 	adminH  *AdminHandler
 	invH    *InventoryHandler
 	asstH   *AssistantHandlers
+	hub     *realtime.Hub
 	log     *slog.Logger
 	version string
 	cfg     config.Config
@@ -40,12 +42,15 @@ func New(svc *service.Service, authSvc *service.AuthService, adminSvc *service.A
 	}
 }
 
+func (h *Handler) SetHub(hub *realtime.Hub) {
+	h.hub = hub
+}
+
 func (h *Handler) Router() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(60 * time.Second))
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   h.cfg.CORSAllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
@@ -54,50 +59,60 @@ func (h *Handler) Router() http.Handler {
 		MaxAge:           300,
 	}))
 
-	r.Get("/health", h.health)
-
 	requireAuth := auth.RequireAuth(h.authSvc.SessionUser)
 
-	r.Route("/api/auth", func(r chi.Router) {
-		h.authH.MountPublic(r)
-		r.Group(func(r chi.Router) {
-			r.Use(requireAuth)
-			r.Patch("/me", h.authH.PatchMe)
-			r.Patch("/active-cabang", h.authH.PatchActiveCabang)
+	// Long-lived SSE stream mounted without the 60s request timeout.
+	r.Group(func(r chi.Router) {
+		r.Use(requireAuth)
+		r.Get("/api/events/stream", h.streamEvents)
+	})
+
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.Timeout(60 * time.Second))
+
+		r.Get("/health", h.health)
+
+		r.Route("/api/auth", func(r chi.Router) {
+			h.authH.MountPublic(r)
+			r.Group(func(r chi.Router) {
+				r.Use(requireAuth)
+				r.Patch("/me", h.authH.PatchMe)
+				r.Patch("/active-cabang", h.authH.PatchActiveCabang)
+			})
 		})
-	})
 
-	r.Route("/api/admin", func(r chi.Router) {
-		r.Use(requireAuth)
-		r.Use(auth.RequireAdmin)
-		h.adminH.Mount(r)
-		h.invH.MountAdmin(r)
-	})
+		r.Route("/api/admin", func(r chi.Router) {
+			r.Use(requireAuth)
+			r.Use(auth.RequireAdmin)
+			h.adminH.Mount(r)
+			h.invH.MountAdmin(r)
+		})
 
-	r.Route("/api", func(r chi.Router) {
-		r.Use(requireAuth)
-		h.invH.MountAPI(r)
-		r.Get("/meta/product-types", h.productTypes)
-		r.Get("/meta/fee-recommendations", h.feeRecommendations)
-		r.Get("/balance-sources", h.listBalanceSources)
-		r.Get("/balances", h.balanceSummaries)
-		r.Get("/transactions", h.listTransactions)
-		r.Get("/transactions/paged", h.listTransactionsPaged)
-		r.Get("/transactions/{id}/group", h.listTransactionGroup)
-		r.Post("/transactions/{id}/correction-request", h.requestTransactionCorrection)
-		r.Post("/transactions", h.createTransaction)
-		r.Get("/notifications", h.listNotifications)
-		r.Patch("/notifications/{id}/read", h.markNotificationRead)
-		r.Post("/notifications/read-all", h.markAllNotificationsRead)
-		r.Post("/agent/lakupandai/tarik-tunai", h.lakupandaiTarikTunai)
-		r.Post("/agent/lakupandai/transfer", h.lakupandaiTransfer)
-		r.Get("/consignment/stock", h.listConsignmentStock)
-		r.Post("/consignment/stock/receive", h.receiveConsignmentStock)
-		r.Post("/consignment/sales", h.consignmentSale)
-		r.Get("/consignment/payables", h.listConsignmentPayables)
-		r.Post("/consignment/payables/{id}/settle", h.settleConsignmentPayable)
-		r.Get("/assistant/status", h.asstH.status)
-		r.With(middleware.Timeout(90*time.Second)).Post("/assistant/chat", h.asstH.chat)
+		r.Route("/api", func(r chi.Router) {
+			r.Use(requireAuth)
+			h.invH.MountAPI(r)
+			r.Get("/meta/product-types", h.productTypes)
+			r.Get("/meta/fee-recommendations", h.feeRecommendations)
+			r.Get("/balance-sources", h.listBalanceSources)
+			r.Get("/balances", h.balanceSummaries)
+			r.Get("/transactions", h.listTransactions)
+			r.Get("/transactions/paged", h.listTransactionsPaged)
+			r.Get("/transactions/{id}/group", h.listTransactionGroup)
+			r.Post("/transactions/{id}/correction-request", h.requestTransactionCorrection)
+			r.Post("/transactions", h.createTransaction)
+			r.Get("/notifications", h.listNotifications)
+			r.Patch("/notifications/{id}/read", h.markNotificationRead)
+			r.Post("/notifications/read-all", h.markAllNotificationsRead)
+			r.Post("/agent/lakupandai/tarik-tunai", h.lakupandaiTarikTunai)
+			r.Post("/agent/lakupandai/transfer", h.lakupandaiTransfer)
+			r.Get("/consignment/stock", h.listConsignmentStock)
+			r.Post("/consignment/stock/receive", h.receiveConsignmentStock)
+			r.Post("/consignment/sales", h.consignmentSale)
+			r.Get("/consignment/payables", h.listConsignmentPayables)
+			r.Post("/consignment/payables/{id}/settle", h.settleConsignmentPayable)
+			r.Get("/assistant/status", h.asstH.status)
+			r.With(middleware.Timeout(90*time.Second)).Post("/assistant/chat", h.asstH.chat)
+		})
 	})
 
 	return r

@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AdminCorrectionModals } from "@/components/AdminCorrectionModals";
 import { AuthGate } from "@/components/AuthGate";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { AppPage } from "@/components/layout/AppPage";
 import { OperatorCorrectionRequestModal } from "@/components/OperatorCorrectionRequestModal";
+import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { TransactionDetailModal } from "@/components/TransactionDetailModal";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
@@ -63,6 +64,7 @@ function buildPageNumbers(current: number, total: number): (number | "...")[] {
 
 function TransaksiContent() {
   const flash = useFlash();
+  const { connected, subscribeTransactions } = useRealtime();
   const tp = copy.transactionsPage;
 
   const [user, setUser] = useState<User | null>(null);
@@ -102,8 +104,9 @@ function TransaksiContent() {
     async (
       params: { from: string; to: string; page: number; limit: number },
       isActive: () => boolean = () => true,
+      opts?: { silent?: boolean },
     ) => {
-      setLoading(true);
+      if (!opts?.silent) setLoading(true);
       try {
         const res = await getTransactionsPaged({
           from: params.from || undefined,
@@ -115,17 +118,55 @@ function TransaksiContent() {
         setPaged(res);
         setPage(res.page);
       } catch (err) {
-        if (isActive()) {
+        if (isActive() && !opts?.silent) {
           flash.showError(
             err instanceof Error ? err.message : "Gagal memuat transaksi",
           );
         }
       } finally {
-        if (isActive()) setLoading(false);
+        if (isActive() && !opts?.silent) setLoading(false);
       }
     },
     [flash],
   );
+
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = subscribeTransactions((ev) => {
+      if (!active) return;
+      if (user?.cabangId && ev.branchId && ev.branchId !== user.cabangId) {
+        return;
+      }
+      void loadPage(
+        { from: appliedFrom, to: appliedTo, page, limit },
+        () => active,
+        { silent: true },
+      );
+      if (detailTarget) {
+        void getTransactionGroup(detailTarget.id)
+          .then((groupRows) => {
+            if (!active) return;
+            const updated = groupRows.find((g) => g.id === detailTarget.id);
+            if (updated) setDetailTarget(updated);
+            setFetchedGroup({ txId: detailTarget.id, rows: groupRows });
+          })
+          .catch(() => {});
+      }
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [
+    appliedFrom,
+    appliedTo,
+    detailTarget,
+    limit,
+    loadPage,
+    page,
+    subscribeTransactions,
+    user?.cabangId,
+  ]);
 
   const openDetail = useCallback(async (tx: Transaction) => {
     setDetailTarget(tx);
@@ -297,7 +338,25 @@ function TransaksiContent() {
 
   return (
     <AppPage width="wide">
-      <PageHeader title={tp.pageTitle} subtitle={tp.pageSubtitle} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageHeader title={tp.pageTitle} subtitle={tp.pageSubtitle} />
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-muted"
+          title={
+            connected
+              ? "Terhubung ke pembaruan transaksi real-time (SSE)"
+              : "Menghubungkan ke pembaruan real-time…"
+          }
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${
+              connected ? "bg-emerald-500" : "bg-amber-500"
+            }`}
+            aria-hidden
+          />
+          {connected ? "Live" : "Menghubungkan…"}
+        </span>
+      </div>
 
       <form
         className="mt-4 flex flex-wrap items-end gap-3"

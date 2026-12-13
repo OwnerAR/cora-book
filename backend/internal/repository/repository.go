@@ -9,15 +9,33 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/realtime"
 	"github.com/shopspring/decimal"
 )
 
 type Repository struct {
 	pool *pgxpool.Pool
+	hub  *realtime.Hub
 }
 
 func New(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
+}
+
+func (r *Repository) SetHub(h *realtime.Hub) {
+	r.hub = h
+}
+
+func (r *Repository) emitTransaction(branchID, action string) {
+	if r.hub != nil {
+		r.hub.PublishTransaction(branchID, action)
+	}
+}
+
+func (r *Repository) emitNotifications(userIDs ...string) {
+	if r.hub != nil {
+		r.hub.PublishNotifications(userIDs...)
+	}
 }
 
 func (r *Repository) ListBalanceSources(ctx context.Context, branchID string) ([]model.BalanceSource, error) {
@@ -110,6 +128,7 @@ func (r *Repository) CreateTransaction(ctx context.Context, in model.CreateTrans
 	if err := tx.Commit(ctx); err != nil {
 		return model.Transaction{}, err
 	}
+	r.emitTransaction(in.BranchID, "created")
 	return t, nil
 }
 

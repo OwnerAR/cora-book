@@ -143,6 +143,7 @@ func (r *Repository) ConsignmentSale(ctx context.Context, branchID, stockID, cas
 	if err := tx.Commit(ctx); err != nil {
 		return model.ConsignmentPayable{}, err
 	}
+	r.emitTransaction(branchID, "created")
 	return p, nil
 }
 
@@ -192,5 +193,6 @@ func (r *Repository) ConsignmentSettle(ctx context.Context, branchID, payableID,
 	if err := tx.Commit(ctx); err != nil {
 		return model.ConsignmentPayable{}, err
 	}
+	r.emitTransaction(branchID, "created")
 	return r.GetConsignmentPayable(ctx, branchID, payableID)
 }

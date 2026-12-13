@@ -110,6 +110,8 @@ func (r *Repository) DisburseBranchLoan(ctx context.Context, in model.BranchLoan
 	if err := tx.Commit(ctx); err != nil {
 		return model.BranchLoan{}, err
 	}
+	r.emitTransaction(in.FromBranchID, "created")
+	r.emitTransaction(in.ToBranchID, "created")
 	return r.GetBranchLoan(ctx, loanID)
 }
 
@@ -266,5 +268,7 @@ func (r *Repository) SettleBranchLoan(ctx context.Context, loanID, borrowerBalan
 	if err := tx.Commit(ctx); err != nil {
 		return model.BranchLoan{}, err
 	}
+	r.emitTransaction(loan.FromBranchID, "created")
+	r.emitTransaction(loan.ToBranchID, "created")
 	return r.GetBranchLoan(ctx, loanID)
 }

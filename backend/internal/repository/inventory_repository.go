@@ -182,7 +182,11 @@ func (r *Repository) ReceiveFuelStock(ctx context.Context, variantID, branchID, 
 	}, nil); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	r.emitTransaction(branchID, "created")
+	return nil
 }
 
 func (r *Repository) ListStockBatches(ctx context.Context) ([]model.StockBatch, error) {
@@ -397,6 +401,7 @@ func (r *Repository) SellActVoucherFisik(ctx context.Context, branchID, blankVar
 	if err := tx.Commit(ctx); err != nil {
 		return model.VoucherSale{}, err
 	}
+	r.emitTransaction(branchID, "created")
 	sale.Note = note
 	return sale, nil
 }
@@ -461,6 +466,7 @@ func (r *Repository) SellVoucherReady(ctx context.Context, branchID, readyVarian
 	if err := tx.Commit(ctx); err != nil {
 		return model.VoucherSale{}, err
 	}
+	r.emitTransaction(branchID, "created")
 	return sale, nil
 }
 
@@ -524,6 +530,7 @@ func (r *Repository) SellAccessory(ctx context.Context, branchID, variantID, cas
 	if err := tx.Commit(ctx); err != nil {
 		return model.VoucherSale{}, err
 	}
+	r.emitTransaction(branchID, "created")
 	return sale, nil
 }
 
@@ -587,6 +594,7 @@ func (r *Repository) SellFuelRetail(ctx context.Context, branchID, variantID, ca
 	if err := tx.Commit(ctx); err != nil {
 		return model.VoucherSale{}, err
 	}
+	r.emitTransaction(branchID, "created")
 	return sale, nil
 }
 

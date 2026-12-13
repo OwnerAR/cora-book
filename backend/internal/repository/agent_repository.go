@@ -58,6 +58,7 @@ func (r *Repository) LakupandaiTarikTunai(ctx context.Context, branchID, lakupan
 	if err := dbTx.Commit(ctx); err != nil {
 		return model.Transaction{}, err
 	}
+	r.emitTransaction(branchID, "created")
 
 	var t model.Transaction
 	var sourceName string
@@ -120,5 +121,9 @@ func (r *Repository) LakupandaiTransfer(ctx context.Context, branchID, bankSourc
 	if err := r.lakupandaiAdminFeeTx(ctx, tx, branchID, adminCashSourceID, adminFee, &gid, externalRef); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	r.emitTransaction(branchID, "created")
+	return nil
 }

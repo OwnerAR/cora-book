@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useSidebar } from "@/components/layout/SidebarProvider";
+import { IconBell } from "@/components/NavIcons";
+import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useAssistant } from "@/components/assistant/AssistantProvider";
 import { copy } from "@/lib/copy";
@@ -26,6 +29,7 @@ export function AppTopBar({
   onLogout,
 }: AppTopBarProps) {
   const { toggleSidebar, isMobile, collapsed } = useSidebar();
+  const { unreadCount } = useRealtime();
   const assistant = useAssistant();
   const a = copy.admin;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -106,6 +110,23 @@ export function AppTopBar({
             <span className="hidden sm:inline">{a.assistantTopBarLabel}</span>
           </button>
         )}
+        <Link
+          href="/notifikasi"
+          aria-label={
+            unreadCount > 0
+              ? `Notifikasi (${unreadCount} belum dibaca)`
+              : "Notifikasi"
+          }
+          title="Notifikasi"
+          className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-hover"
+        >
+          <IconBell className="h-[18px] w-[18px]" />
+          {unreadCount > 0 && (
+            <span className="absolute -right-1 -top-1 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-red-600 px-1 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-surface">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </Link>
         <ThemeToggle />
         <div className="relative" ref={wrapRef}>
         <button

@@ -67,5 +67,6 @@ func (r *Repository) CreateSplitInflowTransaction(
 	if err := tx.Commit(ctx); err != nil {
 		return model.Transaction{}, err
 	}
+	r.emitTransaction(branchID, "created")
 	return t, nil
 }

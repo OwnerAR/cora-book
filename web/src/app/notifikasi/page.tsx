@@ -8,23 +8,30 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { AdminListEmpty, AdminListStack } from "@/components/ui/AdminListStack";
 import { useFlash } from "@/components/flash/FlashProvider";
+import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from "@/lib/api";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import type { NotificationItem } from "@/lib/types";
 
 function NotificationContent() {
   const flash = useFlash();
+  const { subscribeNotifications, setUnreadCount: setGlobalUnreadCount } =
+    useRealtime();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const loadNotifications = useCallback(async (isActive: () => boolean) => {
-    const result = await getNotifications();
-    if (!isActive()) return;
-    setNotifications(result.notifications);
-    setUnreadCount(result.unreadCount);
-  }, []);
+  const loadNotifications = useCallback(
+    async (isActive: () => boolean) => {
+      const result = await getNotifications();
+      if (!isActive()) return;
+      setNotifications(result.notifications);
+      setUnreadCount(result.unreadCount);
+      setGlobalUnreadCount(result.unreadCount);
+    },
+    [setGlobalUnreadCount],
+  );
 
   useAsyncMount(async (isActive) => {
     try {
@@ -40,6 +47,9 @@ function NotificationContent() {
 
   useEffect(() => {
     let active = true;
+    const unsubscribe = subscribeNotifications(() => {
+      void loadNotifications(() => active).catch(() => {});
+    });
     const interval = window.setInterval(() => {
       void loadNotifications(() => active).catch((error: unknown) => {
         if (active) {
@@ -49,9 +59,10 @@ function NotificationContent() {
     }, 30_000);
     return () => {
       active = false;
+      unsubscribe();
       window.clearInterval(interval);
     };
-  }, [flash, loadNotifications]);
+  }, [flash, loadNotifications, subscribeNotifications]);
 
   async function markRead(id: string) {
     setSaving(true);

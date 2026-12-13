@@ -10,16 +10,22 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/realtime"
 )
 
 var ErrNotFound = errors.New("tidak ditemukan")
 
 type AuthRepository struct {
 	pool *pgxpool.Pool
+	hub  *realtime.Hub
 }
 
 func NewAuth(pool *pgxpool.Pool) *AuthRepository {
 	return &AuthRepository{pool: pool}
+}
+
+func (r *AuthRepository) SetHub(h *realtime.Hub) {
+	r.hub = h
 }
 
 func (r *AuthRepository) CountUsers(ctx context.Context) (int, error) {
@@ -270,6 +276,7 @@ func (r *AuthRepository) CreateSession(ctx context.Context, userID, tokenHash, a
 		return err
 	}
 
+	var notifyUserIDs []string
 	if activeSessions > 0 {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO notifications (user_id, event_type, title, message)
@@ -278,19 +285,41 @@ func (r *AuthRepository) CreateSession(ctx context.Context, userID, tokenHash, a
 		`, userID); err != nil {
 			return err
 		}
+		notifyUserIDs = append(notifyUserIDs, userID)
 		adminMessage := fmt.Sprintf(
 			"Akun %s (%s) digunakan di lebih dari satu sesi aktif.", user.Name, user.Email,
 		)
-		if _, err := tx.Exec(ctx, `
+		adminRows, err := tx.Query(ctx, `
 			INSERT INTO notifications (user_id, event_type, title, message)
 			SELECT id, 'multiple_sessions', 'Sesi login ganda', $1
 			FROM users
 			WHERE role = 'admin' AND is_active = true AND id <> $2::uuid
-		`, adminMessage, userID); err != nil {
+			RETURNING user_id::text
+		`, adminMessage, userID)
+		if err != nil {
 			return err
 		}
+		for adminRows.Next() {
+			var adminID string
+			if err := adminRows.Scan(&adminID); err != nil {
+				adminRows.Close()
+				return err
+			}
+			notifyUserIDs = append(notifyUserIDs, adminID)
+		}
+		if err := adminRows.Err(); err != nil {
+			adminRows.Close()
+			return err
+		}
+		adminRows.Close()
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	if r.hub != nil && len(notifyUserIDs) > 0 {
+		r.hub.PublishNotifications(notifyUserIDs...)
+	}
+	return nil
 }
 
 func (r *AuthRepository) UserDefaultBranchID(ctx context.Context, userID string) (string, error) {

@@ -13,6 +13,7 @@ import (
 	"github.com/qora-book/qora-book/backend/internal/config"
 	"github.com/qora-book/qora-book/backend/internal/handler"
 	"github.com/qora-book/qora-book/backend/internal/migrate"
+	"github.com/qora-book/qora-book/backend/internal/realtime"
 	"github.com/qora-book/qora-book/backend/internal/repository"
 	"github.com/qora-book/qora-book/backend/internal/service"
 )
@@ -38,14 +39,18 @@ func main() {
 		}
 	}
 
+	hub := realtime.NewHub()
 	repo := repository.New(pool)
+	repo.SetHub(hub)
 	authRepo := repository.NewAuth(pool)
+	authRepo.SetHub(hub)
 	svc := service.New(repo)
 	authSvc := service.NewAuthService(authRepo, cfg, logger)
 	adminSvc := service.NewAdminService(authRepo, repo, authSvc, cfg)
 	invSvc := service.NewInventory(repo)
 	asstSvc := service.NewAssistantService(authRepo, cfg)
 	h := handler.New(svc, authSvc, adminSvc, invSvc, asstSvc, cfg, logger, version)
+	h.SetHub(hub)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

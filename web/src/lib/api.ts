@@ -35,6 +35,8 @@ const base = () =>
     "",
   );
 
+export const eventsStreamUrl = () => `${base()}/api/events/stream`;
+
 /** API Go kadang mengirim `null` untuk daftar kosong; hindari `.length` / `.map` pada null. */
 export function ensureArray<T>(value: T[] | null | undefined): T[] {
   return Array.isArray(value) ? value : [];

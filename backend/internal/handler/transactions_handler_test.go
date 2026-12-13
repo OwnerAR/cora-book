@@ -161,6 +161,9 @@ func (r *handlerTestRepo) UpsertReconciliationStated(context.Context, string, ti
 func (r *handlerTestRepo) ListNotifications(context.Context, string) (model.NotificationList, error) {
 	return model.NotificationList{}, nil
 }
+func (r *handlerTestRepo) UnreadNotificationCount(context.Context, string) (int, error) {
+	return 0, nil
+}
 func (r *handlerTestRepo) MarkNotificationRead(context.Context, string, string) error { return nil }
 func (r *handlerTestRepo) MarkAllNotificationsRead(context.Context, string) error     { return nil }
 

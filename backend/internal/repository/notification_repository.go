@@ -60,6 +60,15 @@ func (r *Repository) ListNotifications(ctx context.Context, userID string) (mode
 	return result, rows.Err()
 }
 
+func (r *Repository) UnreadNotificationCount(ctx context.Context, userID string) (int, error) {
+	var n int
+	err := r.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM notifications
+		WHERE user_id = $1::uuid AND read_at IS NULL
+	`, userID).Scan(&n)
+	return n, err
+}
+
 func (r *Repository) MarkNotificationRead(ctx context.Context, userID, notificationID string) error {
 	tag, err := r.pool.Exec(ctx, `
 		UPDATE notifications SET read_at = COALESCE(read_at, now())
@@ -71,13 +80,20 @@ func (r *Repository) MarkNotificationRead(ctx context.Context, userID, notificat
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
+	r.emitNotifications(userID)
 	return nil
 }
 
 func (r *Repository) MarkAllNotificationsRead(ctx context.Context, userID string) error {
-	_, err := r.pool.Exec(ctx, `
+	tag, err := r.pool.Exec(ctx, `
 		UPDATE notifications SET read_at = now()
 		WHERE user_id = $1::uuid AND read_at IS NULL
 	`, userID)
-	return err
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() > 0 {
+		r.emitNotifications(userID)
+	}
+	return nil
 }
