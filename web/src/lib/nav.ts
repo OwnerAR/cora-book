@@ -12,6 +12,7 @@ import {
   IconSaldo,
   IconSettings,
   IconStok,
+  IconTransaksi,
   IconUsers,
   IconVoucher,
 } from "@/components/NavIcons";
@@ -24,6 +25,7 @@ export type NavItem = {
 
 export const operatorNav: NavItem[] = [
   { href: "/", label: "Catat", icon: IconCatat },
+  { href: "/transaksi", label: "Transaksi", icon: IconTransaksi },
   { href: "/lakupandai", label: "Laku Pandai", icon: IconLakupandai },
   { href: "/titip-jual", label: "Titip jual", icon: IconTitip },
   { href: "/jual-stok", label: "Jual stok", icon: IconVoucher },

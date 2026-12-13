@@ -18,6 +18,12 @@ func (fakeRepo) ListBalanceSources(context.Context, string) ([]model.BalanceSour
 func (fakeRepo) ListTransactions(context.Context, string, int) ([]model.Transaction, error) {
 	return nil, nil
 }
+func (fakeRepo) ListTransactionsPaginated(context.Context, string, *time.Time, *time.Time, int, int) (model.PaginatedTransactions, error) {
+	return model.PaginatedTransactions{Transactions: []model.Transaction{}, Page: 1, Limit: 20, TotalPages: 1}, nil
+}
+func (fakeRepo) ListTransactionGroup(context.Context, string, string) ([]model.Transaction, error) {
+	return nil, nil
+}
 func (fakeRepo) CreateTransaction(context.Context, model.CreateTransactionInput) (model.Transaction, error) {
 	return model.Transaction{}, nil
 }
@@ -52,6 +58,9 @@ func (fakeRepo) VoidTransactionGroup(context.Context, string, string, string, st
 }
 func (fakeRepo) RefundTransaction(context.Context, string, string, string, decimal.Decimal, string, string) (model.TransactionCorrectionResult, error) {
 	return model.TransactionCorrectionResult{}, nil
+}
+func (fakeRepo) RequestTransactionCorrection(context.Context, string, string, string, string, *decimal.Decimal, string) error {
+	return nil
 }
 func (fakeRepo) ReportSummaryRange(context.Context, string, time.Time, time.Time) ([]model.ReportSummaryDay, error) {
 	return nil, nil

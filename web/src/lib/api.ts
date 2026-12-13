@@ -18,6 +18,7 @@ import type {
   StockLevel,
   StockBatch,
   Transaction,
+  PaginatedTransactions,
   TransactionCorrectionResult,
   User,
   VoucherSale,
@@ -111,6 +112,39 @@ export const getBalanceSources = () =>
 export const getBalances = () => apiList<BalanceSummary>("/api/balances");
 
 export const getTransactions = () => apiList<Transaction>("/api/transactions");
+
+export const getTransactionsPaged = (params: {
+  from?: string;
+  to?: string;
+  page: number;
+  limit: number;
+}) => {
+  const qs = new URLSearchParams();
+  if (params.from) qs.set("from", params.from);
+  if (params.to) qs.set("to", params.to);
+  qs.set("page", String(params.page));
+  qs.set("limit", String(params.limit));
+  return api<PaginatedTransactions>(`/api/transactions/paged?${qs.toString()}`);
+};
+
+export const getTransactionGroup = (id: string) =>
+  apiList<Transaction>(`/api/transactions/${encodeURIComponent(id)}/group`);
+
+export const requestTransactionCorrection = (
+  id: string,
+  body: {
+    type: "void" | "refund";
+    reason: string;
+    amount?: string;
+  },
+) =>
+  api<{ ok: boolean }>(
+    `/api/transactions/${encodeURIComponent(id)}/correction-request`,
+    {
+      method: "POST",
+      body: JSON.stringify(body),
+    },
+  );
 
 export const getNotifications = () =>
   api<NotificationList>("/api/notifications");

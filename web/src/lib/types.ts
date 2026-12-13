@@ -28,6 +28,15 @@ export type Transaction = {
   status?: "active" | "voided";
   saleGroupId?: string;
   voidedAt?: string;
+  voidReason?: string;
+};
+
+export type PaginatedTransactions = {
+  transactions: Transaction[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 };
 
 export type TransactionCorrectionResult = {
@@ -38,7 +47,12 @@ export type TransactionCorrectionResult = {
 
 export type NotificationItem = {
   id: string;
-  eventType: "multiple_sessions" | "transaction_voided" | "transaction_refunded";
+  eventType:
+    | "multiple_sessions"
+    | "transaction_voided"
+    | "transaction_refunded"
+    | "transaction_void_requested"
+    | "transaction_refund_requested";
   title: string;
   message: string;
   transactionId?: string;

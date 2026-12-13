@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { AppPage } from "@/components/layout/AppPage";
@@ -123,12 +124,19 @@ function NotificationContent() {
                 <p className="mt-1 whitespace-pre-wrap text-sm text-muted">
                   {notification.message}
                 </p>
-                <time
-                  className="mt-2 block text-xs text-muted"
-                  dateTime={notification.createdAt}
-                >
-                  {new Date(notification.createdAt).toLocaleString("id-ID")}
-                </time>
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
+                  <time dateTime={notification.createdAt}>
+                    {new Date(notification.createdAt).toLocaleString("id-ID")}
+                  </time>
+                  {notification.transactionId && (
+                    <Link
+                      href={`/transaksi?txId=${encodeURIComponent(notification.transactionId)}`}
+                      className="font-medium text-brand hover:underline"
+                    >
+                      Lihat transaksi
+                    </Link>
+                  )}
+                </div>
               </div>
               {!notification.readAt && (
                 <Button

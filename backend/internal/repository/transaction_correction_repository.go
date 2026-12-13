@@ -534,3 +534,196 @@ func (r *Repository) RefundTransaction(ctx context.Context, branchID, anchorInID
 	}
 	return model.TransactionCorrectionResult{Corrections: []model.Transaction{refund}, Refund: &refund}, nil
 }
+
+func (r *Repository) ListTransactionGroup(ctx context.Context, branchID, transactionID string) ([]model.Transaction, error) {
+	anchor, err := r.loadCorrectionTxRow(ctx, r.pool, branchID, transactionID)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows pgx.Rows
+	if anchor.SaleGroupID == nil || *anchor.SaleGroupID == "" {
+		rows, err = r.pool.Query(ctx, `
+			SELECT t.id::text, t.txn_seq, t.balance_source_id::text, bs.name,
+				t.direction::text, t.product_type, t.amount, t.fee,
+				COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at,
+				t.status::text, COALESCE(t.sale_group_id::text, ''), t.voided_at,
+				COALESCE(t.void_reason, '')
+			FROM transactions t
+			JOIN balance_sources bs ON bs.id = t.balance_source_id AND bs.branch_id = t.branch_id
+			WHERE t.id = $1::uuid AND t.branch_id = $2::uuid
+		`, anchor.ID, branchID)
+	} else {
+		rows, err = r.pool.Query(ctx, `
+			SELECT t.id::text, t.txn_seq, t.balance_source_id::text, bs.name,
+				t.direction::text, t.product_type, t.amount, t.fee,
+				COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at,
+				t.status::text, COALESCE(t.sale_group_id::text, ''), t.voided_at,
+				COALESCE(t.void_reason, '')
+			FROM transactions t
+			JOIN balance_sources bs ON bs.id = t.balance_source_id AND bs.branch_id = t.branch_id
+			WHERE t.branch_id = $1::uuid AND t.sale_group_id = $2::uuid
+			ORDER BY t.created_at ASC, t.txn_seq ASC
+		`, branchID, *anchor.SaleGroupID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []model.Transaction{}
+	for rows.Next() {
+		var t model.Transaction
+		if err := rows.Scan(
+			&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.BalanceSource,
+			&t.Direction, &t.ProductType, &t.Amount, &t.Fee,
+			&t.ExternalRef, &t.Note, &t.CreatedAt,
+			&t.Status, &t.SaleGroupID, &t.VoidedAt,
+			&t.VoidReason,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+func (r *Repository) RequestTransactionCorrection(
+	ctx context.Context,
+	branchID, transactionID, requesterID, requestType string,
+	refundAmount *decimal.Decimal,
+	reason string,
+) error {
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return fmt.Errorf("alasan wajib diisi")
+	}
+	if requestType != model.CorrectionRequestTypeVoid && requestType != model.CorrectionRequestTypeRefund {
+		return fmt.Errorf("jenis permintaan tidak valid")
+	}
+
+	row, err := r.loadCorrectionTxRow(ctx, r.pool, branchID, transactionID)
+	if err != nil {
+		return fmt.Errorf("transaksi tidak ditemukan")
+	}
+	if row.Status != model.TransactionStatusActive {
+		return fmt.Errorf("transaksi sudah dibatalkan")
+	}
+	if nonVoidableProductTypes[row.ProductType] {
+		return fmt.Errorf("transaksi ini tidak bisa diajukan koreksi")
+	}
+
+	if requestType == model.CorrectionRequestTypeVoid {
+		group, err := r.listActiveGroupRows(ctx, r.pool, branchID, transactionID, row.SaleGroupID)
+		if err != nil {
+			return err
+		}
+		for _, g := range group {
+			if nonVoidableProductTypes[g.ProductType] {
+				return fmt.Errorf("transaksi ini tidak bisa dibatalkan")
+			}
+			linked, err := r.transactionLinkedToBranchLoan(ctx, r.pool, g.ID)
+			if err != nil {
+				return err
+			}
+			if linked {
+				return fmt.Errorf("terkait pinjam saldo antar cabang — ajukan lewat menu Pinjam saldo")
+			}
+		}
+	} else {
+		if row.Direction != "in" {
+			return fmt.Errorf("refund hanya dari baris uang masuk")
+		}
+		linked, err := r.transactionLinkedToBranchLoan(ctx, r.pool, row.ID)
+		if err != nil {
+			return err
+		}
+		if linked {
+			return fmt.Errorf("terkait pinjam saldo antar cabang — ajukan lewat menu Pinjam saldo")
+		}
+		if refundAmount != nil {
+			if refundAmount.LessThanOrEqual(decimal.Zero) {
+				return fmt.Errorf("nominal refund harus lebih dari nol")
+			}
+			maxRefundable := row.Amount.Add(row.Fee)
+			var refunded decimal.Decimal
+			if err := r.pool.QueryRow(ctx, `
+				SELECT COALESCE(SUM(amount), 0)
+				FROM transactions
+				WHERE corrects_transaction_id = $1::uuid AND product_type = $2 AND status = 'active'
+			`, row.ID, model.ProductTypeKoreksiRefund).Scan(&refunded); err != nil {
+				return err
+			}
+			if refunded.Add(*refundAmount).GreaterThan(maxRefundable) {
+				return fmt.Errorf("nominal refund melebihi uang masuk pada transaksi ini")
+			}
+		}
+	}
+
+	var requesterName, requesterEmail string
+	if requesterID != "" {
+		_ = r.pool.QueryRow(ctx, `
+			SELECT name, email FROM users WHERE id = $1::uuid
+		`, requesterID).Scan(&requesterName, &requesterEmail)
+	}
+	requesterLabel := strings.TrimSpace(requesterName)
+	if requesterLabel == "" {
+		requesterLabel = strings.TrimSpace(requesterEmail)
+	}
+	if requesterLabel == "" {
+		requesterLabel = "Operator"
+	}
+
+	var branchName string
+	_ = r.pool.QueryRow(ctx, `SELECT name FROM branches WHERE id = $1::uuid`, branchID).Scan(&branchName)
+	if branchName == "" {
+		branchName = branchID
+	}
+
+	var sourceName string
+	_ = r.pool.QueryRow(ctx, `
+		SELECT name FROM balance_sources WHERE id = $1 AND branch_id = $2::uuid
+	`, row.BalanceSourceID, branchID).Scan(&sourceName)
+	if sourceName == "" {
+		sourceName = row.BalanceSourceID
+	}
+
+	trxLabel := fmt.Sprintf("TRX-%06d", row.TxnSeq)
+	productLabel := model.ProductTypeLabel(row.ProductType)
+	totalAmount := row.Amount.Add(row.Fee)
+
+	var eventType, title, message string
+	if requestType == model.CorrectionRequestTypeVoid {
+		eventType = model.NotificationEventVoidRequested
+		title = "Permintaan batalkan transaksi"
+		message = fmt.Sprintf(
+			"%s mengajukan pembatalan transaksi %s (%s · %s · Rp%s) di cabang %s. Alasan: %s",
+			requesterLabel, trxLabel, productLabel, sourceName, totalAmount.StringFixed(0), branchName, reason,
+		)
+	} else {
+		eventType = model.NotificationEventRefundRequested
+		title = "Permintaan refund transaksi"
+		refundNominal := totalAmount
+		if refundAmount != nil {
+			refundNominal = *refundAmount
+		}
+		message = fmt.Sprintf(
+			"%s mengajukan refund transaksi %s (%s · %s · nominal refund Rp%s) di cabang %s. Alasan: %s",
+			requesterLabel, trxLabel, productLabel, sourceName, refundNominal.StringFixed(0), branchName, reason,
+		)
+	}
+
+	tag, err := r.pool.Exec(ctx, `
+		INSERT INTO notifications (user_id, event_type, title, message, transaction_id)
+		SELECT id, $1, $2, $3, $4::uuid
+		FROM users
+		WHERE role = 'admin' AND is_active = true
+	`, eventType, title, message, row.ID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("tidak ada admin aktif untuk menerima notifikasi")
+	}
+	return nil
+}

@@ -58,6 +58,26 @@ export const copy = {
       "Admin perlu menambahkan Kas, saldo PPOB, atau rekening di menu Saldo dulu.",
     errorGeneric: "Gagal memuat data. Pastikan Anda masih masuk dan internet stabil.",
   },
+  transactionsPage: {
+    pageTitle: "Daftar transaksi",
+    pageSubtitle:
+      "Lihat seluruh riwayat transaksi cabang aktif dengan filter tanggal dan paginasi.",
+    limitLabel: "Batas per halaman",
+    customLimitLabel: "Batas kustom (1–200)",
+    resetFilter: "Semua tanggal",
+    requestVoidTitle: "Ajukan batalkan transaksi",
+    requestVoidHint:
+      "Permintaan pembatalan akan dikirim sebagai notifikasi ke admin untuk ditinjau.",
+    requestVoidButton: "Request batalkan",
+    requestRefundTitle: "Ajukan refund ke admin",
+    requestRefundHint:
+      "Permintaan refund akan dikirim sebagai notifikasi ke admin. Wajib sertakan alasan.",
+    requestRefundButton: "Request refund",
+    requestReasonHint: "Jelaskan alasan permintaan ini untuk ditinjau admin.",
+    requestRefundAmountHint: "Nominal refund yang diajukan (maksimal nominal masuk).",
+    requestSentVoid: "Permintaan pembatalan terkirim ke admin.",
+    requestSentRefund: "Permintaan refund terkirim ke admin.",
+  },
   lakupandai: {
     agentCommissionHint:
       "Komisi dari jaringan agen — masuk saldo akun Lakupandai (bukan tunai pelanggan).",

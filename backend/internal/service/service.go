@@ -13,6 +13,8 @@ import (
 type Repository interface {
 	ListBalanceSources(ctx context.Context, branchID string) ([]model.BalanceSource, error)
 	ListTransactions(ctx context.Context, branchID string, limit int) ([]model.Transaction, error)
+	ListTransactionsPaginated(ctx context.Context, branchID string, from, to *time.Time, page, limit int) (model.PaginatedTransactions, error)
+	ListTransactionGroup(ctx context.Context, branchID, transactionID string) ([]model.Transaction, error)
 	CreateTransaction(ctx context.Context, in model.CreateTransactionInput) (model.Transaction, error)
 	CreateSplitInflowTransaction(ctx context.Context, branchID, modalSourceID, inflowSourceID, productType string, buyAmount, fee decimal.Decimal, externalRef, note string) (model.Transaction, error)
 	BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error)
@@ -46,6 +48,7 @@ type Repository interface {
 	SettleBranchLoan(ctx context.Context, loanID, borrowerBalanceSourceID, externalRef, note string) (model.BranchLoan, error)
 	VoidTransactionGroup(ctx context.Context, branchID, anchorID, userID, reason string) (model.TransactionCorrectionResult, error)
 	RefundTransaction(ctx context.Context, branchID, anchorInID, balanceSourceID string, amount decimal.Decimal, note, reason string) (model.TransactionCorrectionResult, error)
+	RequestTransactionCorrection(ctx context.Context, branchID, transactionID, requesterID, requestType string, refundAmount *decimal.Decimal, reason string) error
 	ListReconciliationOverview(ctx context.Context, asOf time.Time) ([]model.ReconciliationOverviewRow, error)
 	ListReconciliationBranch(ctx context.Context, branchID string, asOf time.Time) ([]model.ReconciliationAccountRow, error)
 	UpsertReconciliationStated(ctx context.Context, branchID string, asOf time.Time, userID string, entries []model.ReconciliationStatedEntry) error
@@ -84,6 +87,14 @@ func (s *Service) ListTransactions(ctx context.Context, limit int) ([]model.Tran
 		return nil, err
 	}
 	return s.repo.ListTransactions(ctx, bid, limit)
+}
+
+func (s *Service) ListTransactionsPaginated(ctx context.Context, from, to *time.Time, page, limit int) (model.PaginatedTransactions, error) {
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return model.PaginatedTransactions{}, err
+	}
+	return s.repo.ListTransactionsPaginated(ctx, bid, from, to, page, limit)
 }
 
 func (s *Service) BalanceSummaries(ctx context.Context) ([]model.BalanceSummary, error) {

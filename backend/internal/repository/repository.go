@@ -239,6 +239,90 @@ func (r *Repository) CurrentBalance(ctx context.Context, branchID, sourceID stri
 	return bal, err
 }
 
+func (r *Repository) ListTransactionsPaginated(
+	ctx context.Context,
+	branchID string,
+	from, to *time.Time,
+	page, limit int,
+) (model.PaginatedTransactions, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	if limit > 200 {
+		limit = 200
+	}
+	if page < 1 {
+		page = 1
+	}
+
+	out := model.PaginatedTransactions{
+		Transactions: []model.Transaction{},
+		Page:         page,
+		Limit:        limit,
+	}
+
+	where := `t.branch_id = $1::uuid`
+	args := []any{branchID}
+	if from != nil {
+		args = append(args, *from)
+		where += fmt.Sprintf(` AND t.created_at >= $%d`, len(args))
+	}
+	if to != nil {
+		args = append(args, *to)
+		where += fmt.Sprintf(` AND t.created_at < $%d`, len(args))
+	}
+
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM transactions t WHERE `+where, args...).Scan(&out.Total); err != nil {
+		return out, err
+	}
+
+	out.TotalPages = (out.Total + limit - 1) / limit
+	if out.TotalPages < 1 {
+		out.TotalPages = 1
+	}
+	if page > out.TotalPages {
+		page = out.TotalPages
+		out.Page = page
+	}
+
+	offset := (page - 1) * limit
+	queryArgs := append(append([]any{}, args...), limit, offset)
+	limitParam := len(args) + 1
+	offsetParam := len(args) + 2
+
+	rows, err := r.pool.Query(ctx, fmt.Sprintf(`
+		SELECT t.id::text, t.txn_seq, t.balance_source_id::text, bs.name,
+			t.direction::text, t.product_type, t.amount, t.fee,
+			COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at,
+			t.status::text, COALESCE(t.sale_group_id::text, ''), t.voided_at,
+			COALESCE(t.void_reason, '')
+		FROM transactions t
+		JOIN balance_sources bs ON bs.id = t.balance_source_id AND bs.branch_id = t.branch_id
+		WHERE %s
+		ORDER BY t.created_at DESC, t.txn_seq DESC
+		LIMIT $%d OFFSET $%d
+	`, where, limitParam, offsetParam), queryArgs...)
+	if err != nil {
+		return out, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var t model.Transaction
+		if err := rows.Scan(
+			&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.BalanceSource,
+			&t.Direction, &t.ProductType, &t.Amount, &t.Fee,
+			&t.ExternalRef, &t.Note, &t.CreatedAt,
+			&t.Status, &t.SaleGroupID, &t.VoidedAt,
+			&t.VoidReason,
+		); err != nil {
+			return out, err
+		}
+		out.Transactions = append(out.Transactions, t)
+	}
+	return out, rows.Err()
+}
+
 func (r *Repository) ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int, includeVoided bool) ([]model.Transaction, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 500

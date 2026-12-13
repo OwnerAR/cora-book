@@ -25,10 +25,27 @@ type Transaction struct {
 	ExternalRef     string          `json:"externalRef,omitempty"`
 	Note            string          `json:"note,omitempty"`
 	CreatedAt       time.Time       `json:"createdAt"`
-	Status          string          `json:"status,omitempty"`
-	SaleGroupID     string          `json:"saleGroupId,omitempty"`
-	VoidedAt        *time.Time      `json:"voidedAt,omitempty"`
+	Status            string          `json:"status,omitempty"`
+	SaleGroupID       string          `json:"saleGroupId,omitempty"`
+	VoidedAt          *time.Time      `json:"voidedAt,omitempty"`
+	VoidReason        string          `json:"voidReason,omitempty"`
 }
+
+type PaginatedTransactions struct {
+	Transactions []Transaction `json:"transactions"`
+	Total        int           `json:"total"`
+	Page         int           `json:"page"`
+	Limit        int           `json:"limit"`
+	TotalPages   int           `json:"totalPages"`
+}
+
+const (
+	CorrectionRequestTypeVoid   = "void"
+	CorrectionRequestTypeRefund = "refund"
+
+	NotificationEventVoidRequested   = "transaction_void_requested"
+	NotificationEventRefundRequested = "transaction_refund_requested"
+)
 
 type TransactionCorrectionResult struct {
 	Corrections []Transaction `json:"corrections"`
@@ -223,4 +240,30 @@ func IsKnownProductType(value string) bool {
 		}
 	}
 	return false
+}
+
+func ProductTypeLabel(value string) string {
+	for _, p := range ProductTypes {
+		if p.Value == value {
+			return p.Label
+		}
+	}
+	switch value {
+	case ProductTypePenyesuaian:
+		return "Penyesuaian saldo"
+	case ProductTypeSaldoAwal:
+		return "Saldo awal"
+	case ProductTypePinjamanAntarCabang:
+		return "Pinjam saldo antar cabang"
+	case ProductTypeKoreksiBatal:
+		return "Koreksi batal"
+	case ProductTypeKoreksiRefund:
+		return "Koreksi refund"
+	case ProductTypeActVoucherFisik:
+		return "Act voucher fisik"
+	case ProductTypeVoucherReadySale:
+		return "Voucher jadi"
+	default:
+		return value
+	}
 }

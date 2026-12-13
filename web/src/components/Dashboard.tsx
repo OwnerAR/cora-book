@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import {
   Field,
@@ -46,6 +47,15 @@ import type {
 
 const t = copy.transaction;
 
+const DEDICATED_PRODUCT_MENU: Record<
+  string,
+  { href: string; menuLabel: string }
+> = {
+  accessory: { href: "/jual-stok", menuLabel: "Jual stok" },
+  fuel_retail: { href: "/jual-stok", menuLabel: "Jual stok" },
+  consignment: { href: "/titip-jual", menuLabel: "Titip jual" },
+};
+
 function marginFromPrices(buy: string, sell: string): string | null {
   const b = Number(buy);
   const s = Number(sell);
@@ -65,6 +75,7 @@ export function Dashboard() {
   const [feeEdited, setFeeEdited] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmDedicatedOpen, setConfirmDedicatedOpen] = useState(false);
   const [detailTransaction, setDetailTransaction] =
     useState<Transaction | null>(null);
 
@@ -80,6 +91,7 @@ export function Dashboard() {
   const [externalRef, setExternalRef] = useState("");
   const [note, setNote] = useState("");
 
+  // Filter out fuel purchase product type for the "Catat transaksi" fo
   const catatProductTypes = useMemo(
     () => productTypes.filter((p) => p.value !== "fuel_purchase"),
     [productTypes],
@@ -186,8 +198,10 @@ export function Dashboard() {
   const feeDisplay =
     direction === "in" ? (feeEdited ? fee : (marginFee ?? fee)) : fee;
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  const dedicatedMenu = DEDICATED_PRODUCT_MENU[productType];
+  const selectedProductLabel = productTypeLabel(productType, productTypes);
+
+  async function performSubmit() {
     if (submitting) return;
     setSubmitting(true);
     const txAmount = direction === "in" ? sellPrice : amount;
@@ -228,6 +242,21 @@ export function Dashboard() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (submitting) return;
+    if (dedicatedMenu) {
+      setConfirmDedicatedOpen(true);
+      return;
+    }
+    await performSubmit();
+  }
+
+  async function confirmDedicatedSubmit() {
+    await performSubmit();
+    setConfirmDedicatedOpen(false);
   }
 
   if (loading) {
@@ -584,6 +613,58 @@ export function Dashboard() {
           ))}
         </AdminListStack>
       </section>
+
+      <Modal
+        open={confirmDedicatedOpen && dedicatedMenu !== undefined}
+        title="Konfirmasi pencatatan"
+        onClose={() => {
+          if (!submitting) setConfirmDedicatedOpen(false);
+        }}
+        footer={
+          dedicatedMenu ? (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="secondary"
+                className="flex-1"
+                disabled={submitting}
+                onClick={() => setConfirmDedicatedOpen(false)}
+              >
+                Batal
+              </Button>
+              <Link
+                href={dedicatedMenu.href}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground hover:bg-hover"
+              >
+                Buka {dedicatedMenu.menuLabel}
+              </Link>
+              <Button
+                type="button"
+                className="flex-1"
+                loading={submitting}
+                loadingLabel="Menyimpan…"
+                onClick={() => void confirmDedicatedSubmit()}
+              >
+                Ya, tetap catat
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        {dedicatedMenu && (
+          <div className="space-y-2 text-sm">
+            <p className="text-foreground">
+              Apakah Anda yakin melakukan pencatatan{" "}
+              <strong>{selectedProductLabel}</strong>, karena jenis ini sudah
+              ada menu nya tersendiri?
+            </p>
+            <p className="text-muted">
+              Untuk pengelolaan stok dan HPP/titipan yang rapi, disarankan
+              mencatat lewat menu <strong>{dedicatedMenu.menuLabel}</strong>.
+            </p>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={detailTransaction !== null}
