@@ -14,8 +14,9 @@ type BalanceSource struct {
 }
 
 type Transaction struct {
-	ID              string          `json:"id"`
-	BalanceSourceID string          `json:"balanceSourceId"`
+	ID                string          `json:"id"`
+	TransactionNumber int64           `json:"transactionNumber,omitempty"`
+	BalanceSourceID   string          `json:"balanceSourceId"`
 	BalanceSource   string          `json:"balanceSourceName,omitempty"`
 	Direction       string          `json:"direction"`
 	ProductType     string          `json:"productType"`

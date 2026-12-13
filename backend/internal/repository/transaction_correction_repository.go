@@ -15,6 +15,7 @@ import (
 
 type correctionTxRow struct {
 	ID              string
+	TxnSeq          int64
 	BranchID        string
 	BalanceSourceID string
 	Direction       string
@@ -44,14 +45,14 @@ func (r *Repository) loadCorrectionTxRow(ctx context.Context, q correctionQuerie
 	var row correctionTxRow
 	var saleGroup *string
 	err := q.QueryRow(ctx, `
-		SELECT id::text, branch_id::text, balance_source_id::text, direction::text,
+		SELECT id::text, txn_seq, branch_id::text, balance_source_id::text, direction::text,
 			product_type, amount, fee,
 			COALESCE(external_ref, ''), COALESCE(note, ''),
 			sale_group_id, status::text
 		FROM transactions
 		WHERE id = $1 AND branch_id = $2::uuid
 	`, id, branchID).Scan(
-		&row.ID, &row.BranchID, &row.BalanceSourceID, &row.Direction,
+		&row.ID, &row.TxnSeq, &row.BranchID, &row.BalanceSourceID, &row.Direction,
 		&row.ProductType, &row.Amount, &row.Fee,
 		&row.ExternalRef, &row.Note, &saleGroup, &row.Status,
 	)
@@ -71,7 +72,7 @@ func (r *Repository) listActiveGroupRows(ctx context.Context, q correctionQuerie
 		return []correctionTxRow{row}, nil
 	}
 	rows, err := q.Query(ctx, `
-		SELECT id::text, branch_id::text, balance_source_id::text, direction::text,
+		SELECT id::text, txn_seq, branch_id::text, balance_source_id::text, direction::text,
 			product_type, amount, fee,
 			COALESCE(external_ref, ''), COALESCE(note, ''),
 			sale_group_id, status::text
@@ -89,7 +90,7 @@ func (r *Repository) listActiveGroupRows(ctx context.Context, q correctionQuerie
 		var row correctionTxRow
 		var sg *string
 		if err := rows.Scan(
-			&row.ID, &row.BranchID, &row.BalanceSourceID, &row.Direction,
+			&row.ID, &row.TxnSeq, &row.BranchID, &row.BalanceSourceID, &row.Direction,
 			&row.ProductType, &row.Amount, &row.Fee,
 			&row.ExternalRef, &row.Note, &sg, &row.Status,
 		); err != nil {
@@ -169,20 +170,24 @@ func (r *Repository) insertCorrectionRowTx(
 			return model.Transaction{}, err
 		}
 	}
+	seq, err := r.allocateTxnSeqTx(ctx, tx, branchID)
+	if err != nil {
+		return model.Transaction{}, err
+	}
 	var t model.Transaction
-	err := tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO transactions (
-			branch_id, balance_source_id, direction, product_type, amount, fee,
+			branch_id, txn_seq, balance_source_id, direction, product_type, amount, fee,
 			external_ref, note, sale_group_id, corrects_transaction_id, correction_group_id
 		) VALUES (
-			$1::uuid, $2, $3::transaction_direction, $4, $5, $6,
-			NULLIF($7, ''), NULLIF($8, ''), $9, $10::uuid, $11::uuid
+			$1::uuid, $2, $3, $4::transaction_direction, $5, $6, $7,
+			NULLIF($8, ''), NULLIF($9, ''), $10, $11::uuid, $12::uuid
 		)
-		RETURNING id::text, balance_source_id::text, direction::text, product_type,
+		RETURNING id::text, txn_seq, balance_source_id::text, direction::text, product_type,
 			amount, fee, COALESCE(external_ref, ''), COALESCE(note, ''), created_at, status::text
-	`, branchID, in.BalanceSourceID, in.Direction, productType, in.Amount, in.Fee,
+	`, branchID, seq, in.BalanceSourceID, in.Direction, productType, in.Amount, in.Fee,
 		in.ExternalRef, in.Note, saleGroupID, correctsID, correctionGroupID).Scan(
-		&t.ID, &t.BalanceSourceID, &t.Direction, &t.ProductType,
+		&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.Direction, &t.ProductType,
 		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt, &t.Status,
 	)
 	return t, err
@@ -362,14 +367,15 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 			return model.TransactionCorrectionResult{}, err
 		}
 		voided = append(voided, model.Transaction{
-			ID:              row.ID,
-			BalanceSourceID: row.BalanceSourceID,
-			Direction:       row.Direction,
-			ProductType:     row.ProductType,
-			Amount:          row.Amount,
-			Fee:             row.Fee,
-			Status:          model.TransactionStatusVoided,
-			VoidedAt:        &voidedAt,
+			ID:                row.ID,
+			TransactionNumber: row.TxnSeq,
+			BalanceSourceID:   row.BalanceSourceID,
+			Direction:         row.Direction,
+			ProductType:       row.ProductType,
+			Amount:            row.Amount,
+			Fee:               row.Fee,
+			Status:            model.TransactionStatusVoided,
+			VoidedAt:          &voidedAt,
 		})
 		if row.SaleGroupID != nil && *row.SaleGroupID != "" {
 			saleGroupForStock = *row.SaleGroupID

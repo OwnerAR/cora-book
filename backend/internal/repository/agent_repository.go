@@ -62,12 +62,12 @@ func (r *Repository) LakupandaiTarikTunai(ctx context.Context, branchID, lakupan
 	var t model.Transaction
 	var sourceName string
 	err = r.pool.QueryRow(ctx, `
-		SELECT t.id::text, t.balance_source_id::text, t.direction::text, t.product_type,
+		SELECT t.id::text, t.txn_seq, t.balance_source_id::text, t.direction::text, t.product_type,
 			t.amount, t.fee, COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at
 		FROM transactions t
 		WHERE t.id = $1::uuid
 	`, agentTxID).Scan(
-		&t.ID, &t.BalanceSourceID, &t.Direction, &t.ProductType,
+		&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.Direction, &t.ProductType,
 		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt,
 	)
 	if err != nil {

@@ -48,7 +48,7 @@ func (r *Repository) ListTransactions(ctx context.Context, branchID string, limi
 		limit = 50
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT t.id::text, t.balance_source_id::text, bs.name,
+		SELECT t.id::text, t.txn_seq, t.balance_source_id::text, bs.name,
 			t.direction::text, t.product_type, t.amount, t.fee,
 			COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at
 		FROM transactions t
@@ -66,7 +66,7 @@ func (r *Repository) ListTransactions(ctx context.Context, branchID string, limi
 	for rows.Next() {
 		var t model.Transaction
 		if err := rows.Scan(
-			&t.ID, &t.BalanceSourceID, &t.BalanceSource,
+			&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.BalanceSource,
 			&t.Direction, &t.ProductType, &t.Amount, &t.Fee,
 			&t.ExternalRef, &t.Note, &t.CreatedAt,
 		); err != nil {
@@ -92,11 +92,11 @@ func (r *Repository) CreateTransaction(ctx context.Context, in model.CreateTrans
 	var t model.Transaction
 	var sourceName string
 	err = tx.QueryRow(ctx, `
-		SELECT id::text, balance_source_id::text, direction::text, product_type,
+		SELECT id::text, txn_seq, balance_source_id::text, direction::text, product_type,
 			amount, fee, COALESCE(external_ref, ''), COALESCE(note, ''), created_at
 		FROM transactions WHERE id = $1::uuid
 	`, txID).Scan(
-		&t.ID, &t.BalanceSourceID, &t.Direction, &t.ProductType,
+		&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.Direction, &t.ProductType,
 		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt,
 	)
 	if err != nil {
@@ -248,7 +248,7 @@ func (r *Repository) ListTransactionsInRange(ctx context.Context, branchID strin
 		statusFilter = ""
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT t.id::text, t.balance_source_id::text, bs.name,
+		SELECT t.id::text, t.txn_seq, t.balance_source_id::text, bs.name,
 			t.direction::text, t.product_type, t.amount, t.fee,
 			COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at,
 			t.status::text, COALESCE(t.sale_group_id::text, ''), t.voided_at
@@ -266,7 +266,7 @@ func (r *Repository) ListTransactionsInRange(ctx context.Context, branchID strin
 	for rows.Next() {
 		var t model.Transaction
 		if err := rows.Scan(
-			&t.ID, &t.BalanceSourceID, &t.BalanceSource,
+			&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.BalanceSource,
 			&t.Direction, &t.ProductType, &t.Amount, &t.Fee,
 			&t.ExternalRef, &t.Note, &t.CreatedAt,
 			&t.Status, &t.SaleGroupID, &t.VoidedAt,

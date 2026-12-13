@@ -302,13 +302,17 @@ func (r *Repository) insertTransactionTxReturningID(ctx context.Context, tx pgx.
 			return "", err
 		}
 	}
+	seq, err := r.allocateTxnSeqTx(ctx, tx, in.BranchID)
+	if err != nil {
+		return "", err
+	}
 	var id string
-	err := tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO transactions (
-			branch_id, balance_source_id, direction, product_type, amount, fee, external_ref, note, sale_group_id
-		) VALUES ($1::uuid, $2, $3::transaction_direction, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''), $9)
+			branch_id, txn_seq, balance_source_id, direction, product_type, amount, fee, external_ref, note, sale_group_id
+		) VALUES ($1::uuid, $2, $3, $4::transaction_direction, $5, $6, $7, NULLIF($8, ''), NULLIF($9, ''), $10)
 		RETURNING id::text
-	`, in.BranchID, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note, saleGroupID).Scan(&id)
+	`, in.BranchID, seq, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note, saleGroupID).Scan(&id)
 	return id, err
 }
 

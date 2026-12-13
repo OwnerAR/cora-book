@@ -15,6 +15,7 @@ export type BalanceSummary = {
 
 export type Transaction = {
   id: string;
+  transactionNumber?: number;
   balanceSourceId: string;
   balanceSourceName?: string;
   direction: "in" | "out";

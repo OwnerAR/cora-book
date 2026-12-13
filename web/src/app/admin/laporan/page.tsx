@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/Modal";
 import { IconSettings } from "@/components/NavIcons";
 import { DataTable, TableSection } from "@/components/ui/TableSection";
 import { copy } from "@/lib/copy";
+import { formatTransactionLabelFromTx } from "@/lib/transactionId";
 import {
   summaryCard,
   tableRow,
@@ -340,6 +341,7 @@ function AdminLaporanContent() {
           <thead className={tableThead}>
             <tr>
               <th className={tableTh}>Waktu</th>
+              <th className={tableTh}>ID transaksi</th>
               <th className={tableTh}>Sumber</th>
               <th className={tableTh}>Jenis</th>
               <th className={tableTh}>Arah</th>
@@ -354,6 +356,9 @@ function AdminLaporanContent() {
               <tr key={t.id} className={tableRow}>
                 <td className={`${tableTd} whitespace-nowrap`}>
                   {new Date(t.createdAt).toLocaleString("id-ID")}
+                </td>
+                <td className={`${tableTd} font-mono text-xs whitespace-nowrap`}>
+                  {formatTransactionLabelFromTx(t)}
                 </td>
                 <td className={tableTd}>{t.balanceSourceName}</td>
                 <td className={tableTd}>
@@ -426,6 +431,12 @@ function AdminLaporanContent() {
           <div className="space-y-4 text-sm">
             <dl className="grid gap-2 sm:grid-cols-2">
               <div>
+                <dt className="text-muted">ID transaksi</dt>
+                <dd className="font-mono font-medium">
+                  {formatTransactionLabelFromTx(detailTarget)}
+                </dd>
+              </div>
+              <div>
                 <dt className="text-muted">Waktu</dt>
                 <dd className="font-medium">
                   {new Date(detailTarget.createdAt).toLocaleString("id-ID")}
@@ -469,7 +480,7 @@ function AdminLaporanContent() {
               )}
               {detailTarget.externalRef && (
                 <div className="sm:col-span-2">
-                  <dt className="text-muted">Referensi</dt>
+                  <dt className="text-muted">ID PPOB / referensi eksternal</dt>
                   <dd>{detailTarget.externalRef}</dd>
                 </div>
               )}
@@ -495,6 +506,10 @@ function AdminLaporanContent() {
                           : "text-foreground"
                       }
                     >
+                      <span className="font-mono text-xs">
+                        {formatTransactionLabelFromTx(g)}
+                      </span>
+                      {" · "}
                       {g.balanceSourceName} ·{" "}
                       {g.direction === "in" ? "Masuk" : "Keluar"} ·{" "}
                       {formatBalanceImpact(g)} ·{" "}

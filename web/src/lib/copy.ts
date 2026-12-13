@@ -218,6 +218,8 @@ export const copy = {
     laporanVoidReasonHint: "Jelaskan kenapa transaksi dibatalkan — untuk jejak admin.",
     laporanRefundHint: "Refund hanya dari baris uang masuk. Stok tidak dikembalikan otomatis.",
     laporanDetailTitle: "Detail transaksi",
+    laporanTransactionIdHint:
+      "ID transaksi Qora (TRX-…) unik per cabang — beda dengan ID Payzone di kolom referensi.",
     laporanGroupVoidHint:
       "Batalkan menandai semua baris grup ini sebagai Dibatalkan (mis. PPOB keluar + kas masuk sekaligus).",
     laporanBalanceImpact: "Dampak saldo",

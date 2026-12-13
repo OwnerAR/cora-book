@@ -33,6 +33,7 @@ import {
   productTypeLabel,
 } from "@/lib/api";
 import { matchFeeRecommendation } from "@/lib/feeRecommendation";
+import { formatTransactionLabelFromTx } from "@/lib/transactionId";
 import type {
   BalanceSource,
   BalanceSummary,
@@ -192,7 +193,7 @@ export function Dashboard() {
       inflowSourceId &&
       modalSourceId !== inflowSourceId;
     try {
-      await createTransaction({
+      const saved = await createTransaction({
         balanceSourceId:
           direction === "in" ? inflowSourceId : balanceSourceId,
         modalSourceId: split ? modalSourceId : undefined,
@@ -211,7 +212,12 @@ export function Dashboard() {
       setFeeEdited(false);
       setExternalRef("");
       setNote("");
-      flash.showSuccess("Transaksi tercatat");
+      const trxLabel = formatTransactionLabelFromTx(saved);
+      flash.showSuccess(
+        trxLabel !== "—"
+          ? `Transaksi tercatat — ${trxLabel}`
+          : "Transaksi tercatat",
+      );
       await refresh();
     } catch (err) {
       flash.showError(err instanceof Error ? err.message : "Gagal menyimpan");
@@ -538,6 +544,10 @@ export function Dashboard() {
               }
               meta={
                 <>
+                  <span className="font-mono text-xs text-muted">
+                    {formatTransactionLabelFromTx(tx)}
+                  </span>
+                  {" · "}
                   {tx.direction === "in" ? "Uang masuk" : "Uang keluar"}
                   {tx.note ? ` — ${tx.note}` : ""}
                 </>
