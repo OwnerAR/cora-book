@@ -36,6 +36,21 @@ type TransactionCorrectionResult struct {
 	Refund      *Transaction  `json:"refund,omitempty"`
 }
 
+type Notification struct {
+	ID            string     `json:"id"`
+	EventType     string     `json:"eventType"`
+	Title         string     `json:"title"`
+	Message       string     `json:"message"`
+	TransactionID string     `json:"transactionId,omitempty"`
+	CreatedAt     time.Time  `json:"createdAt"`
+	ReadAt        *time.Time `json:"readAt,omitempty"`
+}
+
+type NotificationList struct {
+	Notifications []Notification `json:"notifications"`
+	UnreadCount   int            `json:"unreadCount"`
+}
+
 type BalanceSummary struct {
 	BalanceSourceID   string          `json:"balanceSourceId"`
 	BalanceSourceName string          `json:"balanceSourceName"`

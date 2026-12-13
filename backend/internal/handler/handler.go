@@ -30,11 +30,11 @@ type Handler struct {
 func New(svc *service.Service, authSvc *service.AuthService, adminSvc *service.AdminService, invSvc *service.InventoryService, asstSvc *service.AssistantService, cfg config.Config, log *slog.Logger, version string) *Handler {
 	return &Handler{
 		svc: svc, authSvc: authSvc,
-		authH: NewAuthHandler(authSvc, cfg),
+		authH:  NewAuthHandler(authSvc, cfg),
 		adminH: NewAdminHandler(adminSvc, svc),
 		invH:   NewInventoryHandler(invSvc),
 		asstH:  &AssistantHandlers{assistant: asstSvc},
-		log: log, version: version, cfg: cfg,
+		log:    log, version: version, cfg: cfg,
 	}
 }
 
@@ -81,6 +81,9 @@ func (h *Handler) Router() http.Handler {
 		r.Get("/balances", h.balanceSummaries)
 		r.Get("/transactions", h.listTransactions)
 		r.Post("/transactions", h.createTransaction)
+		r.Get("/notifications", h.listNotifications)
+		r.Patch("/notifications/{id}/read", h.markNotificationRead)
+		r.Post("/notifications/read-all", h.markAllNotificationsRead)
 		r.Post("/agent/lakupandai/tarik-tunai", h.lakupandaiTarikTunai)
 		r.Post("/agent/lakupandai/transfer", h.lakupandaiTransfer)
 		r.Get("/consignment/stock", h.listConsignmentStock)

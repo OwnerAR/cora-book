@@ -36,6 +36,21 @@ export type TransactionCorrectionResult = {
   refund?: Transaction;
 };
 
+export type NotificationItem = {
+  id: string;
+  eventType: "multiple_sessions" | "transaction_voided" | "transaction_refunded";
+  title: string;
+  message: string;
+  transactionId?: string;
+  createdAt: string;
+  readAt?: string;
+};
+
+export type NotificationList = {
+  notifications: NotificationItem[];
+  unreadCount: number;
+};
+
 export type DailyReport = {
   date: string;
   totalIn: string;

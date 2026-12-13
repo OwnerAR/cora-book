@@ -49,6 +49,9 @@ type Repository interface {
 	ListReconciliationOverview(ctx context.Context, asOf time.Time) ([]model.ReconciliationOverviewRow, error)
 	ListReconciliationBranch(ctx context.Context, branchID string, asOf time.Time) ([]model.ReconciliationAccountRow, error)
 	UpsertReconciliationStated(ctx context.Context, branchID string, asOf time.Time, userID string, entries []model.ReconciliationStatedEntry) error
+	ListNotifications(ctx context.Context, userID string) (model.NotificationList, error)
+	MarkNotificationRead(ctx context.Context, userID, notificationID string) error
+	MarkAllNotificationsRead(ctx context.Context, userID string) error
 }
 
 func branchFromContext(ctx context.Context) (string, error) {

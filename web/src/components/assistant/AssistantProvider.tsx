@@ -53,10 +53,22 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refreshStatus();
+    let active = true;
+    void getAssistantStatus()
+      .then((st) => {
+        if (!active) return;
+        setEnabled(st.enabled);
+        if (!st.enabled) setOpen(false);
+      })
+      .catch(() => {
+        if (active) setEnabled(false);
+      });
     const onFocus = () => void refreshStatus();
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", onFocus);
+    };
   }, [refreshStatus]);
 
   async function onSend(e: React.FormEvent) {

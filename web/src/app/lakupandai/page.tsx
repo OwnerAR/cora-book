@@ -149,7 +149,7 @@ function LakupandaiContent() {
     }
   }
 
-  function AdminFeeFields({ idPrefix }: { idPrefix: string }) {
+  function renderAdminFeeFields(idPrefix: string) {
     return (
       <>
         <Field
@@ -192,7 +192,7 @@ function LakupandaiContent() {
     );
   }
 
-  function MarginPreview() {
+  function renderMarginPreview() {
     if (marginEst === null) return null;
     return (
       <p className={marginPreviewBox}>
@@ -268,8 +268,8 @@ function LakupandaiContent() {
               onChange={(e) => setFee(e.target.value)}
             />
           </Field>
-          <AdminFeeFields idPrefix="lp" />
-          <MarginPreview />
+          {renderAdminFeeFields("lp")}
+          {renderMarginPreview()}
           <Field label="Referensi" htmlFor="lp-ref" optional>
             <input
               id="lp-ref"
@@ -347,8 +347,8 @@ function LakupandaiContent() {
               onChange={(e) => setCommission(e.target.value)}
             />
           </Field>
-          <AdminFeeFields idPrefix="lp-tr" />
-          <MarginPreview />
+          {renderAdminFeeFields("lp-tr")}
+          {renderMarginPreview()}
           <Field label="Referensi" htmlFor="lp-tr-ref" optional>
             <input
               id="lp-tr-ref"

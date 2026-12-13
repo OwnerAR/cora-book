@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { AdminListEmpty, AdminListStack } from "@/components/ui/AdminListStack";
 import { AdminListRow } from "@/components/ui/AdminListRow";
+import { Modal } from "@/components/ui/Modal";
 import { bannerInfo, cardPanel } from "@/lib/uiClasses";
 import { useFlash } from "@/components/flash/FlashProvider";
 import {
@@ -64,6 +65,8 @@ export function Dashboard() {
   const [feeEdited, setFeeEdited] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [detailTransaction, setDetailTransaction] =
+    useState<Transaction | null>(null);
 
   const [balanceSourceId, setBalanceSourceId] = useState("");
   const [modalSourceId, setModalSourceId] = useState("");
@@ -532,6 +535,7 @@ export function Dashboard() {
           {transactions.map((tx) => (
             <AdminListRow
               key={tx.id}
+              onDoubleClick={() => setDetailTransaction(tx)}
               title={
                 <>
                   {productTypeLabel(tx.productType, productTypes)} ·{" "}
@@ -554,21 +558,112 @@ export function Dashboard() {
                 </>
               }
               actions={
-                <span
-                  className={
-                    tx.direction === "in"
-                      ? "text-sm font-semibold text-success"
-                      : "text-sm font-semibold text-amber-800 dark:text-amber-400"
-                  }
-                >
-                  {tx.direction === "in" ? "+" : "−"}
-                  {formatRupiah(transactionTotalAmount(tx))}
-                </span>
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Lihat detail transaksi ${formatTransactionLabelFromTx(tx)}`}
+                    onClick={() => setDetailTransaction(tx)}
+                  >
+                    Detail
+                  </Button>
+                  <span
+                    className={
+                      tx.direction === "in"
+                        ? "text-sm font-semibold text-success"
+                        : "text-sm font-semibold text-amber-800 dark:text-amber-400"
+                    }
+                  >
+                    {tx.direction === "in" ? "+" : "−"}
+                    {formatRupiah(transactionTotalAmount(tx))}
+                  </span>
+                </>
               }
             />
           ))}
         </AdminListStack>
       </section>
+
+      <Modal
+        open={detailTransaction !== null}
+        title="Detail transaksi"
+        onClose={() => setDetailTransaction(null)}
+      >
+        {detailTransaction && (
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted">ID transaksi</dt>
+              <dd className="font-mono font-medium">
+                {formatTransactionLabelFromTx(detailTransaction)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Waktu</dt>
+              <dd className="font-medium">
+                {new Date(detailTransaction.createdAt).toLocaleString("id-ID")}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Status</dt>
+              <dd>
+                {(detailTransaction.status ?? "active") === "voided"
+                  ? "Dibatalkan"
+                  : "Aktif"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Sumber</dt>
+              <dd>
+                {balanceSourceLabelById(
+                  detailTransaction.balanceSourceId,
+                  sources,
+                  balances,
+                  detailTransaction.balanceSourceName,
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Jenis</dt>
+              <dd>{productTypeLabel(detailTransaction.productType, productTypes)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted">Arah</dt>
+              <dd>
+                {detailTransaction.direction === "in" ? "Masuk" : "Keluar"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Nominal</dt>
+              <dd>{formatRupiah(detailTransaction.amount)}</dd>
+            </div>
+            {parseFloat(detailTransaction.fee || "0") > 0 && (
+              <div>
+                <dt className="text-muted">Komisi</dt>
+                <dd>{formatRupiah(detailTransaction.fee)}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-muted">Jumlah transaksi</dt>
+              <dd className="font-medium">
+                {formatRupiah(transactionTotalAmount(detailTransaction))}
+              </dd>
+            </div>
+            {detailTransaction.externalRef && (
+              <div className="sm:col-span-2">
+                <dt className="text-muted">ID PPOB / referensi eksternal</dt>
+                <dd>{detailTransaction.externalRef}</dd>
+              </div>
+            )}
+            {detailTransaction.note && (
+              <div className="sm:col-span-2">
+                <dt className="text-muted">Catatan</dt>
+                <dd>{detailTransaction.note}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </Modal>
     </AppPage>
   );
 }

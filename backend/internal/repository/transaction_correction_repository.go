@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/shopspring/decimal"
 )
@@ -26,6 +27,7 @@ type correctionTxRow struct {
 	Note            string
 	SaleGroupID     *string
 	Status          string
+	CreatedByUserID string
 }
 
 type correctionQuerier interface {
@@ -48,13 +50,13 @@ func (r *Repository) loadCorrectionTxRow(ctx context.Context, q correctionQuerie
 		SELECT id::text, txn_seq, branch_id::text, balance_source_id::text, direction::text,
 			product_type, amount, fee,
 			COALESCE(external_ref, ''), COALESCE(note, ''),
-			sale_group_id, status::text
+			sale_group_id, status::text, COALESCE(created_by_user_id::text, '')
 		FROM transactions
 		WHERE id = $1 AND branch_id = $2::uuid
 	`, id, branchID).Scan(
 		&row.ID, &row.TxnSeq, &row.BranchID, &row.BalanceSourceID, &row.Direction,
 		&row.ProductType, &row.Amount, &row.Fee,
-		&row.ExternalRef, &row.Note, &saleGroup, &row.Status,
+		&row.ExternalRef, &row.Note, &saleGroup, &row.Status, &row.CreatedByUserID,
 	)
 	row.SaleGroupID = saleGroup
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -75,7 +77,7 @@ func (r *Repository) listActiveGroupRows(ctx context.Context, q correctionQuerie
 		SELECT id::text, txn_seq, branch_id::text, balance_source_id::text, direction::text,
 			product_type, amount, fee,
 			COALESCE(external_ref, ''), COALESCE(note, ''),
-			sale_group_id, status::text
+			sale_group_id, status::text, COALESCE(created_by_user_id::text, '')
 		FROM transactions
 		WHERE branch_id = $1::uuid AND sale_group_id = $2::uuid AND status = 'active'
 			AND product_type NOT IN ('koreksi_batal', 'koreksi_refund')
@@ -92,7 +94,7 @@ func (r *Repository) listActiveGroupRows(ctx context.Context, q correctionQuerie
 		if err := rows.Scan(
 			&row.ID, &row.TxnSeq, &row.BranchID, &row.BalanceSourceID, &row.Direction,
 			&row.ProductType, &row.Amount, &row.Fee,
-			&row.ExternalRef, &row.Note, &sg, &row.Status,
+			&row.ExternalRef, &row.Note, &sg, &row.Status, &row.CreatedByUserID,
 		); err != nil {
 			return nil, err
 		}
@@ -174,19 +176,24 @@ func (r *Repository) insertCorrectionRowTx(
 	if err != nil {
 		return model.Transaction{}, err
 	}
+	createdBy := ""
+	if user, ok := auth.UserFromContext(ctx); ok {
+		createdBy = user.ID
+	}
 	var t model.Transaction
 	err = tx.QueryRow(ctx, `
 		INSERT INTO transactions (
 			branch_id, txn_seq, balance_source_id, direction, product_type, amount, fee,
-			external_ref, note, sale_group_id, corrects_transaction_id, correction_group_id
+			external_ref, note, sale_group_id, corrects_transaction_id, correction_group_id,
+			created_by_user_id
 		) VALUES (
 			$1::uuid, $2, $3, $4::transaction_direction, $5, $6, $7,
-			NULLIF($8, ''), NULLIF($9, ''), $10, $11::uuid, $12::uuid
+			NULLIF($8, ''), NULLIF($9, ''), $10, $11::uuid, $12::uuid, NULLIF($13, '')::uuid
 		)
 		RETURNING id::text, txn_seq, balance_source_id::text, direction::text, product_type,
 			amount, fee, COALESCE(external_ref, ''), COALESCE(note, ''), created_at, status::text
 	`, branchID, seq, in.BalanceSourceID, in.Direction, productType, in.Amount, in.Fee,
-		in.ExternalRef, in.Note, saleGroupID, correctsID, correctionGroupID).Scan(
+		in.ExternalRef, in.Note, saleGroupID, correctsID, correctionGroupID, createdBy).Scan(
 		&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.Direction, &t.ProductType,
 		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt, &t.Status,
 	)
@@ -395,6 +402,21 @@ func (r *Repository) VoidTransactionGroup(ctx context.Context, branchID, anchorI
 		}
 	}
 
+	recipientIDs := make(map[string]struct{})
+	for _, row := range group {
+		if row.CreatedByUserID != "" {
+			recipientIDs[row.CreatedByUserID] = struct{}{}
+		}
+	}
+	message := fmt.Sprintf("Transaksi #%d dibatalkan oleh admin. Alasan: %s", anchor.TxnSeq, reason)
+	for userID := range recipientIDs {
+		if err := insertNotificationTx(
+			ctx, tx, userID, "transaction_voided", "Transaksi dibatalkan oleh admin", message, anchor.ID,
+		); err != nil {
+			return model.TransactionCorrectionResult{}, err
+		}
+	}
+
 	if len(consignmentSaleIDs) > 0 {
 		if err := r.voidConsignmentForSaleTx(ctx, tx, branchID, consignmentSaleIDs); err != nil {
 			return model.TransactionCorrectionResult{}, err
@@ -500,6 +522,12 @@ func (r *Repository) RefundTransaction(ctx context.Context, branchID, anchorInID
 		return model.TransactionCorrectionResult{}, err
 	}
 	refund = r.scanCorrectionResult(ctx, branchID, refund, sourceID)
+	if err := insertNotificationTx(
+		ctx, tx, row.CreatedByUserID, "transaction_refunded", "Transaksi di-refund oleh admin",
+		fmt.Sprintf("Refund sebesar Rp%s dicatat untuk transaksi #%d.", amount.StringFixed(0), row.TxnSeq), row.ID,
+	); err != nil {
+		return model.TransactionCorrectionResult{}, err
+	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return model.TransactionCorrectionResult{}, err

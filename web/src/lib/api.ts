@@ -25,6 +25,7 @@ import type {
   ConsignmentPayable,
   ConsignmentStock,
   BranchLoan,
+  NotificationList,
 } from "./types";
 
 const base = () =>
@@ -110,6 +111,17 @@ export const getBalanceSources = () =>
 export const getBalances = () => apiList<BalanceSummary>("/api/balances");
 
 export const getTransactions = () => apiList<Transaction>("/api/transactions");
+
+export const getNotifications = () =>
+  api<NotificationList>("/api/notifications");
+
+export const markNotificationRead = (id: string) =>
+  api<{ ok: boolean }>(`/api/notifications/${encodeURIComponent(id)}/read`, {
+    method: "PATCH",
+  });
+
+export const markAllNotificationsRead = () =>
+  api<{ ok: boolean }>("/api/notifications/read-all", { method: "POST" });
 
 export const getProductTypes = () =>
   apiList<ProductType>("/api/meta/product-types");

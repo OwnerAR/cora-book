@@ -44,11 +44,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     typeof window === "undefined" ? "light" : readStoredTheme(),
   );
 
-  useEffect(() => {
-    const initial = readStoredTheme();
-    setThemeState(initial);
-    applyTheme(initial);
-  }, []);
+  useEffect(() => applyTheme(theme), [theme]);
 
   const setTheme = useCallback((mode: ThemeMode) => {
     setThemeState(mode);

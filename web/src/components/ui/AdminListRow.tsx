@@ -5,12 +5,21 @@ type AdminListRowProps = {
   title: ReactNode;
   meta?: ReactNode;
   actions: ReactNode;
+  onDoubleClick?: () => void;
 };
 
 /** Baris daftar admin: info kiri, aksi kanan (responsive). */
-export function AdminListRow({ title, meta, actions }: AdminListRowProps) {
+export function AdminListRow({
+  title,
+  meta,
+  actions,
+  onDoubleClick,
+}: AdminListRowProps) {
   return (
-    <li className={`${cardPanel} p-4`}>
+    <li
+      className={`${cardPanel} p-4${onDoubleClick ? " cursor-pointer" : ""}`}
+      onDoubleClick={onDoubleClick}
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium text-foreground">{title}</p>

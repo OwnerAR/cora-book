@@ -117,6 +117,11 @@ func (fakeRepo) ListReconciliationBranch(context.Context, string, time.Time) ([]
 func (fakeRepo) UpsertReconciliationStated(context.Context, string, time.Time, string, []model.ReconciliationStatedEntry) error {
 	return nil
 }
+func (fakeRepo) ListNotifications(context.Context, string) (model.NotificationList, error) {
+	return model.NotificationList{Notifications: []model.Notification{}}, nil
+}
+func (fakeRepo) MarkNotificationRead(context.Context, string, string) error { return nil }
+func (fakeRepo) MarkAllNotificationsRead(context.Context, string) error     { return nil }
 func (fakeRepo) ListBranchLoans(context.Context, string, string) ([]model.BranchLoan, error) {
 	return nil, nil
 }

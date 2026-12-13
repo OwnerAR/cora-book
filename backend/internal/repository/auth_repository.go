@@ -241,11 +241,56 @@ func (r *AuthRepository) DeleteBranch(ctx context.Context, id string) error {
 }
 
 func (r *AuthRepository) CreateSession(ctx context.Context, userID, tokenHash, activeBranchID string, expiresAt time.Time) error {
-	_, err := r.pool.Exec(ctx, `
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	var user model.User
+	if err := tx.QueryRow(ctx, `
+		SELECT id::text, name, email, role::text
+		FROM users WHERE id = $1::uuid FOR UPDATE
+	`, userID).Scan(&user.ID, &user.Name, &user.Email, &user.Role); err != nil {
+		return err
+	}
+
+	var activeSessions int
+	if err := tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM sessions
+		WHERE user_id = $1::uuid AND expires_at > now()
+	`, userID).Scan(&activeSessions); err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec(ctx, `
 		INSERT INTO sessions (user_id, token_hash, expires_at, active_branch_id)
 		VALUES ($1, $2, $3, $4::uuid)
-	`, userID, tokenHash, expiresAt, activeBranchID)
-	return err
+	`, userID, tokenHash, expiresAt, activeBranchID); err != nil {
+		return err
+	}
+
+	if activeSessions > 0 {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO notifications (user_id, event_type, title, message)
+			VALUES ($1::uuid, 'multiple_sessions', 'Sesi login ganda',
+				'Akun Anda digunakan di lebih dari satu sesi. Jika bukan Anda, segera ganti kata sandi dan hubungi admin.')
+		`, userID); err != nil {
+			return err
+		}
+		adminMessage := fmt.Sprintf(
+			"Akun %s (%s) digunakan di lebih dari satu sesi aktif.", user.Name, user.Email,
+		)
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO notifications (user_id, event_type, title, message)
+			SELECT id, 'multiple_sessions', 'Sesi login ganda', $1
+			FROM users
+			WHERE role = 'admin' AND is_active = true AND id <> $2::uuid
+		`, adminMessage, userID); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 func (r *AuthRepository) UserDefaultBranchID(ctx context.Context, userID string) (string, error) {

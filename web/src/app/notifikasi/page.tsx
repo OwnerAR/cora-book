@@ -1,0 +1,158 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { AuthGate } from "@/components/AuthGate";
+import { AppPage } from "@/components/layout/AppPage";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Button } from "@/components/ui/Button";
+import { AdminListEmpty, AdminListStack } from "@/components/ui/AdminListStack";
+import { useFlash } from "@/components/flash/FlashProvider";
+import { getNotifications, markAllNotificationsRead, markNotificationRead } from "@/lib/api";
+import { useAsyncMount } from "@/lib/useAsyncMount";
+import type { NotificationItem } from "@/lib/types";
+
+function NotificationContent() {
+  const flash = useFlash();
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const loadNotifications = useCallback(async (isActive: () => boolean) => {
+    const result = await getNotifications();
+    if (!isActive()) return;
+    setNotifications(result.notifications);
+    setUnreadCount(result.unreadCount);
+  }, []);
+
+  useAsyncMount(async (isActive) => {
+    try {
+      await loadNotifications(isActive);
+    } catch (error) {
+      if (isActive()) {
+        flash.showError(error instanceof Error ? error.message : "Gagal memuat notifikasi");
+      }
+    } finally {
+      if (isActive()) setLoading(false);
+    }
+  }, [flash, loadNotifications]);
+
+  useEffect(() => {
+    let active = true;
+    const interval = window.setInterval(() => {
+      void loadNotifications(() => active).catch((error: unknown) => {
+        if (active) {
+          flash.showError(error instanceof Error ? error.message : "Gagal memuat notifikasi");
+        }
+      });
+    }, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [flash, loadNotifications]);
+
+  async function markRead(id: string) {
+    setSaving(true);
+    try {
+      await markNotificationRead(id);
+      await loadNotifications(() => true);
+    } catch (error) {
+      flash.showError(error instanceof Error ? error.message : "Gagal memperbarui notifikasi");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function markAllRead() {
+    setSaving(true);
+    try {
+      await markAllNotificationsRead();
+      await loadNotifications(() => true);
+    } catch (error) {
+      flash.showError(error instanceof Error ? error.message : "Gagal memperbarui notifikasi");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <AppPage>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageHeader
+          title="Notifikasi"
+          subtitle={
+            unreadCount > 0
+              ? `${unreadCount} notifikasi belum dibaca`
+              : "Semua pemberitahuan akun Anda."
+          }
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={saving || unreadCount === 0}
+          onClick={markAllRead}
+        >
+          Tandai semua dibaca
+        </Button>
+      </div>
+
+      <AdminListStack>
+        {loading && <AdminListEmpty>Memuat notifikasi…</AdminListEmpty>}
+        {!loading && notifications.length === 0 && (
+          <AdminListEmpty>Belum ada notifikasi.</AdminListEmpty>
+        )}
+        {notifications.map((notification) => (
+          <li
+            key={notification.id}
+            className={`rounded-xl border p-4 ${
+              notification.readAt
+                ? "border-border bg-surface"
+                : "border-brand/40 bg-brand/5"
+            }`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="font-semibold text-foreground">
+                  {notification.title}
+                  {!notification.readAt && (
+                    <span className="ml-2 inline-block h-2 w-2 rounded-full bg-brand align-middle" aria-label="Belum dibaca" />
+                  )}
+                </h2>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-muted">
+                  {notification.message}
+                </p>
+                <time
+                  className="mt-2 block text-xs text-muted"
+                  dateTime={notification.createdAt}
+                >
+                  {new Date(notification.createdAt).toLocaleString("id-ID")}
+                </time>
+              </div>
+              {!notification.readAt && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={saving}
+                  onClick={() => void markRead(notification.id)}
+                >
+                  Tandai dibaca
+                </Button>
+              )}
+            </div>
+          </li>
+        ))}
+      </AdminListStack>
+    </AppPage>
+  );
+}
+
+export default function NotificationsPage() {
+  return (
+    <AuthGate>
+      <NotificationContent />
+    </AuthGate>
+  );
+}

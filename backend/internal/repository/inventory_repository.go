@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/shopspring/decimal"
 )
@@ -306,13 +307,20 @@ func (r *Repository) insertTransactionTxReturningID(ctx context.Context, tx pgx.
 	if err != nil {
 		return "", err
 	}
+	createdBy := ""
+	if user, ok := auth.UserFromContext(ctx); ok {
+		createdBy = user.ID
+	}
 	var id string
 	err = tx.QueryRow(ctx, `
 		INSERT INTO transactions (
-			branch_id, txn_seq, balance_source_id, direction, product_type, amount, fee, external_ref, note, sale_group_id
-		) VALUES ($1::uuid, $2, $3, $4::transaction_direction, $5, $6, $7, NULLIF($8, ''), NULLIF($9, ''), $10)
+			branch_id, txn_seq, balance_source_id, direction, product_type, amount, fee,
+			external_ref, note, sale_group_id, created_by_user_id
+		) VALUES ($1::uuid, $2, $3, $4::transaction_direction, $5, $6, $7,
+			NULLIF($8, ''), NULLIF($9, ''), $10, NULLIF($11, '')::uuid)
 		RETURNING id::text
-	`, in.BranchID, seq, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee, in.ExternalRef, in.Note, saleGroupID).Scan(&id)
+	`, in.BranchID, seq, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee,
+		in.ExternalRef, in.Note, saleGroupID, createdBy).Scan(&id)
 	return id, err
 }
 
