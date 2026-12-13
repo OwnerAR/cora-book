@@ -33,6 +33,7 @@ import {
   productTypeLabel,
 } from "@/lib/api";
 import { matchFeeRecommendation } from "@/lib/feeRecommendation";
+import { transactionTotalAmount } from "@/lib/transactionAmount";
 import { formatTransactionLabelFromTx } from "@/lib/transactionId";
 import type {
   BalanceSource,
@@ -561,7 +562,7 @@ export function Dashboard() {
                   }
                 >
                   {tx.direction === "in" ? "+" : "−"}
-                  {formatRupiah(tx.amount)}
+                  {formatRupiah(transactionTotalAmount(tx))}
                 </span>
               }
             />

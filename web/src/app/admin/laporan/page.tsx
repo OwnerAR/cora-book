@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/Modal";
 import { IconSettings } from "@/components/NavIcons";
 import { DataTable, TableSection } from "@/components/ui/TableSection";
 import { copy } from "@/lib/copy";
+import { transactionTotalAmount } from "@/lib/transactionAmount";
 import { formatTransactionLabelFromTx } from "@/lib/transactionId";
 import {
   summaryCard,
@@ -58,10 +59,6 @@ function canVoidTransaction(t: Transaction): boolean {
 
 function canRefundTransaction(t: Transaction): boolean {
   return canVoidTransaction(t) && t.direction === "in";
-}
-
-function transactionTotalAmount(t: Transaction): number {
-  return (parseFloat(t.amount) || 0) + (parseFloat(t.fee) || 0);
 }
 
 function formatBalanceImpact(t: Transaction): string {
@@ -345,7 +342,7 @@ function AdminLaporanContent() {
               <th className={tableTh}>Sumber</th>
               <th className={tableTh}>Jenis</th>
               <th className={tableTh}>Arah</th>
-              <th className={tableTh}>Nominal</th>
+              <th className={tableTh}>Jumlah transaksi</th>
               <th className={tableTh}>Status</th>
               <th className={tableTh}>Catatan</th>
               <th className={tableTh}>Aksi</th>
@@ -367,7 +364,9 @@ function AdminLaporanContent() {
                 <td className={tableTd}>
                   {t.direction === "in" ? "Masuk" : "Keluar"}
                 </td>
-                <td className={tableTd}>{formatRupiah(t.amount)}</td>
+                <td className={tableTd}>
+                  {formatRupiah(transactionTotalAmount(t))}
+                </td>
                 <td className={tableTd}>
                   {(t.status ?? "active") === "voided" ? (
                     <span className="text-muted">Dibatalkan</span>
