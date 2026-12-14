@@ -297,29 +297,11 @@ func matchingSourceMenusForSearch(q string) []string {
 	return out
 }
 
-func (r *Repository) ListTransactionsPaginated(
-	ctx context.Context,
+func buildTransactionsPaginatedCTE(
 	branchID string,
 	from, to *time.Time,
 	search string,
-	page, limit int,
-) (model.PaginatedTransactions, error) {
-	if limit <= 0 {
-		limit = 20
-	}
-	if limit > 200 {
-		limit = 200
-	}
-	if page < 1 {
-		page = 1
-	}
-
-	out := model.PaginatedTransactions{
-		Transactions: []model.Transaction{},
-		Page:         page,
-		Limit:        limit,
-	}
-
+) (string, []any) {
 	where := `t.branch_id = $1::uuid`
 	args := []any{branchID}
 	if from != nil {
@@ -402,12 +384,39 @@ func (r *Repository) ListTransactionsPaginated(
 			WHERE %s
 		),
 		matched_groups AS (
-			SELECT grp_key
-			FROM base
-			GROUP BY grp_key
+			SELECT b.grp_key
+			FROM base b
+			GROUP BY b.grp_key
 			%s
 		)
 	`, where, havingClause)
+	return cte, args
+}
+
+func (r *Repository) ListTransactionsPaginated(
+	ctx context.Context,
+	branchID string,
+	from, to *time.Time,
+	search string,
+	page, limit int,
+) (model.PaginatedTransactions, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	if limit > 200 {
+		limit = 200
+	}
+	if page < 1 {
+		page = 1
+	}
+
+	out := model.PaginatedTransactions{
+		Transactions: []model.Transaction{},
+		Page:         page,
+		Limit:        limit,
+	}
+
+	cte, args := buildTransactionsPaginatedCTE(branchID, from, to, search)
 
 	if err := r.pool.QueryRow(ctx, cte+` SELECT COUNT(*) FROM matched_groups`, args...).Scan(&out.Total); err != nil {
 		return out, err
