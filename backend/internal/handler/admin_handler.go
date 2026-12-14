@@ -440,7 +440,7 @@ func (h *AdminHandler) reportTransactions(w http.ResponseWriter, r *http.Request
 		return
 	}
 	includeVoided := r.URL.Query().Get("includeVoided") != "false"
-	list, err := h.book.ReportTransactions(r.Context(), from, to, 500, includeVoided)
+	list, err := h.book.ReportTransactions(r.Context(), from, to, 5, includeVoided)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

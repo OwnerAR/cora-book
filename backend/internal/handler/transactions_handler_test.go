@@ -19,6 +19,7 @@ import (
 type handlerTestRepo struct {
 	gotFrom       *time.Time
 	gotTo         *time.Time
+	gotSearch     string
 	gotPage       int
 	gotLimit      int
 	gotReqType    string
@@ -32,9 +33,10 @@ func (r *handlerTestRepo) ListBalanceSources(context.Context, string) ([]model.B
 func (r *handlerTestRepo) ListTransactions(context.Context, string, int) ([]model.Transaction, error) {
 	return nil, nil
 }
-func (r *handlerTestRepo) ListTransactionsPaginated(_ context.Context, _ string, from, to *time.Time, page, limit int) (model.PaginatedTransactions, error) {
+func (r *handlerTestRepo) ListTransactionsPaginated(_ context.Context, _ string, from, to *time.Time, search string, page, limit int) (model.PaginatedTransactions, error) {
 	r.gotFrom = from
 	r.gotTo = to
+	r.gotSearch = search
 	r.gotPage = page
 	r.gotLimit = limit
 	return model.PaginatedTransactions{
@@ -181,13 +183,13 @@ func TestListTransactionsPagedHandler(t *testing.T) {
 	repo := &handlerTestRepo{}
 	h := &Handler{svc: service.New(repo)}
 
-	// Valid request with filters & custom limit
+	// Valid request with filters, search query & custom limit
 	rec := httptest.NewRecorder()
-	h.listTransactionsPaged(rec, authedReq(http.MethodGet, "/api/transactions/paged?from=2026-12-01&to=2026-12-10&page=3&limit=35", ""))
+	h.listTransactionsPaged(rec, authedReq(http.MethodGet, "/api/transactions/paged?from=2026-12-01&to=2026-12-10&q=Payzone&page=3&limit=35", ""))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
 	}
-	if repo.gotPage != 3 || repo.gotLimit != 35 || repo.gotFrom == nil || repo.gotTo == nil {
+	if repo.gotPage != 3 || repo.gotLimit != 35 || repo.gotSearch != "Payzone" || repo.gotFrom == nil || repo.gotTo == nil {
 		t.Fatalf("unexpected params forwarded: %+v", repo)
 	}
 	var out model.PaginatedTransactions

@@ -120,6 +120,7 @@ func (r *Repository) ConsignmentSale(ctx context.Context, branchID, stockID, cas
 		Amount:          modal,
 		Fee:             commission,
 		Note:            itemNote,
+		SourceMenu:      model.SourceMenuTitipJual,
 	}, nil)
 	if err != nil {
 		return model.ConsignmentPayable{}, err
@@ -174,6 +175,7 @@ func (r *Repository) ConsignmentSettle(ctx context.Context, branchID, payableID,
 		Amount:          p.ModalAmount,
 		Fee:             decimal.Zero,
 		Note:            noteText,
+		SourceMenu:      model.SourceMenuTitipJual,
 	}, nil)
 	if err != nil {
 		return model.ConsignmentPayable{}, err

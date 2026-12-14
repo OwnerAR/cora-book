@@ -13,7 +13,7 @@ import (
 type Repository interface {
 	ListBalanceSources(ctx context.Context, branchID string) ([]model.BalanceSource, error)
 	ListTransactions(ctx context.Context, branchID string, limit int) ([]model.Transaction, error)
-	ListTransactionsPaginated(ctx context.Context, branchID string, from, to *time.Time, page, limit int) (model.PaginatedTransactions, error)
+	ListTransactionsPaginated(ctx context.Context, branchID string, from, to *time.Time, search string, page, limit int) (model.PaginatedTransactions, error)
 	ListTransactionGroup(ctx context.Context, branchID, transactionID string) ([]model.Transaction, error)
 	CreateTransaction(ctx context.Context, in model.CreateTransactionInput) (model.Transaction, error)
 	CreateSplitInflowTransaction(ctx context.Context, branchID, modalSourceID, inflowSourceID, productType string, buyAmount, fee decimal.Decimal, externalRef, note string) (model.Transaction, error)
@@ -90,12 +90,12 @@ func (s *Service) ListTransactions(ctx context.Context, limit int) ([]model.Tran
 	return s.repo.ListTransactions(ctx, bid, limit)
 }
 
-func (s *Service) ListTransactionsPaginated(ctx context.Context, from, to *time.Time, page, limit int) (model.PaginatedTransactions, error) {
+func (s *Service) ListTransactionsPaginated(ctx context.Context, from, to *time.Time, search string, page, limit int) (model.PaginatedTransactions, error) {
 	bid, err := branchFromContext(ctx)
 	if err != nil {
 		return model.PaginatedTransactions{}, err
 	}
-	return s.repo.ListTransactionsPaginated(ctx, bid, from, to, page, limit)
+	return s.repo.ListTransactionsPaginated(ctx, bid, from, to, search, page, limit)
 }
 
 func (s *Service) BalanceSummaries(ctx context.Context) ([]model.BalanceSummary, error) {
@@ -136,6 +136,9 @@ func (s *Service) CreateTransaction(ctx context.Context, in model.CreateTransact
 		return model.Transaction{}, err
 	}
 	in.BranchID = bid
+	if in.SourceMenu == "" {
+		in.SourceMenu = model.SourceMenuCatat
+	}
 	ok, err := s.repo.BalanceSourceExists(ctx, bid, in.BalanceSourceID)
 	if err != nil {
 		return model.Transaction{}, err

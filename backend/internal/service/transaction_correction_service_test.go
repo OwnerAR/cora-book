@@ -22,6 +22,7 @@ type correctionRecordingRepo struct {
 	reqRefundAmount *decimal.Decimal
 	reqReason       string
 	pagedBranchID   string
+	pagedSearch     string
 	pagedPage       int
 	pagedLimit      int
 	groupBranchID   string
@@ -51,8 +52,9 @@ func (c *correctionRecordingRepo) RequestTransactionCorrection(_ context.Context
 	return nil
 }
 
-func (c *correctionRecordingRepo) ListTransactionsPaginated(_ context.Context, branchID string, _, _ *time.Time, page, limit int) (model.PaginatedTransactions, error) {
+func (c *correctionRecordingRepo) ListTransactionsPaginated(_ context.Context, branchID string, _, _ *time.Time, search string, page, limit int) (model.PaginatedTransactions, error) {
 	c.pagedBranchID = branchID
+	c.pagedSearch = search
 	c.pagedPage = page
 	c.pagedLimit = limit
 	return model.PaginatedTransactions{
@@ -169,11 +171,11 @@ func TestListTransactionsPaginatedAndGroup_scopedToBranch(t *testing.T) {
 	svc := New(repo)
 	ctx := auth.WithUser(context.Background(), model.User{ID: "op-1", CabangID: "branch-7", Role: "operator"})
 
-	res, err := svc.ListTransactionsPaginated(ctx, nil, nil, 2, 50)
+	res, err := svc.ListTransactionsPaginated(ctx, nil, nil, "pulsa", 2, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if repo.pagedBranchID != "branch-7" || repo.pagedPage != 2 || repo.pagedLimit != 50 || len(res.Transactions) != 1 {
+	if repo.pagedBranchID != "branch-7" || repo.pagedSearch != "pulsa" || repo.pagedPage != 2 || repo.pagedLimit != 50 || len(res.Transactions) != 1 {
 		t.Fatalf("unexpected paged result: %+v, repo: %+v", res, repo)
 	}
 

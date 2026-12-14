@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { AuthGate } from "@/components/AuthGate";
 import { Field, inputClassName } from "@/components/ui/Field";
@@ -36,6 +37,7 @@ import {
   getAdminReportTransactions,
   getMe,
   getProductTypes,
+  getTransactionGroup,
   productTypeLabel,
 } from "@/lib/api";
 import type {
@@ -60,8 +62,26 @@ function AdminLaporanContent() {
   const [balanceSources, setBalanceSources] = useState<BalanceSourceAdmin[]>([]);
   const [loading, setLoading] = useState(false);
   const [detailTarget, setDetailTarget] = useState<Transaction | null>(null);
+  const [fetchedGroup, setFetchedGroup] = useState<{
+    txId: string;
+    rows: Transaction[];
+  } | null>(null);
   const [voidTarget, setVoidTarget] = useState<Transaction | null>(null);
   const [refundTarget, setRefundTarget] = useState<Transaction | null>(null);
+
+  const openDetail = useCallback(async (t: Transaction) => {
+    setDetailTarget(t);
+    if (!t.saleGroupId) {
+      setFetchedGroup(null);
+      return;
+    }
+    try {
+      const groupRows = await getTransactionGroup(t.id);
+      setFetchedGroup({ txId: t.id, rows: groupRows });
+    } catch {
+      setFetchedGroup(null);
+    }
+  }, []);
 
   async function load() {
     setLoading(true);
@@ -120,10 +140,13 @@ function AdminLaporanContent() {
 
   const a = copy.admin;
 
-  const detailGroup = useMemo(
-    () => (detailTarget ? relatedGroupRows(rows, detailTarget) : []),
-    [detailTarget, rows],
-  );
+  const detailGroup = useMemo(() => {
+    if (!detailTarget) return [];
+    if (fetchedGroup && fetchedGroup.txId === detailTarget.id) {
+      return fetchedGroup.rows;
+    }
+    return relatedGroupRows(rows, detailTarget);
+  }, [detailTarget, fetchedGroup, rows]);
 
   function startVoidFromDetail() {
     if (!detailTarget) return;
@@ -238,13 +261,16 @@ function AdminLaporanContent() {
         </DataTable>
       </TableSection>
 
-      {rows.length >= 500 && (
-        <p className="mt-6 text-sm text-amber-800 dark:text-amber-300">
-          {a.laporanTransactionLimitHint}
-        </p>
-      )}
-
-      <TableSection title="Daftar transaksi">
+      <TableSection title="5 transaksi terakhir">
+        <div className="flex items-center justify-between border-b border-border px-4 py-2 text-xs text-muted">
+          <span>Menampilkan maksimal 5 transaksi terbaru dalam rentang tanggal.</span>
+          <Link
+            href="/transaksi"
+            className="font-medium text-brand hover:underline"
+          >
+            Lihat semua di menu Transaksi →
+          </Link>
+        </div>
         <DataTable>
           <thead className={tableThead}>
             <tr>
@@ -292,7 +318,7 @@ function AdminLaporanContent() {
                     variant="ghost"
                     size="sm"
                     aria-label="Detail dan koreksi transaksi"
-                    onClick={() => setDetailTarget(t)}
+                    onClick={() => void openDetail(t)}
                   >
                     <IconSettings className="h-4 w-4 text-muted" />
                   </Button>

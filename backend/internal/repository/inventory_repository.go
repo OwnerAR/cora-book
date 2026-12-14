@@ -179,6 +179,7 @@ func (r *Repository) ReceiveFuelStock(ctx context.Context, variantID, branchID, 
 		Amount:          totalPaid,
 		Fee:             decimal.Zero,
 		Note:            note,
+		SourceMenu:      model.SourceMenuStok,
 	}, nil); err != nil {
 		return err
 	}
@@ -319,12 +320,12 @@ func (r *Repository) insertTransactionTxReturningID(ctx context.Context, tx pgx.
 	err = tx.QueryRow(ctx, `
 		INSERT INTO transactions (
 			branch_id, txn_seq, balance_source_id, direction, product_type, amount, fee,
-			external_ref, note, sale_group_id, created_by_user_id
+			external_ref, note, sale_group_id, created_by_user_id, source_menu
 		) VALUES ($1::uuid, $2, $3, $4::transaction_direction, $5, $6, $7,
-			NULLIF($8, ''), NULLIF($9, ''), $10, NULLIF($11, '')::uuid)
+			NULLIF($8, ''), NULLIF($9, ''), $10, NULLIF($11, '')::uuid, COALESCE(NULLIF($12, ''), 'catat'))
 		RETURNING id::text
 	`, in.BranchID, seq, in.BalanceSourceID, in.Direction, in.ProductType, in.Amount, in.Fee,
-		in.ExternalRef, in.Note, saleGroupID, createdBy).Scan(&id)
+		in.ExternalRef, in.Note, saleGroupID, createdBy, in.SourceMenu).Scan(&id)
 	return id, err
 }
 
@@ -366,6 +367,7 @@ func (r *Repository) SellActVoucherFisik(ctx context.Context, branchID, blankVar
 		Fee:             decimal.Zero,
 		ExternalRef:     externalRef,
 		Note:            note,
+		SourceMenu:      model.SourceMenuJualStok,
 	}, &gid); err != nil {
 		return model.VoucherSale{}, err
 	}
@@ -378,6 +380,7 @@ func (r *Repository) SellActVoucherFisik(ctx context.Context, branchID, blankVar
 		Fee:             decimal.Zero,
 		ExternalRef:     externalRef,
 		Note:            note,
+		SourceMenu:      model.SourceMenuJualStok,
 	}, &gid); err != nil {
 		return model.VoucherSale{}, err
 	}
@@ -445,6 +448,7 @@ func (r *Repository) SellVoucherReady(ctx context.Context, branchID, readyVarian
 		Amount:          sellTotal,
 		Fee:             decimal.Zero,
 		Note:            note,
+		SourceMenu:      model.SourceMenuJualStok,
 	}, &gid); err != nil {
 		return model.VoucherSale{}, err
 	}
@@ -509,6 +513,7 @@ func (r *Repository) SellAccessory(ctx context.Context, branchID, variantID, cas
 		Amount:          sellTotal,
 		Fee:             decimal.Zero,
 		Note:            note,
+		SourceMenu:      model.SourceMenuJualStok,
 	}, &gid); err != nil {
 		return model.VoucherSale{}, err
 	}
@@ -573,6 +578,7 @@ func (r *Repository) SellFuelRetail(ctx context.Context, branchID, variantID, ca
 		Amount:          sellTotal,
 		Fee:             decimal.Zero,
 		Note:            note,
+		SourceMenu:      model.SourceMenuJualStok,
 	}, &gid); err != nil {
 		return model.VoucherSale{}, err
 	}

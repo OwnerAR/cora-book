@@ -33,6 +33,7 @@ import {
   getBalanceSources,
   getTransactions,
   productTypeLabel,
+  sourceMenuLabel,
 } from "@/lib/api";
 import { matchFeeRecommendation } from "@/lib/feeRecommendation";
 import { transactionTotalAmount } from "@/lib/transactionAmount";
@@ -552,9 +553,17 @@ export function Dashboard() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold text-foreground">
-          Transaksi terakhir
-        </h2>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-foreground">
+            5 transaksi terakhir
+          </h2>
+          <Link
+            href="/transaksi"
+            className="text-xs font-medium text-brand hover:underline"
+          >
+            Lihat semua transaksi →
+          </Link>
+        </div>
         <AdminListStack className="mt-0">
           {transactions.length === 0 && (
             <AdminListEmpty>
@@ -707,6 +716,10 @@ export function Dashboard() {
             <div>
               <dt className="text-muted">Jenis</dt>
               <dd>{productTypeLabel(detailTransaction.productType, productTypes)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted">Halaman / menu</dt>
+              <dd>{sourceMenuLabel(detailTransaction.sourceMenu)}</dd>
             </div>
             <div>
               <dt className="text-muted">Arah</dt>

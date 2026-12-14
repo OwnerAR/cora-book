@@ -29,6 +29,10 @@ export type Transaction = {
   saleGroupId?: string;
   voidedAt?: string;
   voidReason?: string;
+  sourceMenu?: string;
+  groupCount?: number;
+  groupSources?: string;
+  groupTotalAmount?: string;
 };
 
 export type PaginatedTransactions = {

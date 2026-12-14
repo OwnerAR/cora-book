@@ -18,7 +18,7 @@ func (fakeRepo) ListBalanceSources(context.Context, string) ([]model.BalanceSour
 func (fakeRepo) ListTransactions(context.Context, string, int) ([]model.Transaction, error) {
 	return nil, nil
 }
-func (fakeRepo) ListTransactionsPaginated(context.Context, string, *time.Time, *time.Time, int, int) (model.PaginatedTransactions, error) {
+func (fakeRepo) ListTransactionsPaginated(context.Context, string, *time.Time, *time.Time, string, int, int) (model.PaginatedTransactions, error) {
 	return model.PaginatedTransactions{Transactions: []model.Transaction{}, Page: 1, Limit: 20, TotalPages: 1}, nil
 }
 func (fakeRepo) ListTransactionGroup(context.Context, string, string) ([]model.Transaction, error) {

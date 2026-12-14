@@ -66,6 +66,7 @@ func (r *Repository) DisburseBranchLoan(ctx context.Context, in model.BranchLoan
 		Fee:             decimal.Zero,
 		ExternalRef:     in.ExternalRef,
 		Note:            noteOut,
+		SourceMenu:      model.SourceMenuPinjamSaldo,
 	}, &gid)
 	if err != nil {
 		return model.BranchLoan{}, err
@@ -86,6 +87,7 @@ func (r *Repository) DisburseBranchLoan(ctx context.Context, in model.BranchLoan
 		Fee:             decimal.Zero,
 		ExternalRef:     in.ExternalRef,
 		Note:            noteIn,
+		SourceMenu:      model.SourceMenuPinjamSaldo,
 	}, &gid)
 	if err != nil {
 		return model.BranchLoan{}, err
@@ -225,6 +227,7 @@ func (r *Repository) SettleBranchLoan(ctx context.Context, loanID, borrowerBalan
 		Fee:             decimal.Zero,
 		ExternalRef:     externalRef,
 		Note:            noteOut,
+		SourceMenu:      model.SourceMenuPinjamSaldo,
 	}, &gid)
 	if err != nil {
 		return model.BranchLoan{}, err
@@ -244,6 +247,7 @@ func (r *Repository) SettleBranchLoan(ctx context.Context, loanID, borrowerBalan
 		Fee:             decimal.Zero,
 		ExternalRef:     externalRef,
 		Note:            noteIn,
+		SourceMenu:      model.SourceMenuPinjamSaldo,
 	}, &gid)
 	if err != nil {
 		return model.BranchLoan{}, err

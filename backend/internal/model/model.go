@@ -29,7 +29,22 @@ type Transaction struct {
 	SaleGroupID       string          `json:"saleGroupId,omitempty"`
 	VoidedAt          *time.Time      `json:"voidedAt,omitempty"`
 	VoidReason        string          `json:"voidReason,omitempty"`
+	SourceMenu        string          `json:"sourceMenu,omitempty"`
+	GroupCount        int             `json:"groupCount,omitempty"`
+	GroupSources      string          `json:"groupSources,omitempty"`
+	GroupTotalAmount  *decimal.Decimal `json:"groupTotalAmount,omitempty"`
 }
+
+const (
+	SourceMenuCatat       = "catat"
+	SourceMenuLakupandai  = "lakupandai"
+	SourceMenuTitipJual   = "titip_jual"
+	SourceMenuJualStok    = "jual_stok"
+	SourceMenuStok        = "stok"
+	SourceMenuSaldo       = "saldo"
+	SourceMenuPinjamSaldo = "pinjam_saldo"
+	SourceMenuKoreksi     = "koreksi"
+)
 
 type PaginatedTransactions struct {
 	Transactions []Transaction `json:"transactions"`
@@ -146,6 +161,7 @@ type CreateTransactionInput struct {
 	Fee              decimal.Decimal
 	ExternalRef      string
 	Note             string
+	SourceMenu       string
 }
 
 type ConsignmentStock struct {
@@ -266,4 +282,27 @@ func ProductTypeLabel(value string) string {
 	default:
 		return value
 	}
+}
+
+var SourceMenus = []struct {
+	Value string
+	Label string
+}{
+	{Value: SourceMenuCatat, Label: "Catat"},
+	{Value: SourceMenuLakupandai, Label: "Laku Pandai"},
+	{Value: SourceMenuTitipJual, Label: "Titip jual"},
+	{Value: SourceMenuJualStok, Label: "Jual stok"},
+	{Value: SourceMenuStok, Label: "Stok"},
+	{Value: SourceMenuSaldo, Label: "Saldo"},
+	{Value: SourceMenuPinjamSaldo, Label: "Pinjam saldo"},
+	{Value: SourceMenuKoreksi, Label: "Koreksi"},
+}
+
+func SourceMenuLabel(value string) string {
+	for _, m := range SourceMenus {
+		if m.Value == value {
+			return m.Label
+		}
+	}
+	return value
 }

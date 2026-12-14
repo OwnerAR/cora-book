@@ -25,6 +25,7 @@ func (r *Repository) lakupandaiAdminFeeTx(ctx context.Context, tx pgx.Tx, branch
 		Fee:             decimal.Zero,
 		ExternalRef:     externalRef,
 		Note:            lakupandaiAdminFeeNote,
+		SourceMenu:      model.SourceMenuLakupandai,
 	}, groupID)
 }
 
@@ -48,6 +49,7 @@ func (r *Repository) LakupandaiTarikTunai(ctx context.Context, branchID, lakupan
 		Fee:             fee,
 		ExternalRef:     externalRef,
 		Note:            note,
+		SourceMenu:      model.SourceMenuLakupandai,
 	}, &gid)
 	if err != nil {
 		return model.Transaction{}, err
@@ -101,6 +103,7 @@ func (r *Repository) LakupandaiTransfer(ctx context.Context, branchID, bankSourc
 		Fee:             decimal.Zero,
 		ExternalRef:     externalRef,
 		Note:            note,
+		SourceMenu:      model.SourceMenuLakupandai,
 	}, &gid); err != nil {
 		return err
 	}
@@ -114,6 +117,7 @@ func (r *Repository) LakupandaiTransfer(ctx context.Context, branchID, bankSourc
 			Fee:             decimal.Zero,
 			ExternalRef:     externalRef,
 			Note:            note,
+			SourceMenu:      model.SourceMenuLakupandai,
 		}, &gid); err != nil {
 			return err
 		}

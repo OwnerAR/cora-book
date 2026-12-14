@@ -118,12 +118,14 @@ export const getTransactions = () => apiList<Transaction>("/api/transactions");
 export const getTransactionsPaged = (params: {
   from?: string;
   to?: string;
+  q?: string;
   page: number;
   limit: number;
 }) => {
   const qs = new URLSearchParams();
   if (params.from) qs.set("from", params.from);
   if (params.to) qs.set("to", params.to);
+  if (params.q) qs.set("q", params.q);
   qs.set("page", String(params.page));
   qs.set("limit", String(params.limit));
   return api<PaginatedTransactions>(`/api/transactions/paged?${qs.toString()}`);
@@ -715,3 +717,19 @@ export function formatRupiah(value: string | number): string {
 
 export const productTypeLabel = (value: string, types: ProductType[]) =>
   types.find((t) => t.value === value)?.label ?? value;
+
+const SOURCE_MENU_LABELS: Record<string, string> = {
+  catat: "Menu Catat",
+  lakupandai: "Menu Laku Pandai",
+  titip_jual: "Menu Titip jual",
+  jual_stok: "Menu Jual stok",
+  stok: "Menu Stok",
+  saldo: "Menu Saldo",
+  pinjam_saldo: "Menu Pinjam saldo",
+  koreksi: "Koreksi admin",
+};
+
+export const sourceMenuLabel = (value?: string) => {
+  if (!value) return "—";
+  return SOURCE_MENU_LABELS[value] ?? value;
+};

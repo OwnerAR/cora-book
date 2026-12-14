@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AdminCorrectionModals } from "@/components/AdminCorrectionModals";
 import { AuthGate } from "@/components/AuthGate";
 import { useFlash } from "@/components/flash/FlashProvider";
@@ -11,6 +11,7 @@ import { TransactionDetailModal } from "@/components/TransactionDetailModal";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { DataTable, TableSection } from "@/components/ui/TableSection";
 import {
   formatRupiah,
@@ -80,13 +81,16 @@ function TransaksiContent() {
 
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [search, setSearch] = useState("");
   const [appliedFrom, setAppliedFrom] = useState("");
   const [appliedTo, setAppliedTo] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [customMode, setCustomMode] = useState(false);
   const [customLimitInput, setCustomLimitInput] = useState("20");
   const [loading, setLoading] = useState(true);
+  const searchMountedRef = useRef(false);
 
   const [detailTarget, setDetailTarget] = useState<Transaction | null>(null);
   const [fetchedGroup, setFetchedGroup] = useState<{
@@ -102,7 +106,13 @@ function TransaksiContent() {
 
   const loadPage = useCallback(
     async (
-      params: { from: string; to: string; page: number; limit: number },
+      params: {
+        from: string;
+        to: string;
+        q: string;
+        page: number;
+        limit: number;
+      },
       isActive: () => boolean = () => true,
       opts?: { silent?: boolean },
     ) => {
@@ -111,6 +121,7 @@ function TransaksiContent() {
         const res = await getTransactionsPaged({
           from: params.from || undefined,
           to: params.to || undefined,
+          q: params.q.trim() || undefined,
           page: params.page,
           limit: params.limit,
         });
@@ -131,6 +142,25 @@ function TransaksiContent() {
   );
 
   useEffect(() => {
+    if (!searchMountedRef.current) {
+      searchMountedRef.current = true;
+      return;
+    }
+    if (search === appliedSearch) return;
+    const timer = window.setTimeout(() => {
+      setAppliedSearch(search);
+      void loadPage({
+        from: appliedFrom,
+        to: appliedTo,
+        q: search,
+        page: 1,
+        limit,
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [appliedFrom, appliedSearch, appliedTo, limit, loadPage, search]);
+
+  useEffect(() => {
     let active = true;
     const unsubscribe = subscribeTransactions((ev) => {
       if (!active) return;
@@ -138,7 +168,13 @@ function TransaksiContent() {
         return;
       }
       void loadPage(
-        { from: appliedFrom, to: appliedTo, page, limit },
+        {
+          from: appliedFrom,
+          to: appliedTo,
+          q: appliedSearch,
+          page,
+          limit,
+        },
         () => active,
         { silent: true },
       );
@@ -159,6 +195,7 @@ function TransaksiContent() {
     };
   }, [
     appliedFrom,
+    appliedSearch,
     appliedTo,
     detailTarget,
     limit,
@@ -232,24 +269,28 @@ function TransaksiContent() {
     await loadPage({
       from: appliedFrom,
       to: appliedTo,
+      q: appliedSearch,
       page,
       limit,
     });
-  }, [appliedFrom, appliedTo, limit, loadPage, page]);
+  }, [appliedFrom, appliedSearch, appliedTo, limit, loadPage, page]);
 
   function onFilterSubmit(e: FormEvent) {
     e.preventDefault();
     setAppliedFrom(from);
     setAppliedTo(to);
-    void loadPage({ from, to, page: 1, limit });
+    setAppliedSearch(search);
+    void loadPage({ from, to, q: search, page: 1, limit });
   }
 
   function onResetFilter() {
     setFrom("");
     setTo("");
+    setSearch("");
     setAppliedFrom("");
     setAppliedTo("");
-    void loadPage({ from: "", to: "", page: 1, limit });
+    setAppliedSearch("");
+    void loadPage({ from: "", to: "", q: "", page: 1, limit });
   }
 
   function onPresetLimitChange(value: string) {
@@ -263,7 +304,13 @@ function TransaksiContent() {
     setCustomMode(false);
     setLimit(next);
     setCustomLimitInput(String(next));
-    void loadPage({ from: appliedFrom, to: appliedTo, page: 1, limit: next });
+    void loadPage({
+      from: appliedFrom,
+      to: appliedTo,
+      q: appliedSearch,
+      page: 1,
+      limit: next,
+    });
   }
 
   function onApplyCustomLimit() {
@@ -277,6 +324,7 @@ function TransaksiContent() {
     void loadPage({
       from: appliedFrom,
       to: appliedTo,
+      q: appliedSearch,
       page: 1,
       limit: parsed,
     });
@@ -289,6 +337,7 @@ function TransaksiContent() {
     void loadPage({
       from: appliedFrom,
       to: appliedTo,
+      q: appliedSearch,
       page: nextPage,
       limit,
     });
@@ -362,6 +411,16 @@ function TransaksiContent() {
         className="mt-4 flex flex-wrap items-end gap-3"
         onSubmit={onFilterSubmit}
       >
+        <div className="w-full sm:w-auto sm:min-w-[16rem] sm:flex-1">
+          <Field label="Cari transaksi" htmlFor="trx-search">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Cari ID TRX, sumber, jenis, catatan, menu…"
+              aria-label="Cari transaksi"
+            />
+          </Field>
+        </div>
         <Field label="Dari tanggal" htmlFor="trx-from">
           <input
             id="trx-from"
@@ -383,14 +442,14 @@ function TransaksiContent() {
         <Button type="submit" loading={loading} loadingLabel="Memuat…">
           Tampilkan
         </Button>
-        {(from || to || appliedFrom || appliedTo) && (
+        {(from || to || search || appliedFrom || appliedTo || appliedSearch) && (
           <Button
             type="button"
             variant="secondary"
             disabled={loading}
             onClick={onResetFilter}
           >
-            {tp.resetFilter}
+            Reset
           </Button>
         )}
         <div className="flex flex-wrap items-end gap-2 sm:ml-auto">
@@ -480,47 +539,64 @@ function TransaksiContent() {
                 </td>
               </tr>
             )}
-            {paged.transactions.map((t) => (
-              <tr key={t.id} className={tableRow}>
-                <td className={`${tableTd} whitespace-nowrap`}>
-                  {new Date(t.createdAt).toLocaleString("id-ID")}
-                </td>
-                <td
-                  className={`${tableTd} font-mono text-xs whitespace-nowrap`}
-                >
-                  {formatTransactionLabelFromTx(t)}
-                </td>
-                <td className={tableTd}>{t.balanceSourceName}</td>
-                <td className={tableTd}>
-                  {productTypeLabel(t.productType, productTypes)}
-                </td>
-                <td className={tableTd}>
-                  {t.direction === "in" ? "Masuk" : "Keluar"}
-                </td>
-                <td className={tableTd}>
-                  {formatRupiah(transactionTotalAmount(t))}
-                </td>
-                <td className={tableTd}>
-                  {(t.status ?? "active") === "voided" ? (
-                    <span className="text-muted">Dibatalkan</span>
-                  ) : (
-                    "Aktif"
-                  )}
-                </td>
-                <td className={`${tableTd} max-w-xs truncate`}>{t.note}</td>
-                <td className={`${tableTd} whitespace-nowrap`}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Detail transaksi ${formatTransactionLabelFromTx(t)}`}
-                    onClick={() => void openDetail(t)}
+            {paged.transactions.map((t) => {
+              const groupCount = t.groupCount ?? 1;
+              const isSplit =
+                groupCount > 1 && (t.groupSources?.includes("→") ?? false);
+              const displayAmount =
+                t.groupTotalAmount ?? transactionTotalAmount(t);
+              return (
+                <tr key={t.id} className={tableRow}>
+                  <td className={`${tableTd} whitespace-nowrap`}>
+                    {new Date(t.createdAt).toLocaleString("id-ID")}
+                  </td>
+                  <td
+                    className={`${tableTd} font-mono text-xs whitespace-nowrap`}
                   >
-                    Detail
-                  </Button>
-                </td>
-              </tr>
-            ))}
+                    <span>{formatTransactionLabelFromTx(t)}</span>
+                    {groupCount > 1 && (
+                      <span className="ml-1.5 rounded bg-hover px-1.5 py-0.5 font-sans text-[10px] font-medium text-muted">
+                        {groupCount} baris
+                      </span>
+                    )}
+                  </td>
+                  <td className={tableTd}>
+                    {t.groupSources || t.balanceSourceName}
+                  </td>
+                  <td className={tableTd}>
+                    {productTypeLabel(t.productType, productTypes)}
+                  </td>
+                  <td className={tableTd}>
+                    {t.direction === "in" ? "Masuk" : "Keluar"}
+                    {isSplit && (
+                      <span className="ml-1.5 rounded bg-hover px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                        Split
+                      </span>
+                    )}
+                  </td>
+                  <td className={tableTd}>{formatRupiah(displayAmount)}</td>
+                  <td className={tableTd}>
+                    {(t.status ?? "active") === "voided" ? (
+                      <span className="text-muted">Dibatalkan</span>
+                    ) : (
+                      "Aktif"
+                    )}
+                  </td>
+                  <td className={`${tableTd} max-w-xs truncate`}>{t.note}</td>
+                  <td className={`${tableTd} whitespace-nowrap`}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Detail transaksi ${formatTransactionLabelFromTx(t)}`}
+                      onClick={() => void openDetail(t)}
+                    >
+                      Detail
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </DataTable>
       </TableSection>

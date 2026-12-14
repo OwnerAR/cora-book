@@ -25,13 +25,13 @@ func (r *Repository) CreateSplitInflowTransaction(
 	gid := groupID
 	base := model.CreateTransactionInput{
 		BranchID: branchID, ProductType: productType,
-		ExternalRef: externalRef, Note: note,
+		ExternalRef: externalRef, Note: note, SourceMenu: model.SourceMenuCatat,
 	}
 	if err := r.insertTransactionTx(ctx, tx, model.CreateTransactionInput{
 		BranchID: base.BranchID, BalanceSourceID: modalSourceID,
 		Direction: "out", ProductType: base.ProductType,
 		Amount: buyAmount, Fee: decimal.Zero,
-		ExternalRef: base.ExternalRef, Note: base.Note,
+		ExternalRef: base.ExternalRef, Note: base.Note, SourceMenu: base.SourceMenu,
 	}, &gid); err != nil {
 		return model.Transaction{}, err
 	}
@@ -39,7 +39,7 @@ func (r *Repository) CreateSplitInflowTransaction(
 		BranchID: base.BranchID, BalanceSourceID: inflowSourceID,
 		Direction: "in", ProductType: base.ProductType,
 		Amount: buyAmount, Fee: fee,
-		ExternalRef: base.ExternalRef, Note: base.Note,
+		ExternalRef: base.ExternalRef, Note: base.Note, SourceMenu: base.SourceMenu,
 	}, &gid); err != nil {
 		return model.Transaction{}, err
 	}
@@ -48,13 +48,14 @@ func (r *Repository) CreateSplitInflowTransaction(
 	var sourceName string
 	err = tx.QueryRow(ctx, `
 		SELECT id::text, txn_seq, balance_source_id::text, direction::text, product_type,
-			amount, fee, COALESCE(external_ref, ''), COALESCE(note, ''), created_at
+			amount, fee, COALESCE(external_ref, ''), COALESCE(note, ''), created_at,
+			COALESCE(source_menu, '')
 		FROM transactions
 		WHERE sale_group_id = $1::uuid AND direction = 'in'
 		ORDER BY created_at DESC LIMIT 1
 	`, groupID).Scan(
 		&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.Direction, &t.ProductType,
-		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt,
+		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt, &t.SourceMenu,
 	)
 	if err != nil {
 		return model.Transaction{}, err

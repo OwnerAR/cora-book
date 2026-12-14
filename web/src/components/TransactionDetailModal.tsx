@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { formatRupiah, productTypeLabel } from "@/lib/api";
+import { formatRupiah, productTypeLabel, sourceMenuLabel } from "@/lib/api";
 import { copy } from "@/lib/copy";
 import { formatBalanceImpact } from "@/lib/transactionCorrection";
 import { formatTransactionLabelFromTx } from "@/lib/transactionId";
@@ -63,6 +63,10 @@ export function TransactionDetailModal({
             <div>
               <dt className="text-muted">Jenis</dt>
               <dd>{productTypeLabel(transaction.productType, productTypes)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted">Halaman / menu</dt>
+              <dd>{sourceMenuLabel(transaction.sourceMenu)}</dd>
             </div>
             <div>
               <dt className="text-muted">Arah</dt>

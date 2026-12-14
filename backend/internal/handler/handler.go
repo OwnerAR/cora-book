@@ -157,7 +157,7 @@ func (h *Handler) balanceSummaries(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) listTransactions(w http.ResponseWriter, r *http.Request) {
-	list, err := h.svc.ListTransactions(r.Context(), 50)
+	list, err := h.svc.ListTransactions(r.Context(), 5)
 	if err != nil {
 		h.fail(w, err)
 		return
@@ -211,7 +211,8 @@ func (h *Handler) listTransactionsPaged(w http.ResponseWriter, r *http.Request) 
 		limit = n
 	}
 
-	res, err := h.svc.ListTransactionsPaginated(r.Context(), fromPtr, toPtr, page, limit)
+	search := strings.TrimSpace(q.Get("q"))
+	res, err := h.svc.ListTransactionsPaginated(r.Context(), fromPtr, toPtr, search, page, limit)
 	if err != nil {
 		h.fail(w, err)
 		return

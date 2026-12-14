@@ -185,17 +185,18 @@ func (r *Repository) insertCorrectionRowTx(
 		INSERT INTO transactions (
 			branch_id, txn_seq, balance_source_id, direction, product_type, amount, fee,
 			external_ref, note, sale_group_id, corrects_transaction_id, correction_group_id,
-			created_by_user_id
+			created_by_user_id, source_menu
 		) VALUES (
 			$1::uuid, $2, $3, $4::transaction_direction, $5, $6, $7,
-			NULLIF($8, ''), NULLIF($9, ''), $10, $11::uuid, $12::uuid, NULLIF($13, '')::uuid
+			NULLIF($8, ''), NULLIF($9, ''), $10, $11::uuid, $12::uuid, NULLIF($13, '')::uuid, $14
 		)
 		RETURNING id::text, txn_seq, balance_source_id::text, direction::text, product_type,
-			amount, fee, COALESCE(external_ref, ''), COALESCE(note, ''), created_at, status::text
+			amount, fee, COALESCE(external_ref, ''), COALESCE(note, ''), created_at, status::text,
+			COALESCE(source_menu, '')
 	`, branchID, seq, in.BalanceSourceID, in.Direction, productType, in.Amount, in.Fee,
-		in.ExternalRef, in.Note, saleGroupID, correctsID, correctionGroupID, createdBy).Scan(
+		in.ExternalRef, in.Note, saleGroupID, correctsID, correctionGroupID, createdBy, model.SourceMenuKoreksi).Scan(
 		&t.ID, &t.TransactionNumber, &t.BalanceSourceID, &t.Direction, &t.ProductType,
-		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt, &t.Status,
+		&t.Amount, &t.Fee, &t.ExternalRef, &t.Note, &t.CreatedAt, &t.Status, &t.SourceMenu,
 	)
 	return t, err
 }
@@ -560,7 +561,7 @@ func (r *Repository) ListTransactionGroup(ctx context.Context, branchID, transac
 				t.direction::text, t.product_type, t.amount, t.fee,
 				COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at,
 				t.status::text, COALESCE(t.sale_group_id::text, ''), t.voided_at,
-				COALESCE(t.void_reason, '')
+				COALESCE(t.void_reason, ''), COALESCE(t.source_menu, '')
 			FROM transactions t
 			JOIN balance_sources bs ON bs.id = t.balance_source_id AND bs.branch_id = t.branch_id
 			WHERE t.id = $1::uuid AND t.branch_id = $2::uuid
@@ -571,7 +572,7 @@ func (r *Repository) ListTransactionGroup(ctx context.Context, branchID, transac
 				t.direction::text, t.product_type, t.amount, t.fee,
 				COALESCE(t.external_ref, ''), COALESCE(t.note, ''), t.created_at,
 				t.status::text, COALESCE(t.sale_group_id::text, ''), t.voided_at,
-				COALESCE(t.void_reason, '')
+				COALESCE(t.void_reason, ''), COALESCE(t.source_menu, '')
 			FROM transactions t
 			JOIN balance_sources bs ON bs.id = t.balance_source_id AND bs.branch_id = t.branch_id
 			WHERE t.branch_id = $1::uuid AND t.sale_group_id = $2::uuid
@@ -591,7 +592,7 @@ func (r *Repository) ListTransactionGroup(ctx context.Context, branchID, transac
 			&t.Direction, &t.ProductType, &t.Amount, &t.Fee,
 			&t.ExternalRef, &t.Note, &t.CreatedAt,
 			&t.Status, &t.SaleGroupID, &t.VoidedAt,
-			&t.VoidReason,
+			&t.VoidReason, &t.SourceMenu,
 		); err != nil {
 			return nil, err
 		}

@@ -82,6 +82,7 @@ func (s *Service) SetTargetBalance(ctx context.Context, sourceID string, target 
 		Amount:          amount,
 		Fee:             decimal.Zero,
 		Note:            noteText,
+		SourceMenu:      model.SourceMenuSaldo,
 	})
 }
 
