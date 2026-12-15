@@ -27,7 +27,8 @@ export const guide = {
       "Buka menu Catat. Pilih arah: uang masuk (pelanggan bayar) atau uang keluar (modal keluar / potong saldo PPOB).",
       "Pilih sumber dana: Kas laci, Saldo PPOB (Payzone), rekening, atau Lakupandai — sesuai dari mana uangnya.",
       "Pilih jenis transaksi: Pulsa, paket data, token PLN, dll. Ini hanya label agar laporan rapi.",
-      "Uang masuk: pilih Modal dipotong dari (mis. PPOB) dan Uang masuk ke (mis. Kas) — satu simpan untuk pulsa tanpa catat dua kali. Isi harga beli dan harga jual; komisi dari selisih (bisa diubah manual). Uang keluar: satu field nominal.",
+      "Uang masuk — mode Penjualan (modal + kas): untuk pulsa/PPOB. Pilih Modal dipotong dari (mis. Payzone) dan Uang masuk ke (mis. Kas); satu simpan = dua baris saldo otomatis. Isi harga beli dan harga jual; komisi dari selisih (bisa diubah).",
+      "Uang masuk — mode Hanya satu akun: uang benar-benar masuk ke satu Kas/rekening tanpa potong sumber lain di cabang ini (jarang untuk kasir harian). Uang keluar: tetap satu akun, satu nominal.",
       "Laku Pandai: tarik tunai atau transfer — komisi dari agen masuk akun Lakupandai; biaya admin ke pelanggan (jika ada) isi terpisah dan masuk Kas. Jangan pakai menu Catat untuk tarik/transfer.",
       "Titip jual: Terima titip dulu (stok), lalu Barang laku pilih dari daftar stok. Baris dengan stok habis tetap tampil — gunakan Terima lagi untuk tambah lembar, atau Edit (admin) untuk qty/catatan. Hapus (admin) hanya jika stok 0 dan tidak ada hutang modal terbuka. Uang laku masuk kas; setor modal ke penitip terpisah.",
       "Setelah simpan, sisa saldo per sumber terupdate. Riwayat transaksi tampil di bawah form.",
@@ -75,7 +76,8 @@ export const guide = {
     intro:
       "Kalau pusat punya akun Payzone sendiri lalu mengirim saldo ke akun Payzone tiap cabang: catat dua langkah terpisah di Qora Book. Jangan gabung deposit ke agregator dengan kirim ke cabang dalam satu entri.",
     steps: [
-      "Top-up / beli saldo Payzone untuk akun pusat: pilih cabang aktif Pusat di bar atas → menu Catat → arah Uang masuk. Modal dipotong dari rekening yang dipakai bayar deposit; Uang masuk ke akun Payzone milik Pusat. Jenis transaksi: Lainnya. Harga beli dan harga jual sama (komisi 0). Isi catatan atau ID bukti Payzone jika ada — satu simpan mengurangi rekening dan menambah saldo Payzone pusat.",
+      "Top-up / beli saldo Payzone untuk akun pusat: cabang aktif Pusat → Catat → Uang masuk → mode Penjualan (modal + kas). Modal dari rekening pembayaran deposit; uang masuk ke Payzone Pusat. Jenis: Lainnya; harga beli = harga jual (komisi 0).",
+      "Terima setoran tunggal (cash/rekening masuk tanpa potong akun lain di cabang yang sama): Catat → Uang masuk → mode Hanya satu akun → pilih akun tujuan dan nominal. Bukan untuk uang yang sebenarnya pindah antar cabang — itu lewat Pinjam saldo setelah transfer nyata.",
       "Alternatif top-up: Catat uang keluar dari rekening (Lainnya), lalu menu Saldo → Sesuaikan akun Payzone Pusat ke angka di app Payzone. Kurang rapi di laporan harian; pakai split Catat jika bisa.",
       "Kirim saldo ke cabang (transfer internal Payzone): lakukan dulu di app Payzone dari akun pusat ke akun cabang. Lalu menu Pinjam saldo — cabang pemberi: Pusat (akun Payzone pusat); penerima: cabang tujuan (akun Payzone cabang). Nominal = yang benar-benar masuk di Payzone cabang. Bukan catatan beli saldo ke agregator.",
       "Pelunasan: jika cabang mengembalikan saldo ke pusat lewat Payzone, gunakan Pelunasan di menu Pinjam saldo (bukan Batalkan di Laporan).",

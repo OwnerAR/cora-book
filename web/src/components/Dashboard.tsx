@@ -48,6 +48,16 @@ import type {
 
 const t = copy.transaction;
 
+const CATAT_IN_MODE_STORAGE_KEY = "qora-catat-in-mode";
+
+type CatatInMode = "sale" | "simple";
+
+function readStoredCatatInMode(): CatatInMode {
+  if (typeof window === "undefined") return "sale";
+  const v = window.localStorage.getItem(CATAT_IN_MODE_STORAGE_KEY);
+  return v === "simple" ? "simple" : "sale";
+}
+
 const DEDICATED_PRODUCT_MENU: Record<
   string,
   { href: string; menuLabel: string }
@@ -84,6 +94,7 @@ export function Dashboard() {
   const [modalSourceId, setModalSourceId] = useState("");
   const [inflowSourceId, setInflowSourceId] = useState("");
   const [direction, setDirection] = useState<"in" | "out">("in");
+  const [catatInMode, setCatatInMode] = useState<CatatInMode>("sale");
   const [productType, setProductType] = useState("pulsa");
   const [amount, setAmount] = useState("");
   const [buyPrice, setBuyPrice] = useState("");
@@ -154,6 +165,7 @@ export function Dashboard() {
   }, []);
 
   useAsyncMount(async (isActive) => {
+    setCatatInMode(readStoredCatatInMode());
     try {
       await applyDashboard(isActive);
     } catch (e) {
@@ -175,8 +187,42 @@ export function Dashboard() {
     }
   }, [applyDashboard, flash]);
 
+  const isSaleInflow = direction === "in" && catatInMode === "sale";
+
+  const simpleInflowBalanceHint = useMemo(() => {
+    if (direction !== "in" || catatInMode !== "simple" || !inflowSourceId) {
+      return null;
+    }
+    const bal = balanceBySource.get(inflowSourceId);
+    if (bal == null) return null;
+    const label = balanceSourceLabelById(inflowSourceId, sources, balances);
+    return `Sisa saldo ${label}: ${formatRupiah(bal)}`;
+  }, [
+    balanceBySource,
+    balances,
+    catatInMode,
+    direction,
+    inflowSourceId,
+    sources,
+  ]);
+
+  function setCatatInModePersisted(mode: CatatInMode) {
+    setCatatInMode(mode);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(CATAT_IN_MODE_STORAGE_KEY, mode);
+    }
+    if (mode === "simple") {
+      setBuyPrice("");
+      setSellPrice("");
+      setFeeEdited(false);
+      setFee("0");
+    } else {
+      setAmount("");
+    }
+  }
+
   const recommendedFee = useMemo(() => {
-    if (direction !== "in" || !sellPrice.trim()) return null;
+    if (!isSaleInflow || !sellPrice.trim()) return null;
     return matchFeeRecommendation(
       feeRecommendations,
       productType,
@@ -189,15 +235,19 @@ export function Dashboard() {
     [buyPrice, sellPrice],
   );
 
-  const feeForSubmit =
-    direction === "in"
-      ? feeEdited
-        ? fee
-        : (marginFee ?? fee)
+  const feeForSubmit = isSaleInflow
+    ? feeEdited
+      ? fee
+      : (marginFee ?? fee)
+    : direction === "in"
+      ? fee || "0"
       : "0";
 
-  const feeDisplay =
-    direction === "in" ? (feeEdited ? fee : (marginFee ?? fee)) : fee;
+  const feeDisplay = isSaleInflow
+    ? feeEdited
+      ? fee
+      : (marginFee ?? fee)
+    : fee;
 
   const dedicatedMenu = DEDICATED_PRODUCT_MENU[productType];
   const selectedProductLabel = productTypeLabel(productType, productTypes);
@@ -205,9 +255,14 @@ export function Dashboard() {
   async function performSubmit() {
     if (submitting) return;
     setSubmitting(true);
-    const txAmount = direction === "in" ? sellPrice : amount;
+    const txAmount =
+      direction === "in"
+        ? isSaleInflow
+          ? sellPrice
+          : amount
+        : amount;
     const split =
-      direction === "in" &&
+      isSaleInflow &&
       modalSourceId &&
       inflowSourceId &&
       modalSourceId !== inflowSourceId;
@@ -300,7 +355,68 @@ export function Dashboard() {
         ) : (
           <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-5">
             <FormSection title="Sumber & arah">
-              {direction === "in" ? (
+              <Field
+                label="Arah uang"
+                htmlFor="tx-direction"
+                hint={t.directionHint}
+              >
+                <select
+                  id="tx-direction"
+                  className={selectClassName()}
+                  value={direction}
+                  onChange={(e) => {
+                    const next = e.target.value as "in" | "out";
+                    setDirection(next);
+                    if (next === "out") {
+                      setFeeEdited(false);
+                      setFee("0");
+                      setBuyPrice("");
+                      setSellPrice("");
+                    }
+                  }}
+                >
+                  <option value="in">Uang masuk</option>
+                  <option value="out">Uang keluar</option>
+                </select>
+              </Field>
+              {direction === "in" && (
+                <Field
+                  label={t.catatInModeLabel}
+                  htmlFor="tx-in-mode"
+                  hint={t.catatInModeHint}
+                >
+                  <div
+                    id="tx-in-mode"
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label={t.catatInModeLabel}
+                  >
+                    <button
+                      type="button"
+                      className={
+                        catatInMode === "sale"
+                          ? "rounded-lg border border-brand bg-brand/10 px-3 py-2 text-sm font-medium text-foreground"
+                          : "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-muted hover:bg-hover"
+                      }
+                      onClick={() => setCatatInModePersisted("sale")}
+                    >
+                      {t.catatInModeSale}
+                    </button>
+                    <button
+                      type="button"
+                      className={
+                        catatInMode === "simple"
+                          ? "rounded-lg border border-brand bg-brand/10 px-3 py-2 text-sm font-medium text-foreground"
+                          : "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-muted hover:bg-hover"
+                      }
+                      onClick={() => setCatatInModePersisted("simple")}
+                    >
+                      {t.catatInModeSimple}
+                    </button>
+                  </div>
+                </Field>
+              )}
+              {direction === "in" && isSaleInflow ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field
                     label={t.modalSourceLabel}
@@ -341,6 +457,26 @@ export function Dashboard() {
                     </select>
                   </Field>
                 </div>
+              ) : direction === "in" ? (
+                <Field
+                  label={t.inflowSourceLabel}
+                  htmlFor="tx-inflow-simple"
+                  hint={simpleInflowBalanceHint ?? t.inflowSourceHint}
+                >
+                  <select
+                    id="tx-inflow-simple"
+                    className={selectClassName()}
+                    value={inflowSourceId}
+                    onChange={(e) => setInflowSourceId(e.target.value)}
+                    required
+                  >
+                    {sources.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {balanceSourceOptionLabel(s)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
               ) : (
                 <Field
                   label="Sumber saldo"
@@ -362,30 +498,6 @@ export function Dashboard() {
                   </select>
                 </Field>
               )}
-              <Field
-                label="Arah uang"
-                htmlFor="tx-direction"
-                hint={t.directionHint}
-              >
-                <select
-                  id="tx-direction"
-                  className={selectClassName()}
-                  value={direction}
-                  onChange={(e) => {
-                    const next = e.target.value as "in" | "out";
-                    setDirection(next);
-                    if (next === "out") {
-                      setFeeEdited(false);
-                      setFee("0");
-                      setBuyPrice("");
-                      setSellPrice("");
-                    }
-                  }}
-                >
-                  <option value="in">Uang masuk</option>
-                  <option value="out">Uang keluar</option>
-                </select>
-              </Field>
             </FormSection>
 
             <FormSection title="Jenis layanan">
@@ -410,7 +522,7 @@ export function Dashboard() {
             </FormSection>
 
             <FormSection title="Nominal">
-              {direction === "in" && recommendedFee && (
+              {isSaleInflow && recommendedFee && (
                 <div
                   className={`${bannerInfo} mb-1 flex flex-wrap items-center gap-2`}
                 >
@@ -432,7 +544,7 @@ export function Dashboard() {
                   )}
                 </div>
               )}
-              {direction === "in" ? (
+              {isSaleInflow ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-start">
                   <Field
                     label={t.buyPriceLabel}
@@ -484,6 +596,42 @@ export function Dashboard() {
                         setFee(e.target.value);
                         setFeeEdited(true);
                       }}
+                    />
+                  </Field>
+                </div>
+              ) : direction === "in" ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-start">
+                  <Field
+                    label={t.simpleInAmountLabel}
+                    htmlFor="tx-amount-in"
+                    hint={t.simpleInAmountHint}
+                  >
+                    <input
+                      id="tx-amount-in"
+                      type="number"
+                      min="1"
+                      step="1"
+                      required
+                      placeholder={t.amountPlaceholder}
+                      className={inputClassName()}
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                    />
+                  </Field>
+                  <Field
+                    label={t.feeLabel}
+                    htmlFor="tx-fee-simple"
+                    hint={t.feeHint}
+                  >
+                    <input
+                      id="tx-fee-simple"
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder={t.feePlaceholder}
+                      className={inputClassName()}
+                      value={fee}
+                      onChange={(e) => setFee(e.target.value)}
                     />
                   </Field>
                 </div>

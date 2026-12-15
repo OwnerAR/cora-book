@@ -34,6 +34,13 @@ export const copy = {
     modalSourceHint: "Sumber yang terpotong, mis. Saldo PPOB saat isi pulsa.",
     inflowSourceLabel: "Uang masuk ke",
     inflowSourceHint: "Tempat uang pelanggan masuk, biasanya Kas laci.",
+    catatInModeLabel: "Cara catat uang masuk",
+    catatInModeHint:
+      "Penjualan pulsa/PPOB: potong modal + uang masuk kas (satu simpan). Hanya satu akun: setoran atau masuk tanpa potong sumber lain.",
+    catatInModeSale: "Penjualan (modal + kas)",
+    catatInModeSimple: "Hanya satu akun",
+    simpleInAmountLabel: "Nominal masuk (Rp)",
+    simpleInAmountHint: "Total uang yang masuk ke akun di atas (tanpa pisah harga beli/jual).",
     directionHint: "Uang masuk = ke konter. Uang keluar = keluar dari sumber ini.",
     productHint: "Pilih jenis layanan yang baru dilayani.",
     amountPlaceholder: "50000",
