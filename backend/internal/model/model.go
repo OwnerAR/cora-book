@@ -141,6 +141,15 @@ type ReportSummaryDay struct {
 	TransactionCount int             `json:"transactionCount"`
 }
 
+type ReportSummaryBranch struct {
+	BranchID         string          `json:"branchId"`
+	BranchName       string          `json:"branchName"`
+	TotalIn          decimal.Decimal `json:"totalIn"`
+	TotalOut         decimal.Decimal `json:"totalOut"`
+	TotalFee         decimal.Decimal `json:"totalFee"`
+	TransactionCount int             `json:"transactionCount"`
+}
+
 const ProductTypePenyesuaian = "penyesuaian_saldo"
 const ProductTypeSaldoAwal = "saldo_awal"
 const ProductTypePinjamanAntarCabang = "pinjaman_antar_cabang"

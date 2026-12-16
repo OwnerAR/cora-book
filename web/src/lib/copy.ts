@@ -235,6 +235,9 @@ export const copy = {
     smtpUserHint: "Akun login ke server SMTP.",
     smtpFromHint: "Alamat yang tampil sebagai pengirim OTP.",
     smtpTestHint: "Kirim email percobaan untuk memastikan OTP bisa terkirim.",
+    laporanBranchSummaryTitle: "Ringkasan semua cabang",
+    laporanBranchSummaryHint:
+      "Rentang tanggal mengikuti filter di atas. Termasuk cabang tanpa transaksi (angka 0). Ringkasan per hari di bawah hanya cabang aktif.",
     laporanFromHint: "Awal rentang laporan (termasuk hari ini).",
     laporanProfitColumn: "Komisi / untung",
     laporanTimezoneHint:

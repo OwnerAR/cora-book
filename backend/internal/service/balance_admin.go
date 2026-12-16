@@ -107,3 +107,10 @@ func (s *Service) ReportSummary(ctx context.Context, from, to time.Time) ([]mode
 	}
 	return s.repo.ReportSummaryRange(ctx, bid, from, to)
 }
+
+func (s *Service) ReportSummaryByBranch(ctx context.Context, from, to time.Time) ([]model.ReportSummaryBranch, error) {
+	if !to.After(from) {
+		return nil, fmt.Errorf("rentang tanggal tidak valid")
+	}
+	return s.repo.ReportSummaryByBranchRange(ctx, from, to)
+}

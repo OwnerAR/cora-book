@@ -238,6 +238,11 @@ export const getAdminReportSummary = (from: string, to: string) =>
     `/api/admin/reports/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
   );
 
+export const getAdminReportSummaryByBranch = (from: string, to: string) =>
+  apiList<import("@/lib/types").ReportSummaryBranch>(
+    `/api/admin/reports/summary-by-branch?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  );
+
 export const getAdminBalanceSources = (branchId?: string) => {
   const q = branchId ? `?branchId=${encodeURIComponent(branchId)}` : "";
   return apiList<BalanceSourceAdmin>(`/api/admin/balance-sources${q}`);

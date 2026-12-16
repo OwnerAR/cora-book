@@ -35,6 +35,7 @@ import {
   getAdminDailyReport,
   getGeneralSettings,
   getAdminReportSummary,
+  getAdminReportSummaryByBranch,
   getAdminReportTransactions,
   getMe,
   getProductTypes,
@@ -45,6 +46,7 @@ import type {
   BalanceSourceAdmin,
   DailyReport,
   ProductType,
+  ReportSummaryBranch,
   ReportSummaryDay,
   Transaction,
 } from "@/lib/types";
@@ -57,6 +59,8 @@ function AdminLaporanContent() {
   const [from, setFrom] = useState(fromDefault);
   const [to, setTo] = useState(toDefault);
   const [summary, setSummary] = useState<ReportSummaryDay[]>([]);
+  const [branchSummary, setBranchSummary] = useState<ReportSummaryBranch[]>([]);
+  const [activeCabangId, setActiveCabangId] = useState("");
   const [rows, setRows] = useState<Transaction[]>([]);
   const [today, setToday] = useState<DailyReport | null>(null);
   const [productTypes, setProductTypes] = useState<ProductType[]>([]);
@@ -94,8 +98,10 @@ function AdminLaporanContent() {
         return;
       }
       const todayKey = formatLocalDateInput();
-      const [s, t, r, p, sources, general] = await Promise.all([
+      setActiveCabangId(me.cabangId);
+      const [s, byBranch, t, r, p, sources, general] = await Promise.all([
         getAdminReportSummary(from, to),
+        getAdminReportSummaryByBranch(from, to),
         getAdminReportTransactions(from, to),
         getAdminDailyReport(todayKey),
         getProductTypes(),
@@ -103,6 +109,7 @@ function AdminLaporanContent() {
         getGeneralSettings(),
       ]);
       setSummary(s);
+      setBranchSummary(byBranch);
       setRows(t);
       setToday(r);
       setProductTypes(p);
@@ -124,8 +131,10 @@ function AdminLaporanContent() {
         return;
       }
       const todayKey = formatLocalDateInput();
-      const [s, t, r, p, sources, general] = await Promise.all([
+      setActiveCabangId(me.cabangId);
+      const [s, byBranch, t, r, p, sources, general] = await Promise.all([
         getAdminReportSummary(from, to),
+        getAdminReportSummaryByBranch(from, to),
         getAdminReportTransactions(from, to),
         getAdminDailyReport(todayKey),
         getProductTypes(),
@@ -134,6 +143,7 @@ function AdminLaporanContent() {
       ]);
       if (!isActive()) return;
       setSummary(s);
+      setBranchSummary(byBranch);
       setRows(t);
       setToday(r);
       setProductTypes(p);
@@ -147,6 +157,17 @@ function AdminLaporanContent() {
   }, [from, to, router]);
 
   const a = copy.admin;
+  const branchTotals = useMemo(() => {
+    return branchSummary.reduce(
+      (acc, b) => ({
+        totalIn: acc.totalIn + (parseFloat(b.totalIn) || 0),
+        totalOut: acc.totalOut + (parseFloat(b.totalOut) || 0),
+        totalFee: acc.totalFee + (parseFloat(b.totalFee) || 0),
+        transactionCount: acc.transactionCount + b.transactionCount,
+      }),
+      { totalIn: 0, totalOut: 0, totalFee: 0, transactionCount: 0 },
+    );
+  }, [branchSummary]);
   const todayKey = formatLocalDateInput();
   const todayDisplay = useMemo(() => {
     if (!today) return null;
@@ -228,6 +249,62 @@ function AdminLaporanContent() {
           Tampilkan
         </Button>
       </form>
+
+      <TableSection title={a.laporanBranchSummaryTitle}>
+        <p className="border-b border-border px-4 py-2 text-xs text-muted">
+          {a.laporanBranchSummaryHint}
+        </p>
+        <DataTable>
+          <thead className={tableThead}>
+            <tr>
+              <th className={tableTh}>Cabang</th>
+              <th className={tableTh}>Masuk</th>
+              <th className={tableTh}>Keluar</th>
+              <th className={tableTh}>{a.laporanProfitColumn}</th>
+              <th className={tableTh}>Total transaksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {branchSummary.length === 0 && !loading && (
+              <tr className={tableRow}>
+                <td colSpan={5} className={`${tableTd} py-6 text-center text-muted`}>
+                  Belum ada data cabang.
+                </td>
+              </tr>
+            )}
+            {branchSummary.map((b) => (
+              <tr
+                key={b.branchId}
+                className={
+                  b.branchId === activeCabangId
+                    ? `${tableRow} bg-hover/60`
+                    : tableRow
+                }
+              >
+                <td className={tableTd}>
+                  {b.branchName}
+                  {b.branchId === activeCabangId && (
+                    <span className="ml-1.5 text-xs text-muted">(aktif)</span>
+                  )}
+                </td>
+                <td className={tableTd}>{formatRupiah(b.totalIn)}</td>
+                <td className={tableTd}>{formatRupiah(b.totalOut)}</td>
+                <td className={tableTd}>{formatRupiah(b.totalFee)}</td>
+                <td className={tableTd}>{b.transactionCount}</td>
+              </tr>
+            ))}
+            {branchSummary.length > 1 && (
+              <tr className={`${tableRow} border-t border-border font-semibold`}>
+                <td className={tableTd}>Total</td>
+                <td className={tableTd}>{formatRupiah(branchTotals.totalIn)}</td>
+                <td className={tableTd}>{formatRupiah(branchTotals.totalOut)}</td>
+                <td className={tableTd}>{formatRupiah(branchTotals.totalFee)}</td>
+                <td className={tableTd}>{branchTotals.transactionCount}</td>
+              </tr>
+            )}
+          </tbody>
+        </DataTable>
+      </TableSection>
 
       {todayDisplay && (
         <section className={summaryCard}>

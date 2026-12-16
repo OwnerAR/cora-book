@@ -65,6 +65,10 @@ func (fakeRepo) RefundTransaction(context.Context, string, string, string, decim
 func (fakeRepo) RequestTransactionCorrection(context.Context, string, string, string, string, *decimal.Decimal, string) error {
 	return nil
 }
+func (fakeRepo) ReportSummaryByBranchRange(context.Context, time.Time, time.Time) ([]model.ReportSummaryBranch, error) {
+	return nil, nil
+}
+
 func (fakeRepo) ReportSummaryRange(context.Context, string, time.Time, time.Time) ([]model.ReportSummaryDay, error) {
 	return nil, nil
 }

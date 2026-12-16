@@ -126,3 +126,41 @@ func (r *Repository) ReportSummaryRange(ctx context.Context, branchID string, ra
 	}
 	return out, nil
 }
+
+func (r *Repository) ReportSummaryByBranchRange(
+	ctx context.Context, rangeStart, rangeEnd time.Time,
+) ([]model.ReportSummaryBranch, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT
+			b.id::text,
+			b.name,
+			COALESCE(SUM(CASE WHEN t.direction = 'in' AND t.`+reportProductFilter+` THEN t.amount ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN t.direction = 'out' AND t.`+reportProductFilter+` THEN t.amount ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN t.`+reportProductFilter+` THEN t.fee ELSE 0 END), 0),
+			COUNT(t.id) FILTER (WHERE t.`+reportProductFilter+`)::int
+		FROM branches b
+		LEFT JOIN transactions t
+			ON t.branch_id = b.id
+			AND t.status = 'active'
+			AND t.created_at >= $1 AND t.created_at < $2
+		GROUP BY b.id, b.name
+		ORDER BY b.name
+	`, rangeStart, rangeEnd)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []model.ReportSummaryBranch
+	for rows.Next() {
+		var s model.ReportSummaryBranch
+		if err := rows.Scan(
+			&s.BranchID, &s.BranchName,
+			&s.TotalIn, &s.TotalOut, &s.TotalFee, &s.TransactionCount,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}

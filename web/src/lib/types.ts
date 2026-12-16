@@ -128,6 +128,15 @@ export type ReportSummaryDay = {
   transactionCount: number;
 };
 
+export type ReportSummaryBranch = {
+  branchId: string;
+  branchName: string;
+  totalIn: string;
+  totalOut: string;
+  totalFee: string;
+  transactionCount: number;
+};
+
 export type ProductType = { value: string; label: string };
 
 export type FeeRecommendation = {

@@ -80,6 +80,10 @@ func (r *handlerTestRepo) CurrentBalance(context.Context, string, string) (decim
 func (r *handlerTestRepo) ListTransactionsInRange(context.Context, string, time.Time, time.Time, int, bool) ([]model.Transaction, error) {
 	return nil, nil
 }
+func (r *handlerTestRepo) ReportSummaryByBranchRange(context.Context, time.Time, time.Time) ([]model.ReportSummaryBranch, error) {
+	return nil, nil
+}
+
 func (r *handlerTestRepo) ReportSummaryRange(context.Context, string, time.Time, time.Time) ([]model.ReportSummaryDay, error) {
 	return nil, nil
 }
