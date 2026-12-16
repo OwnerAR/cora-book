@@ -209,6 +209,8 @@ export type SMTPSettingsPublic = {
   useTls: boolean;
 };
 
+export type GeneralSettings = { reportTimezone: string };
+
 export type SecuritySettings = { emailOtpRequired: boolean };
 
 export type AssistantSettingsPublic = {

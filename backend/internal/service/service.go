@@ -18,7 +18,8 @@ type Repository interface {
 	CreateTransaction(ctx context.Context, in model.CreateTransactionInput) (model.Transaction, error)
 	CreateSplitInflowTransaction(ctx context.Context, branchID, modalSourceID, inflowSourceID, productType string, buyAmount, fee decimal.Decimal, externalRef, note string) (model.Transaction, error)
 	BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error)
-	DailyReport(ctx context.Context, branchID string, day time.Time) (model.DailyReport, error)
+	DailyReport(ctx context.Context, branchID string, calendarDay string) (model.DailyReport, error)
+	GetReportTimezone(ctx context.Context) (string, error)
 	BalanceSourceExists(ctx context.Context, branchID, id string) (bool, error)
 	ListBalanceSourcesAdmin(ctx context.Context, branchID string) ([]model.BalanceSourceAdmin, error)
 	SetOpeningBalance(ctx context.Context, branchID, id string, amount decimal.Decimal) error
@@ -106,12 +107,16 @@ func (s *Service) BalanceSummaries(ctx context.Context) ([]model.BalanceSummary,
 	return s.repo.BalanceSummaries(ctx, bid)
 }
 
-func (s *Service) DailyReport(ctx context.Context, day time.Time) (model.DailyReport, error) {
+func (s *Service) DailyReport(ctx context.Context, calendarDay string) (model.DailyReport, error) {
 	bid, err := branchFromContext(ctx)
 	if err != nil {
 		return model.DailyReport{}, err
 	}
-	return s.repo.DailyReport(ctx, bid, day)
+	return s.repo.DailyReport(ctx, bid, calendarDay)
+}
+
+func (s *Service) ReportTimezone(ctx context.Context) (string, error) {
+	return s.repo.GetReportTimezone(ctx)
 }
 
 func (s *Service) ProductTypes() []model.ProductType {

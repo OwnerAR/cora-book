@@ -99,7 +99,7 @@ func (r *Repository) ConsumeStockFIFOTx(ctx context.Context, tx pgx.Tx, variantI
 func (r *Repository) insertStockBatchTx(ctx context.Context, tx pgx.Tx, variantID, branchID string, qty int, unitCost decimal.Decimal, note string) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO stock_batches (variant_id, branch_id, qty_remaining, unit_cost, note)
-		VALUES ($1, $2, $3, $4, NULLIF($5, ''))
+		VALUES ($1, $2, $3, $4, COALESCE(NULLIF($5, ''), ''))
 	`, variantID, branchID, qty, unitCost, note)
 	return err
 }

@@ -1,12 +1,14 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/reportdate"
 	"github.com/qora-book/qora-book/backend/internal/service"
 	"github.com/shopspring/decimal"
 )
@@ -37,6 +39,8 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/users", h.listUsers)
 	r.Post("/users", h.createUser)
 	r.Patch("/users/{id}", h.updateUser)
+	r.Get("/settings/general", h.getGeneralSettings)
+	r.Put("/settings/general", h.putGeneralSettings)
 	r.Get("/settings/security", h.getSecurity)
 	r.Patch("/settings/security", h.patchSecurity)
 	r.Get("/settings/smtp", h.getSMTP)
@@ -245,6 +249,28 @@ func (h *AdminHandler) updateUser(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+func (h *AdminHandler) getGeneralSettings(w http.ResponseWriter, r *http.Request) {
+	s, err := h.admin.GetGeneralSettings(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, s)
+}
+
+func (h *AdminHandler) putGeneralSettings(w http.ResponseWriter, r *http.Request) {
+	var body model.GeneralSettings
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if err := h.admin.SaveGeneralSettings(r.Context(), body); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 func (h *AdminHandler) getSecurity(w http.ResponseWriter, r *http.Request) {
 	s, err := h.admin.GetSecurity(r.Context())
 	if err != nil {
@@ -416,16 +442,25 @@ func (h *AdminHandler) setTargetBalance(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *AdminHandler) dailyReport(w http.ResponseWriter, r *http.Request) {
-	day := time.Now()
-	if q := r.URL.Query().Get("date"); q != "" {
-		parsed, err := time.Parse("2006-01-02", q)
+	ctx := r.Context()
+	dayStr := r.URL.Query().Get("date")
+	if dayStr == "" {
+		tz, err := h.book.ReportTimezone(ctx)
 		if err != nil {
-			writeErr(w, http.StatusBadRequest, "format tanggal harus YYYY-MM-DD")
+			writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
 			return
 		}
-		day = parsed
+		loc, err := reportdate.ResolveTimezone(tz)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+			return
+		}
+		dayStr = time.Now().In(loc).Format("2006-01-02")
+	} else if _, _, err := reportdate.CalendarDayBounds(dayStr, nil); err != nil {
+		writeErr(w, http.StatusBadRequest, "format tanggal harus YYYY-MM-DD")
+		return
 	}
-	report, err := h.book.DailyReport(r.Context(), day)
+	report, err := h.book.DailyReport(ctx, dayStr)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
 		return
@@ -434,7 +469,7 @@ func (h *AdminHandler) dailyReport(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) reportTransactions(w http.ResponseWriter, r *http.Request) {
-	from, to, err := parseReportRange(r)
+	from, to, err := h.parseReportRange(r.Context(), r)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -495,7 +530,7 @@ func (h *AdminHandler) refundTransaction(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *AdminHandler) reportSummary(w http.ResponseWriter, r *http.Request) {
-	from, to, err := parseReportRange(r)
+	from, to, err := h.parseReportRange(r.Context(), r)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -508,29 +543,36 @@ func (h *AdminHandler) reportSummary(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, list)
 }
 
-func parseReportRange(r *http.Request) (time.Time, time.Time, error) {
-	now := time.Now()
-	toDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-	to := toDay.Add(24 * time.Hour)
-	from := toDay.Add(-6 * 24 * time.Hour)
+func (h *AdminHandler) parseReportRange(ctx context.Context, r *http.Request) (time.Time, time.Time, error) {
+	tz, err := h.book.ReportTimezone(ctx)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	loc, err := reportdate.ResolveTimezone(tz)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	now := time.Now().In(loc)
+	fromStr := now.AddDate(0, 0, -6).Format("2006-01-02")
+	toStr := now.Format("2006-01-02")
 	if q := r.URL.Query().Get("from"); q != "" {
-		parsed, err := time.Parse("2006-01-02", q)
-		if err != nil {
-			return from, to, reportDateErr()
-		}
-		from = parsed
+		fromStr = q
 	}
 	if q := r.URL.Query().Get("to"); q != "" {
-		parsed, err := time.Parse("2006-01-02", q)
-		if err != nil {
-			return from, to, reportDateErr()
-		}
-		to = parsed.Add(24 * time.Hour)
+		toStr = q
 	}
-	if !to.After(from) {
-		return from, to, reportDateErr()
+	start, _, err := reportdate.CalendarDayBounds(fromStr, loc)
+	if err != nil {
+		return time.Time{}, time.Time{}, reportDateErr()
 	}
-	return from, to, nil
+	_, end, err := reportdate.CalendarDayBounds(toStr, loc)
+	if err != nil {
+		return time.Time{}, time.Time{}, reportDateErr()
+	}
+	if !end.After(start) {
+		return start, end, reportDateErr()
+	}
+	return start, end, nil
 }
 
 type reportRangeError struct{}

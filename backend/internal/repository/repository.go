@@ -174,30 +174,6 @@ func (r *Repository) BalanceSummaries(ctx context.Context, branchID string) ([]m
 	return out, rows.Err()
 }
 
-func (r *Repository) DailyReport(ctx context.Context, branchID string, day time.Time) (model.DailyReport, error) {
-	start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, day.Location())
-	end := start.Add(24 * time.Hour)
-
-	var report model.DailyReport
-	report.Date = start.Format("2006-01-02")
-
-	err := r.pool.QueryRow(ctx, `
-		SELECT
-			COALESCE(SUM(CASE WHEN direction = 'in' AND product_type NOT IN ('penyesuaian_saldo', 'saldo_awal') THEN amount ELSE 0 END), 0),
-			COALESCE(SUM(CASE WHEN direction = 'out' AND product_type NOT IN ('penyesuaian_saldo', 'saldo_awal') THEN amount ELSE 0 END), 0),
-			COALESCE(SUM(CASE WHEN product_type NOT IN ('penyesuaian_saldo', 'saldo_awal') THEN fee ELSE 0 END), 0),
-			COUNT(*) FILTER (WHERE product_type NOT IN ('penyesuaian_saldo', 'saldo_awal')),
-			COUNT(*) FILTER (WHERE product_type IN ('penyesuaian_saldo', 'saldo_awal'))
-		FROM transactions
-		WHERE branch_id = $1::uuid AND status = 'active'
-			AND created_at >= $2 AND created_at < $3
-	`, branchID, start, end).Scan(&report.TotalIn, &report.TotalOut, &report.TotalFee, &report.TransactionCount, &report.AdjustmentCount)
-	if err != nil {
-		return report, fmt.Errorf("laporan harian: %w", err)
-	}
-	return report, nil
-}
-
 func (r *Repository) BalanceSourceExists(ctx context.Context, branchID, id string) (bool, error) {
 	var n int
 	err := r.pool.QueryRow(ctx, `
@@ -545,35 +521,6 @@ func (r *Repository) ListTransactionsInRange(ctx context.Context, branchID strin
 			return nil, err
 		}
 		out = append(out, t)
-	}
-	return out, rows.Err()
-}
-
-func (r *Repository) ReportSummaryRange(ctx context.Context, branchID string, from, to time.Time) ([]model.ReportSummaryDay, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT
-			(to_char(d.day, 'YYYY-MM-DD')) AS day,
-			COALESCE(SUM(CASE WHEN t.direction = 'in' AND t.product_type NOT IN ('penyesuaian_saldo', 'saldo_awal') THEN t.amount ELSE 0 END), 0),
-			COALESCE(SUM(CASE WHEN t.direction = 'out' AND t.product_type NOT IN ('penyesuaian_saldo', 'saldo_awal') THEN t.amount ELSE 0 END), 0),
-			COALESCE(SUM(CASE WHEN t.product_type NOT IN ('penyesuaian_saldo', 'saldo_awal') THEN t.fee ELSE 0 END), 0),
-			COUNT(t.id) FILTER (WHERE t.product_type NOT IN ('penyesuaian_saldo', 'saldo_awal'))
-		FROM generate_series($1::date, ($2::date - interval '1 day'), interval '1 day') AS d(day)
-		LEFT JOIN transactions t ON t.created_at >= d.day AND t.created_at < d.day + interval '1 day'
-			AND t.branch_id = $3::uuid AND t.status = 'active'
-		GROUP BY d.day
-		ORDER BY d.day
-	`, from, to, branchID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []model.ReportSummaryDay
-	for rows.Next() {
-		var s model.ReportSummaryDay
-		if err := rows.Scan(&s.Date, &s.TotalIn, &s.TotalOut, &s.TotalFee, &s.TransactionCount); err != nil {
-			return nil, err
-		}
-		out = append(out, s)
 	}
 	return out, rows.Err()
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/qora-book/qora-book/backend/internal/config"
 	"github.com/qora-book/qora-book/backend/internal/mailer"
 	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/reportdate"
 	"github.com/qora-book/qora-book/backend/internal/repository"
 )
 
@@ -236,6 +237,22 @@ func (s *AdminService) UpdateUser(ctx context.Context, id string, in UpdateUserI
 		return s.authRepo.ReplaceUserBranches(ctx, id, branchIDs)
 	}
 	return nil
+}
+
+func (s *AdminService) GetGeneralSettings(ctx context.Context) (model.GeneralSettings, error) {
+	tz, err := s.bookRepo.GetReportTimezone(ctx)
+	if err != nil {
+		return model.GeneralSettings{}, err
+	}
+	return model.GeneralSettings{ReportTimezone: tz}, nil
+}
+
+func (s *AdminService) SaveGeneralSettings(ctx context.Context, in model.GeneralSettings) error {
+	tz := strings.TrimSpace(in.ReportTimezone)
+	if err := reportdate.ValidateTimezone(tz); err != nil {
+		return err
+	}
+	return s.bookRepo.SetAppSetting(ctx, "report_timezone", tz)
 }
 
 func (s *AdminService) GetSecurity(ctx context.Context) (model.SecuritySettings, error) {

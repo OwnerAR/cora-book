@@ -377,7 +377,7 @@ func (r *Repository) SellActVoucherFisik(ctx context.Context, branchID, blankVar
 		Direction:       "in",
 		ProductType:     model.ProductTypeActVoucherFisik,
 		Amount:          sellTotal,
-		Fee:             decimal.Zero,
+		Fee:             margin,
 		ExternalRef:     externalRef,
 		Note:            note,
 		SourceMenu:      model.SourceMenuJualStok,
@@ -446,7 +446,7 @@ func (r *Repository) SellVoucherReady(ctx context.Context, branchID, readyVarian
 		Direction:       "in",
 		ProductType:     model.ProductTypeVoucherReadySale,
 		Amount:          sellTotal,
-		Fee:             decimal.Zero,
+		Fee:             margin,
 		Note:            note,
 		SourceMenu:      model.SourceMenuJualStok,
 	}, &gid); err != nil {
@@ -511,7 +511,7 @@ func (r *Repository) SellAccessory(ctx context.Context, branchID, variantID, cas
 		Direction:       "in",
 		ProductType:     model.ProductTypeAccessorySale,
 		Amount:          sellTotal,
-		Fee:             decimal.Zero,
+		Fee:             margin,
 		Note:            note,
 		SourceMenu:      model.SourceMenuJualStok,
 	}, &gid); err != nil {
@@ -576,7 +576,7 @@ func (r *Repository) SellFuelRetail(ctx context.Context, branchID, variantID, ca
 		Direction:       "in",
 		ProductType:     model.ProductTypeFuelRetailSale,
 		Amount:          sellTotal,
-		Fee:             decimal.Zero,
+		Fee:             margin,
 		Note:            note,
 		SourceMenu:      model.SourceMenuJualStok,
 	}, &gid); err != nil {

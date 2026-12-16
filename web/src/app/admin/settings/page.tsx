@@ -13,7 +13,10 @@ import { copy } from "@/lib/copy";
 import {
   getMe,
   getAssistantSettings,
+  getGeneralSettings,
   getSecuritySettings,
+  putGeneralSettings,
+  REPORT_TIMEZONE_OPTIONS,
   getSmtpSettings,
   patchSecuritySettings,
   putAssistantSettings,
@@ -37,6 +40,7 @@ function AdminSettingsContent() {
   const [assistantModel, setAssistantModel] = useState("gpt-4o-mini");
   const [assistantApiKey, setAssistantApiKey] = useState("");
   const [assistantHasKey, setAssistantHasKey] = useState(false);
+  const [reportTimezone, setReportTimezone] = useState("Asia/Jakarta");
   const { refreshStatus: refreshAssistantStatus } = useAssistant();
 
   useEffect(() => {
@@ -48,10 +52,11 @@ function AdminSettingsContent() {
           return;
         }
         setTestTo(me.email);
-        const [sec, smtp, asst] = await Promise.all([
+        const [sec, smtp, asst, general] = await Promise.all([
           getSecuritySettings(),
           getSmtpSettings(),
           getAssistantSettings(),
+          getGeneralSettings(),
         ]);
         setEmailOtpRequired(sec.emailOtpRequired);
         setHost(smtp.host);
@@ -63,6 +68,7 @@ function AdminSettingsContent() {
         setAssistantEnabled(asst.enabled);
         setAssistantModel(asst.model || "gpt-4o-mini");
         setAssistantHasKey(asst.hasApiKey);
+        setReportTimezone(general.reportTimezone || "Asia/Jakarta");
       } catch (e) {
         flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
@@ -94,6 +100,16 @@ function AdminSettingsContent() {
       flash.showSuccess("Email uji terkirim");
     } catch (e) {
       flash.showError(e instanceof Error ? e.message : "Tes SMTP gagal");
+    }
+  }
+
+  async function saveGeneral(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await putGeneralSettings({ reportTimezone });
+      flash.showSuccess("Pengaturan laporan disimpan");
+    } catch (e) {
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     }
   }
 
@@ -130,6 +146,34 @@ function AdminSettingsContent() {
   return (
     <AppPage>
       <PageHeader title="Pengaturan" subtitle={a.settingsSubtitle} />
+
+      <form
+        onSubmit={saveGeneral}
+        className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
+      >
+        <h2 className="text-sm font-semibold">{a.reportTimezoneSectionTitle}</h2>
+        <Field
+          label={a.reportTimezoneLabel}
+          htmlFor="report-timezone"
+          hint={a.reportTimezoneFieldHint}
+        >
+          <select
+            id="report-timezone"
+            className={selectClassName()}
+            value={reportTimezone}
+            onChange={(e) => setReportTimezone(e.target.value)}
+          >
+            {REPORT_TIMEZONE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Button type="submit" fullWidth>
+          Simpan zona waktu laporan
+        </Button>
+      </form>
 
       <section className="mt-6 rounded-xl border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold">Keamanan (2FA email)</h2>

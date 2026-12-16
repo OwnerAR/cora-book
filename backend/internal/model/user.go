@@ -55,6 +55,10 @@ type SecuritySettings struct {
 	EmailOtpRequired bool `json:"emailOtpRequired"`
 }
 
+type GeneralSettings struct {
+	ReportTimezone string `json:"reportTimezone"`
+}
+
 type AssistantSettings struct {
 	Enabled bool   `json:"enabled"`
 	APIKey  string `json:"apiKey,omitempty"`

@@ -6,6 +6,7 @@ import type {
   CreateTransactionPayload,
   BalanceSourceAdmin,
   DailyReport,
+  GeneralSettings,
   ProductType,
   ReportSummaryDay,
   SecuritySettings,
@@ -475,6 +476,22 @@ export const patchBranch = (id: string, name: string) =>
 export const deleteBranch = (id: string) =>
   api<{ ok: boolean }>(`/api/admin/branches/${id}`, {
     method: "DELETE",
+  });
+
+export const REPORT_TIMEZONE_OPTIONS = [
+  { value: "Asia/Jakarta", label: "WIB — Asia/Jakarta" },
+  { value: "Asia/Makassar", label: "WITA — Asia/Makassar" },
+  { value: "Asia/Jayapura", label: "WIT — Asia/Jayapura" },
+  { value: "UTC", label: "UTC" },
+] as const;
+
+export const getGeneralSettings = () =>
+  api<GeneralSettings>("/api/admin/settings/general");
+
+export const putGeneralSettings = (body: GeneralSettings) =>
+  api<{ ok: boolean }>("/api/admin/settings/general", {
+    method: "PUT",
+    body: JSON.stringify(body),
   });
 
 export const getSecuritySettings = () =>

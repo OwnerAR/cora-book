@@ -33,6 +33,7 @@ import {
   formatRupiah,
   getAdminBalanceSources,
   getAdminDailyReport,
+  getGeneralSettings,
   getAdminReportSummary,
   getAdminReportTransactions,
   getMe,
@@ -68,6 +69,7 @@ function AdminLaporanContent() {
   } | null>(null);
   const [voidTarget, setVoidTarget] = useState<Transaction | null>(null);
   const [refundTarget, setRefundTarget] = useState<Transaction | null>(null);
+  const [reportTimezone, setReportTimezone] = useState("Asia/Jakarta");
 
   const openDetail = useCallback(async (t: Transaction) => {
     setDetailTarget(t);
@@ -91,18 +93,21 @@ function AdminLaporanContent() {
         router.replace("/");
         return;
       }
-      const [s, t, r, p, sources] = await Promise.all([
+      const todayKey = formatLocalDateInput();
+      const [s, t, r, p, sources, general] = await Promise.all([
         getAdminReportSummary(from, to),
         getAdminReportTransactions(from, to),
-        getAdminDailyReport(formatLocalDateInput()),
+        getAdminDailyReport(todayKey),
         getProductTypes(),
         getAdminBalanceSources(),
+        getGeneralSettings(),
       ]);
       setSummary(s);
       setRows(t);
       setToday(r);
       setProductTypes(p);
       setBalanceSources(sources);
+      setReportTimezone(general.reportTimezone || "Asia/Jakarta");
     } catch (e) {
       flash.showError(e instanceof Error ? e.message : "Gagal memuat laporan");
     } finally {
@@ -118,12 +123,14 @@ function AdminLaporanContent() {
         router.replace("/");
         return;
       }
-      const [s, t, r, p, sources] = await Promise.all([
+      const todayKey = formatLocalDateInput();
+      const [s, t, r, p, sources, general] = await Promise.all([
         getAdminReportSummary(from, to),
         getAdminReportTransactions(from, to),
-        getAdminDailyReport(formatLocalDateInput()),
+        getAdminDailyReport(todayKey),
         getProductTypes(),
         getAdminBalanceSources(),
+        getGeneralSettings(),
       ]);
       if (!isActive()) return;
       setSummary(s);
@@ -131,6 +138,7 @@ function AdminLaporanContent() {
       setToday(r);
       setProductTypes(p);
       setBalanceSources(sources);
+      setReportTimezone(general.reportTimezone || "Asia/Jakarta");
     } catch (e) {
       if (isActive()) {
         flash.showError(e instanceof Error ? e.message : "Gagal memuat laporan");
@@ -139,6 +147,21 @@ function AdminLaporanContent() {
   }, [from, to, router]);
 
   const a = copy.admin;
+  const todayKey = formatLocalDateInput();
+  const todayDisplay = useMemo(() => {
+    if (!today) return null;
+    const row = summary.find((d) => d.date === today.date);
+    if (row && row.date === todayKey) {
+      return {
+        ...today,
+        totalIn: row.totalIn,
+        totalOut: row.totalOut,
+        totalFee: row.totalFee,
+        transactionCount: row.transactionCount,
+      };
+    }
+    return today;
+  }, [summary, today, todayKey]);
 
   const detailGroup = useMemo(() => {
     if (!detailTarget) return [];
@@ -173,7 +196,7 @@ function AdminLaporanContent() {
     <AppPage width="wide">
       <PageHeader
         title="Laporan"
-        subtitle={`${a.laporanSubtitle} (tanpa penyesuaian saldo manual). ${a.laporanVoidHint}`}
+        subtitle={`${a.laporanSubtitle} Zona waktu: ${reportTimezone}. ${a.laporanTimezoneHint}`}
       />
 
       <form
@@ -206,10 +229,10 @@ function AdminLaporanContent() {
         </Button>
       </form>
 
-      {today && (
+      {todayDisplay && (
         <section className={summaryCard}>
           <h2 className="text-sm font-semibold text-foreground">
-            Hari ini ({today.date})
+            Hari ini ({todayDisplay.date})
           </h2>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
             <div>
@@ -217,20 +240,20 @@ function AdminLaporanContent() {
                 Uang masuk (nominal)
               </dt>
               <dd className="font-medium text-success">
-                {formatRupiah(today.totalIn)}
+                {formatRupiah(todayDisplay.totalIn)}
               </dd>
             </div>
             <div>
               <dt className="text-muted">Uang keluar</dt>
-              <dd className="font-medium">{formatRupiah(today.totalOut)}</dd>
+              <dd className="font-medium">{formatRupiah(todayDisplay.totalOut)}</dd>
             </div>
             <div>
-              <dt className="text-muted">Komisi / untung</dt>
-              <dd>{formatRupiah(today.totalFee)}</dd>
+              <dt className="text-muted">{a.laporanProfitColumn}</dt>
+              <dd>{formatRupiah(todayDisplay.totalFee)}</dd>
             </div>
             <div>
               <dt className="text-muted">Jumlah transaksi</dt>
-              <dd>{today.transactionCount}</dd>
+              <dd>{todayDisplay.transactionCount}</dd>
             </div>
           </dl>
         </section>
@@ -243,7 +266,7 @@ function AdminLaporanContent() {
               <th className={tableTh}>Tanggal</th>
               <th className={tableTh}>Masuk</th>
               <th className={tableTh}>Keluar</th>
-              <th className={tableTh}>Admin</th>
+              <th className={tableTh}>{a.laporanProfitColumn}</th>
               <th className={tableTh}>Trx</th>
             </tr>
           </thead>

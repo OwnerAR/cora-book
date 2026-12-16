@@ -68,7 +68,7 @@ export const copy = {
   transactionsPage: {
     pageTitle: "Daftar transaksi",
     pageSubtitle:
-      "Lihat seluruh riwayat transaksi cabang aktif dengan filter tanggal dan paginasi.",
+      "Lihat seluruh riwayat transaksi cabang aktif",
     limitLabel: "Batas per halaman",
     customLimitLabel: "Batas kustom (1–200)",
     resetFilter: "Semua tanggal",
@@ -236,6 +236,13 @@ export const copy = {
     smtpFromHint: "Alamat yang tampil sebagai pengirim OTP.",
     smtpTestHint: "Kirim email percobaan untuk memastikan OTP bisa terkirim.",
     laporanFromHint: "Awal rentang laporan (termasuk hari ini).",
+    laporanProfitColumn: "Komisi / untung",
+    laporanTimezoneHint:
+      "Batas hari di Laporan mengikuti zona waktu di Pengaturan. Tanggal filter = kalender di zona tersebut.",
+    reportTimezoneLabel: "Zona waktu laporan",
+    reportTimezoneFieldHint:
+      "Hari ini dan ringkasan per hari memotong transaksi menurut kalender zona ini (bukan UTC browser).",
+    reportTimezoneSectionTitle: "Laporan & zona waktu",
     laporanTotalInHint:
       "Jumlah kolom nominal masuk (belum termasuk komisi di kolom fee). Untuk arus kas ke akun, lihat dampak saldo per baris.",
     laporanTransactionLimitHint:

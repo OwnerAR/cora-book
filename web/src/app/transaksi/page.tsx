@@ -393,7 +393,7 @@ function TransaksiContent() {
           className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-muted"
           title={
             connected
-              ? "Terhubung ke pembaruan transaksi real-time (SSE)"
+              ? "Terhubung ke pembaruan transaksi real-time"
               : "Menghubungkan ke pembaruan real-time…"
           }
         >

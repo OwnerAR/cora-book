@@ -59,8 +59,11 @@ func (r *handlerTestRepo) CreateSplitInflowTransaction(context.Context, string, 
 func (r *handlerTestRepo) BalanceSummaries(context.Context, string) ([]model.BalanceSummary, error) {
 	return nil, nil
 }
-func (r *handlerTestRepo) DailyReport(context.Context, string, time.Time) (model.DailyReport, error) {
+func (r *handlerTestRepo) DailyReport(context.Context, string, string) (model.DailyReport, error) {
 	return model.DailyReport{}, nil
+}
+func (r *handlerTestRepo) GetReportTimezone(context.Context) (string, error) {
+	return "Asia/Jakarta", nil
 }
 func (r *handlerTestRepo) BalanceSourceExists(context.Context, string, string) (bool, error) {
 	return true, nil

@@ -35,8 +35,11 @@ func (fakeRepo) CreateSplitInflowTransaction(
 func (fakeRepo) BalanceSummaries(context.Context, string) ([]model.BalanceSummary, error) {
 	return nil, nil
 }
-func (fakeRepo) DailyReport(context.Context, string, time.Time) (model.DailyReport, error) {
+func (fakeRepo) DailyReport(context.Context, string, string) (model.DailyReport, error) {
 	return model.DailyReport{}, nil
+}
+func (fakeRepo) GetReportTimezone(context.Context) (string, error) {
+	return "Asia/Jakarta", nil
 }
 func (fakeRepo) BalanceSourceExists(context.Context, string, string) (bool, error) {
 	return true, nil
