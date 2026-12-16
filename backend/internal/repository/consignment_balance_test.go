@@ -3,6 +3,7 @@ package repository
 import (
 	"testing"
 
+	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/shopspring/decimal"
 )
 
@@ -13,8 +14,8 @@ func TestConsignmentSaleAndSettle_expectedBalanceLegs(t *testing.T) {
 	commission := decimal.NewFromInt(10_000)
 	modal := saleAmount.Sub(commission)
 
-	saleIn := TransactionBalanceDelta("in", modal, commission)
-	settleOut := TransactionBalanceDelta("out", modal, decimal.Zero)
+	saleIn := TransactionBalanceDelta("in", "consignment", model.SourceMenuTitipJual, modal, commission)
+	settleOut := TransactionBalanceDelta("out", "consignment", model.SourceMenuTitipJual, modal, decimal.Zero)
 	net := saleIn.Add(settleOut)
 
 	if !saleIn.Equal(saleAmount) {
@@ -28,7 +29,7 @@ func TestConsignmentSaleAndSettle_expectedBalanceLegs(t *testing.T) {
 	}
 
 	// Legacy bug: inflow was commission-only — settling modal made kas deeply negative.
-	legacySaleIn := TransactionBalanceDelta("in", commission, decimal.Zero)
+	legacySaleIn := TransactionBalanceDelta("in", "consignment", model.SourceMenuTitipJual, commission, decimal.Zero)
 	legacyNet := legacySaleIn.Add(settleOut)
 	wantLegacyBug := saleAmount.Neg().Add(commission.Mul(decimal.NewFromInt(2)))
 	if !legacyNet.Equal(wantLegacyBug) {

@@ -29,7 +29,7 @@ import {
   tableTh,
   tableThead,
 } from "@/lib/tableClasses";
-import { transactionTotalAmount } from "@/lib/transactionAmount";
+import { transactionBalanceTotal } from "@/lib/transactionAmount";
 import {
   canVoidTransaction,
   refundAnchorForGroup,
@@ -544,7 +544,7 @@ function TransaksiContent() {
               const isSplit =
                 groupCount > 1 && (t.groupSources?.includes("→") ?? false);
               const displayAmount =
-                t.groupTotalAmount ?? transactionTotalAmount(t);
+                t.groupTotalAmount ?? transactionBalanceTotal(t);
               return (
                 <tr key={t.id} className={tableRow}>
                   <td className={`${tableTd} whitespace-nowrap`}>

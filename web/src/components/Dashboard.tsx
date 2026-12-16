@@ -36,7 +36,7 @@ import {
   sourceMenuLabel,
 } from "@/lib/api";
 import { matchFeeRecommendation } from "@/lib/feeRecommendation";
-import { transactionTotalAmount } from "@/lib/transactionAmount";
+import { transactionBalanceTotal } from "@/lib/transactionAmount";
 import { formatTransactionLabelFromTx } from "@/lib/transactionId";
 import type {
   BalanceSource,
@@ -762,7 +762,7 @@ export function Dashboard() {
                     }
                   >
                     {tx.direction === "in" ? "+" : "−"}
-                    {formatRupiah(transactionTotalAmount(tx))}
+                    {formatRupiah(transactionBalanceTotal(tx))}
                   </span>
                 </>
               }
@@ -888,7 +888,7 @@ export function Dashboard() {
             <div>
               <dt className="text-muted">Jumlah transaksi</dt>
               <dd className="font-medium">
-                {formatRupiah(transactionTotalAmount(detailTransaction))}
+                {formatRupiah(transactionBalanceTotal(detailTransaction))}
               </dd>
             </div>
             {detailTransaction.externalRef && (

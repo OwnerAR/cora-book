@@ -10,7 +10,7 @@ import {
   requestTransactionCorrection,
 } from "@/lib/api";
 import { copy } from "@/lib/copy";
-import { transactionTotalAmount } from "@/lib/transactionAmount";
+import { transactionBalanceTotal } from "@/lib/transactionAmount";
 import { formatBalanceImpact } from "@/lib/transactionCorrection";
 import type { ProductType, Transaction } from "@/lib/types";
 
@@ -34,7 +34,7 @@ function OperatorCorrectionRequestFormModal({
   const tp = copy.transactionsPage;
   const isRefund = requestType === "refund";
   const [amount, setAmount] = useState(() =>
-    isRefund ? String(transactionTotalAmount(target)) : "",
+    isRefund ? String(transactionBalanceTotal(target)) : "",
   );
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);

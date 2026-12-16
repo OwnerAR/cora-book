@@ -1,5 +1,5 @@
 import { formatRupiah } from "@/lib/api";
-import { transactionTotalAmount } from "@/lib/transactionAmount";
+import { transactionBalanceTotal } from "@/lib/transactionAmount";
 import type { Transaction } from "@/lib/types";
 
 export const NON_CORRECTABLE_TYPES = new Set([
@@ -22,7 +22,7 @@ export function canRefundTransaction(t: Transaction): boolean {
 }
 
 export function formatBalanceImpact(t: Transaction): string {
-  const total = transactionTotalAmount(t);
+  const total = transactionBalanceTotal(t);
   const signed = t.direction === "in" ? total : -total;
   const prefix = signed >= 0 ? "+" : "−";
   return `${prefix}${formatRupiah(Math.abs(signed))}`;

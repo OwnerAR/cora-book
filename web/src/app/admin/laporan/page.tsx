@@ -15,7 +15,7 @@ import { TransactionDetailModal } from "@/components/TransactionDetailModal";
 import { IconSettings } from "@/components/NavIcons";
 import { DataTable, TableSection } from "@/components/ui/TableSection";
 import { copy } from "@/lib/copy";
-import { transactionTotalAmount } from "@/lib/transactionAmount";
+import { transactionBalanceTotal } from "@/lib/transactionAmount";
 import {
   canVoidTransaction,
   refundAnchorForGroup,
@@ -325,7 +325,7 @@ function AdminLaporanContent() {
                   {t.direction === "in" ? "Masuk" : "Keluar"}
                 </td>
                 <td className={tableTd}>
-                  {formatRupiah(transactionTotalAmount(t))}
+                  {formatRupiah(transactionBalanceTotal(t))}
                 </td>
                 <td className={tableTd}>
                   {(t.status ?? "active") === "voided" ? (

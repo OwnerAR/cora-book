@@ -3,12 +3,13 @@ package repository
 import (
 	"testing"
 
+	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/shopspring/decimal"
 )
 
 func TestVoidStatusOnly_restoresBalanceOnce(t *testing.T) {
 	amt := decimal.NewFromInt(1000)
-	saleOut := TransactionBalanceDelta("out", amt, decimal.Zero)
+	saleOut := TransactionBalanceDelta("out", "pulsa", model.SourceMenuCatat, amt, decimal.Zero)
 
 	// Batalkan benar: baris asal voided (tidak dihitung), tanpa koreksi_batal aktif.
 	activeAfterVoid := decimal.Zero
@@ -18,7 +19,7 @@ func TestVoidStatusOnly_restoresBalanceOnce(t *testing.T) {
 	}
 
 	// Bug lama: koreksi_batal IN masih aktif.
-	activeAfterWrongVoid := TransactionBalanceDelta("in", amt, decimal.Zero)
+	activeAfterWrongVoid := TransactionBalanceDelta("in", "pulsa", model.SourceMenuCatat, amt, decimal.Zero)
 	changeWrong := activeAfterWrongVoid.Sub(saleOut)
 	double := amt.Mul(decimal.NewFromInt(2))
 	if !changeWrong.Equal(double) {

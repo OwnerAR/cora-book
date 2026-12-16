@@ -136,10 +136,29 @@ func (r *Repository) CreateTransaction(ctx context.Context, in model.CreateTrans
 	return t, nil
 }
 
-const balanceDeltaSQL = `
+func sqlColumnPrefix(alias string) string {
+	if alias == "" {
+		return ""
+	}
+	if strings.HasSuffix(alias, ".") {
+		return alias
+	}
+	return alias + "."
+}
+
+// sqlInflowCashAmount matches TransactionBalanceDelta for direction=in rows.
+func sqlInflowCashAmount(alias string) string {
+	p := sqlColumnPrefix(alias)
+	return p + `amount + CASE
+				WHEN ` + p + `source_menu = '` + model.SourceMenuJualStok + `' AND ` + p + `product_type IN (` + model.JualStokGrossInflowProductTypesSQL + `) THEN 0
+				ELSE ` + p + `fee
+			END`
+}
+
+var balanceDeltaSQL = `
 	COALESCE(SUM(
 		CASE
-			WHEN t.direction = 'in' THEN t.amount + t.fee
+			WHEN t.direction = 'in' THEN ` + sqlInflowCashAmount("t") + `
 			WHEN t.direction = 'out' THEN -(t.amount + t.fee)
 			ELSE 0
 		END
@@ -418,7 +437,7 @@ func (r *Repository) ListTransactionsPaginated(
 				b.grp_key,
 				COUNT(*)::int AS group_count,
 				BOOL_OR(b.direction = 'in') AS has_in,
-				COALESCE(SUM(CASE WHEN b.direction = 'in' THEN b.amount + b.fee ELSE 0 END), 0) AS sum_in,
+				COALESCE(SUM(CASE WHEN b.direction = 'in' THEN ` + sqlInflowCashAmount("b") + ` ELSE 0 END), 0) AS sum_in,
 				COALESCE(SUM(CASE WHEN b.direction = 'out' THEN b.amount + b.fee ELSE 0 END), 0) AS sum_out,
 				COALESCE(STRING_AGG(DISTINCT b.balance_source_name, ', ') FILTER (WHERE b.direction = 'out'), '') AS out_sources,
 				COALESCE(STRING_AGG(DISTINCT b.balance_source_name, ', ') FILTER (WHERE b.direction = 'in'), '') AS in_sources,

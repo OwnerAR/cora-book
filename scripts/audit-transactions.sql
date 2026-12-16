@@ -7,7 +7,12 @@ SELECT bs.name, bs.id::text AS balance_source_id,
   bs.opening_balance
     + COALESCE(SUM(
         CASE
-          WHEN t.direction = 'in' THEN t.amount + t.fee
+          WHEN t.direction = 'in' THEN t.amount + CASE
+            WHEN t.source_menu = 'jual_stok' AND t.product_type IN (
+              'act_voucher_fisik', 'voucher_ready_sale', 'accessory', 'fuel_retail'
+            ) THEN 0
+            ELSE t.fee
+          END
           WHEN t.direction = 'out' THEN -(t.amount + t.fee)
           ELSE 0
         END
@@ -59,7 +64,12 @@ SELECT b.name AS cabang, bs.name AS akun, bs.id::text AS balance_source_id,
   bs.opening_balance
     + COALESCE(SUM(
         CASE
-          WHEN t.direction = 'in' THEN t.amount + t.fee
+          WHEN t.direction = 'in' THEN t.amount + CASE
+            WHEN t.source_menu = 'jual_stok' AND t.product_type IN (
+              'act_voucher_fisik', 'voucher_ready_sale', 'accessory', 'fuel_retail'
+            ) THEN 0
+            ELSE t.fee
+          END
           WHEN t.direction = 'out' THEN -(t.amount + t.fee)
           ELSE 0
         END
@@ -74,7 +84,12 @@ LEFT JOIN transactions t
 GROUP BY b.id, b.name, bs.id, bs.name, bs.opening_balance
 HAVING bs.opening_balance + COALESCE(SUM(
     CASE
-      WHEN t.direction = 'in' THEN t.amount + t.fee
+      WHEN t.direction = 'in' THEN t.amount + CASE
+        WHEN t.source_menu = 'jual_stok' AND t.product_type IN (
+          'act_voucher_fisik', 'voucher_ready_sale', 'accessory', 'fuel_retail'
+        ) THEN 0
+        ELSE t.fee
+      END
       WHEN t.direction = 'out' THEN -(t.amount + t.fee)
       ELSE 0
     END

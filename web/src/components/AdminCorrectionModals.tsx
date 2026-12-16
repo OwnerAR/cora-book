@@ -12,7 +12,7 @@ import {
 } from "@/lib/api";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy } from "@/lib/copy";
-import { transactionTotalAmount } from "@/lib/transactionAmount";
+import { transactionBalanceTotal } from "@/lib/transactionAmount";
 import { formatBalanceImpact } from "@/lib/transactionCorrection";
 import type { BalanceSource, ProductType, Transaction } from "@/lib/types";
 
@@ -103,7 +103,7 @@ function RefundTransactionFormModal({
   const flash = useFlash();
   const a = copy.admin;
   const [amount, setAmount] = useState(() =>
-    String(transactionTotalAmount(target)),
+    String(transactionBalanceTotal(target)),
   );
   const [sourceId, setSourceId] = useState(
     () => target.balanceSourceId || balanceSources[0]?.id || "",

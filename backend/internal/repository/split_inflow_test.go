@@ -3,6 +3,7 @@ package repository
 import (
 	"testing"
 
+	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/shopspring/decimal"
 )
 
@@ -12,8 +13,8 @@ func TestSplitInflow_expectedBalanceLegs(t *testing.T) {
 	buyAmount := decimal.NewFromInt(75000)
 	fee := decimal.NewFromInt(285)
 
-	outLeg := TransactionBalanceDelta("out", buyAmount, decimal.Zero)
-	inLeg := TransactionBalanceDelta("in", buyAmount, fee)
+	outLeg := TransactionBalanceDelta("out", "pulsa", model.SourceMenuCatat, buyAmount, decimal.Zero)
+	inLeg := TransactionBalanceDelta("in", "pulsa", model.SourceMenuCatat, buyAmount, fee)
 
 	if !outLeg.Equal(buyAmount.Neg()) {
 		t.Fatalf("out leg delta %s", outLeg)
