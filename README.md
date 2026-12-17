@@ -71,6 +71,21 @@ npm run dev
 
 Buka `http://localhost:3000`
 
+### Landing page (marketing)
+
+Aplikasi terpisah di `landing-page/` — deploy ke subdomain root (mis. `qorabook.com`); aplikasi konter di subdomain `app` (`web/`).
+
+```bash
+cd landing-page
+cp ../.env.example .env.local   # isi NEXT_PUBLIC_API_URL dan NEXT_PUBLIC_APP_URL
+npm ci
+npm run dev
+```
+
+Buka `http://localhost:3001`. Section **Harga** memuat paket aktif dari `GET /api/public/plans`.
+
+Jika landing dan API beda origin, tambahkan origin landing ke `CORS_ALLOWED_ORIGINS` di `.env` backend (lihat `.env.example`).
+
 ### 4. Admin pertama & login
 
 Saat belum ada pengguna di database, buat admin sekali lewat bootstrap:

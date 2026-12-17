@@ -41,6 +41,30 @@ type BillingPlan struct {
 	SortOrder    int    `json:"sortOrder"`
 }
 
+// PublicBillingPlan — katalog marketing tanpa id internal.
+type PublicBillingPlan struct {
+	Code         string `json:"code"`
+	Name         string `json:"name"`
+	PriceIDR     int64  `json:"priceIdr"`
+	DurationDays int    `json:"durationDays"`
+	MaxBranches  int    `json:"maxBranches"`
+	MaxUsers     int    `json:"maxUsers"`
+}
+
+func PublicPlansFromBilling(plans []BillingPlan) []PublicBillingPlan {
+	out := make([]PublicBillingPlan, 0, len(plans))
+	for _, p := range plans {
+		if !p.IsActive {
+			continue
+		}
+		out = append(out, PublicBillingPlan{
+			Code: p.Code, Name: p.Name, PriceIDR: p.PriceIDR,
+			DurationDays: p.DurationDays, MaxBranches: p.MaxBranches, MaxUsers: p.MaxUsers,
+		})
+	}
+	return out
+}
+
 type BillingPlanInput struct {
 	Code         string `json:"code"`
 	Name         string `json:"name"`

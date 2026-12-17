@@ -49,6 +49,14 @@ func (s *BillingService) ListPlans(ctx context.Context) ([]model.BillingPlan, er
 	return s.authRepo.ListBillingPlans(ctx, true)
 }
 
+func (s *BillingService) ListPublicPlans(ctx context.Context) ([]model.PublicBillingPlan, error) {
+	plans, err := s.authRepo.ListBillingPlans(ctx, true)
+	if err != nil {
+		return nil, err
+	}
+	return model.PublicPlansFromBilling(plans), nil
+}
+
 func (s *BillingService) ListInvoices(ctx context.Context) ([]model.BillingInvoice, error) {
 	orgID, err := organizationFromContext(ctx)
 	if err != nil {

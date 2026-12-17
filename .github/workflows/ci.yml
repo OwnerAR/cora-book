@@ -94,6 +94,47 @@ jobs:
           NEXT_PUBLIC_API_URL: http://localhost:8080
         run: npm run build
 
+  landing-page:
+    name: Landing page (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: landing-page
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip if no package.json
+        id: check
+        working-directory: .
+        run: |
+          if [ -f landing-page/package.json ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: landing-page/package-lock.json
+
+      - name: Install
+        if: steps.check.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Lint
+        if: steps.check.outputs.ready == 'true'
+        run: npm run lint --if-present
+
+      - name: Build
+        if: steps.check.outputs.ready == 'true'
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8080
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+        run: npm run build
+
   migrations:
     name: Migrations
     runs-on: ubuntu-latest

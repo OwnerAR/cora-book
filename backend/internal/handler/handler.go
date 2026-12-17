@@ -79,6 +79,10 @@ func (h *Handler) Router() http.Handler {
 
 		r.Get("/health", h.health)
 
+		r.Route("/api/public", func(r chi.Router) {
+			r.Get("/plans", h.publicPlans)
+		})
+
 		r.Route("/api/auth", func(r chi.Router) {
 			h.authH.MountPublic(r)
 			r.Group(func(r chi.Router) {
