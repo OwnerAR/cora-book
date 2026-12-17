@@ -1,11 +1,18 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+const panelSizeClass = {
+  default: "max-w-lg",
+  wide: "max-w-full sm:max-w-3xl lg:max-w-5xl",
+} as const;
 
 type ModalProps = {
   open: boolean;
   title: string;
   description?: string;
+  size?: keyof typeof panelSizeClass;
   onClose: () => void;
   footer?: ReactNode;
   children: ReactNode;
@@ -15,6 +22,7 @@ export function Modal({
   open,
   title,
   description,
+  size = "default",
   onClose,
   footer,
   children,
@@ -42,7 +50,10 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl"
+        className={cn(
+          "relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl",
+          panelSizeClass[size],
+        )}
       >
         <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3">
           <div>

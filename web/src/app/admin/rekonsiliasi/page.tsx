@@ -3,7 +3,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/AuthGate";
-import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
+import { Field, inputClassName } from "@/components/ui/Field";
+import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
@@ -11,7 +12,6 @@ import { Button } from "@/components/ui/Button";
 import { DataTable, TableSection } from "@/components/ui/TableSection";
 import { copy } from "@/lib/copy";
 import {
-  pageSectionTitle,
   tablePanel,
   tableRow,
   tableRowNegative,
@@ -41,22 +41,19 @@ function AdminRekonsiliasiContent() {
   const router = useRouter();
   const [asOf, setAsOf] = useState(() => formatLocalDateInput());
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [branchId, setBranchId] = useState("");
+  const [modalBranchId, setModalBranchId] = useState<string | null>(null);
   const [overview, setOverview] = useState<ReconciliationOverviewRow[]>([]);
   const [accounts, setAccounts] = useState<ReconciliationAccountRow[]>([]);
   const [draft, setDraft] = useState<Record<string, { stated: string; note: string }>>({});
   const [saving, setSaving] = useState(false);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [loadingRefresh, setLoadingRefresh] = useState(false);
 
   const loadOverview = useCallback(async () => {
     setOverview(await getReconciliationOverview(asOf));
   }, [asOf]);
 
-  const loadBranch = useCallback(async () => {
-    if (!branchId) {
-      setAccounts([]);
-      return;
-    }
-    const rows = await getReconciliationBranch(branchId, asOf);
+  const applyBranchRows = useCallback((rows: ReconciliationAccountRow[]) => {
     setAccounts(rows);
     const next: Record<string, { stated: string; note: string }> = {};
     for (const r of rows) {
@@ -66,7 +63,40 @@ function AdminRekonsiliasiContent() {
       };
     }
     setDraft(next);
-  }, [asOf, branchId]);
+  }, []);
+
+  const loadBranchDetail = useCallback(
+    async (branchId: string) => {
+      const rows = await getReconciliationBranch(branchId, asOf);
+      applyBranchRows(rows);
+    },
+    [applyBranchRows, asOf],
+  );
+
+  const closeModal = useCallback(() => {
+    if (saving) return;
+    setModalBranchId(null);
+    setAccounts([]);
+    setDraft({});
+  }, [saving]);
+
+  const openBranchDetail = useCallback(
+    async (branchId: string) => {
+      setModalBranchId(branchId);
+      setLoadingDetail(true);
+      try {
+        await loadBranchDetail(branchId);
+      } catch (e) {
+        setModalBranchId(null);
+        flash.showError(
+          e instanceof Error ? e.message : "Gagal memuat detail cabang",
+        );
+      } finally {
+        setLoadingDetail(false);
+      }
+    },
+    [flash, loadBranchDetail],
+  );
 
   useAsyncMount(async (isActive) => {
     try {
@@ -78,42 +108,38 @@ function AdminRekonsiliasiContent() {
       const b = await getBranches();
       if (!isActive()) return;
       setBranches(b);
-      if (b.length > 0) setBranchId(b[0].id);
       await loadOverview();
     } catch (e) {
       if (isActive()) {
         flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
     }
-  }, [loadOverview, router]);
+  }, [flash, loadOverview, router]);
 
-  useAsyncMount(
-    async (isActive) => {
-      if (!branchId) return;
-      try {
-        await loadBranch();
-      } catch (e) {
-        if (isActive()) {
-          flash.showError(e instanceof Error ? e.message : "Gagal memuat cabang");
-        }
-      }
-    },
-    [branchId, loadBranch],
-  );
-
-  const branchName = useMemo(
-    () => branches.find((b) => b.id === branchId)?.name ?? "",
-    [branches, branchId],
-  );
+  const branchName = useMemo(() => {
+    if (!modalBranchId) return "";
+    return (
+      branches.find((b) => b.id === modalBranchId)?.name ??
+      overview.find((o) => o.branchId === modalBranchId)?.branchName ??
+      ""
+    );
+  }, [branches, modalBranchId, overview]);
 
   async function refreshAll() {
-    await loadOverview();
-    await loadBranch();
+    setLoadingRefresh(true);
+    try {
+      await loadOverview();
+      if (modalBranchId) {
+        await loadBranchDetail(modalBranchId);
+      }
+    } finally {
+      setLoadingRefresh(false);
+    }
   }
 
   async function onSaveStated(e: React.FormEvent) {
     e.preventDefault();
-    if (!branchId) return;
+    if (!modalBranchId) return;
     const entries = accounts
       .map((a) => {
         const d = draft[a.balanceSourceId];
@@ -136,7 +162,11 @@ function AdminRekonsiliasiContent() {
     }
     setSaving(true);
     try {
-      await putReconciliationStated({ asOf, branchId, entries });
+      await putReconciliationStated({
+        asOf,
+        branchId: modalBranchId,
+        entries,
+      });
       flash.showSuccess("Saldo riil disimpan");
       await refreshAll();
     } catch (err) {
@@ -171,6 +201,7 @@ function AdminRekonsiliasiContent() {
   }
 
   const a = copy.admin;
+  const modalOpen = modalBranchId !== null;
 
   return (
     <AppPage width="wide">
@@ -189,10 +220,13 @@ function AdminRekonsiliasiContent() {
             type="date"
             className={inputClassName()}
             value={asOf}
-            onChange={(e) => setAsOf(e.target.value)}
+            onChange={(e) => {
+              if (modalBranchId) closeModal();
+              setAsOf(e.target.value);
+            }}
           />
         </Field>
-        <Button type="submit" loading={saving} loadingLabel="Memuat…">
+        <Button type="submit" loading={loadingRefresh} loadingLabel="Memuat…">
           Muat ulang
         </Button>
       </form>
@@ -232,7 +266,7 @@ function AdminRekonsiliasiContent() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => setBranchId(o.branchId)}
+                    onClick={() => void openBranchDetail(o.branchId)}
                   >
                     Detail
                   </Button>
@@ -243,27 +277,40 @@ function AdminRekonsiliasiContent() {
         </DataTable>
       </TableSection>
 
-      <section className="mt-8">
-        <h2 className={pageSectionTitle}>Detail cabang</h2>
-        <Field label="Cabang" htmlFor="recon-branch">
-          <select
-            id="recon-branch"
-            className={selectClassName()}
-            value={branchId}
-            onChange={(e) => setBranchId(e.target.value)}
-          >
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        {branchId && (
-          <form onSubmit={onSaveStated} className="mt-4">
-            <p className="mb-3 text-xs text-muted">{a.reconComputedHint}</p>
-            <div className={tablePanel}>
+      <Modal
+        open={modalOpen}
+        size="wide"
+        title={branchName ? `Rekonsiliasi — ${branchName}` : "Rekonsiliasi"}
+        description={`Snapshot tanggal ${asOf}. ${a.reconComputedHint}`}
+        onClose={closeModal}
+        footer={
+          modalOpen ? (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={saving}
+                onClick={closeModal}
+              >
+                Tutup
+              </Button>
+              <Button
+                type="submit"
+                form="recon-branch-form"
+                loading={saving}
+                loadingLabel="Menyimpan…"
+              >
+                Simpan saldo riil
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        {loadingDetail ? (
+          <p className="py-8 text-center text-sm text-muted">Memuat akun…</p>
+        ) : (
+          <form id="recon-branch-form" onSubmit={onSaveStated}>
+            <div className={`${tablePanel} overflow-x-auto`}>
               <DataTable>
                 <thead className={tableThead}>
                   <tr>
@@ -277,7 +324,10 @@ function AdminRekonsiliasiContent() {
                 </thead>
                 <tbody>
                   {accounts.map((row) => {
-                    const d = draft[row.balanceSourceId] ?? { stated: "", note: "" };
+                    const d = draft[row.balanceSourceId] ?? {
+                      stated: "",
+                      note: "",
+                    };
                     const statedNum = parseFloat(d.stated);
                     const computed = parseFloat(row.computedBalance) || 0;
                     const variance =
@@ -340,7 +390,10 @@ function AdminRekonsiliasiContent() {
                             onChange={(e) =>
                               setDraft((prev) => ({
                                 ...prev,
-                                [row.balanceSourceId]: { ...d, note: e.target.value },
+                                [row.balanceSourceId]: {
+                                  ...d,
+                                  note: e.target.value,
+                                },
                               }))
                             }
                           />
@@ -362,17 +415,9 @@ function AdminRekonsiliasiContent() {
                 </tbody>
               </DataTable>
             </div>
-            <Button type="submit" className="mt-4" size="sm" loading={saving}>
-              Simpan saldo riil
-            </Button>
-            {branchName && (
-              <p className="mt-2 text-xs text-muted">
-                Cabang: {branchName} · tanggal snapshot: {asOf}
-              </p>
-            )}
           </form>
         )}
-      </section>
+      </Modal>
     </AppPage>
   );
 }
