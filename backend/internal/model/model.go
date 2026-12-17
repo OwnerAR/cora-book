@@ -133,6 +133,27 @@ type ReconciliationStatedEntry struct {
 	Note            string          `json:"note,omitempty"`
 }
 
+type StockOpnameOverviewRow struct {
+	BranchID      string `json:"branchId"`
+	BranchName    string `json:"branchName"`
+	VarianceCount int    `json:"varianceCount"`
+}
+
+type StockOpnameRow struct {
+	VariantID   string `json:"variantId"`
+	VariantName string `json:"variantName"`
+	ComputedQty int    `json:"computedQty"`
+	StatedQty   *int   `json:"statedQty,omitempty"`
+	Variance    *int   `json:"variance,omitempty"`
+	Note        string `json:"note,omitempty"`
+}
+
+type StockOpnameStatedEntry struct {
+	VariantID string `json:"variantId"`
+	StatedQty int    `json:"statedQty"`
+	Note      string `json:"note,omitempty"`
+}
+
 type ReportSummaryDay struct {
 	Date             string          `json:"date"`
 	TotalIn          decimal.Decimal `json:"totalIn"`

@@ -8,6 +8,8 @@ import {
   selectClassName,
 } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { QtyInput } from "@/components/ui/QtyInput";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
@@ -369,14 +371,12 @@ function VoucherSellContent() {
               htmlFor="v-ppob-amt"
               hint={v.ppobAmountHint}
             >
-              <input
+              <RupiahInput
                 id="v-ppob-amt"
-                type="number"
                 required
                 placeholder={v.ppobAmountPlaceholder}
-                className={inputClassName()}
                 value={ppobAmount}
-                onChange={(e) => setPpobAmount(e.target.value)}
+                onValueChange={setPpobAmount}
               />
             </Field>
             <Field label="Uang masuk ke" htmlFor="v-cash" hint={v.cashHint}>
@@ -399,14 +399,12 @@ function VoucherSellContent() {
               htmlFor="v-sell"
               hint={v.sellHint}
             >
-              <input
+              <RupiahInput
                 id="v-sell"
-                type="number"
                 required
                 placeholder={v.sellPlaceholder}
-                className={inputClassName()}
                 value={sellAmount}
-                onChange={(e) => setSellAmount(e.target.value)}
+                onValueChange={setSellAmount}
               />
             </Field>
             {actMarginEst !== null && (
@@ -483,14 +481,11 @@ function VoucherSellContent() {
               </select>
             </Field>
             <Field label="Jumlah" htmlFor="v-fuel-qty" hint={v.fuelQtyHint}>
-              <input
+              <QtyInput
                 id="v-fuel-qty"
-                type="number"
-                min={1}
                 required
-                className={inputClassName()}
                 value={fuelQty}
-                onChange={(e) => setFuelQty(e.target.value)}
+                onValueChange={setFuelQty}
               />
             </Field>
             <Field label="Uang masuk ke" htmlFor="v-fuel-cash" hint={v.cashHint}>
@@ -512,14 +507,12 @@ function VoucherSellContent() {
               htmlFor="v-fuel-sell"
               hint={v.sellHint}
             >
-              <input
+              <RupiahInput
                 id="v-fuel-sell"
-                type="number"
                 required
                 placeholder={v.sellPlaceholder}
-                className={inputClassName()}
                 value={fuelSell}
-                onChange={(e) => setFuelSell(e.target.value)}
+                onValueChange={setFuelSell}
               />
             </Field>
             {fuelMarginEst !== null && (
@@ -567,14 +560,11 @@ function VoucherSellContent() {
               </select>
             </Field>
             <Field label="Jumlah" htmlFor="v-acc-qty">
-              <input
+              <QtyInput
                 id="v-acc-qty"
-                type="number"
-                min={1}
                 required
-                className={inputClassName()}
                 value={accessoryQty}
-                onChange={(e) => setAccessoryQty(e.target.value)}
+                onValueChange={setAccessoryQty}
               />
             </Field>
             <Field label="Uang masuk ke" htmlFor="v-acc-cash" hint={v.cashHint}>
@@ -592,14 +582,12 @@ function VoucherSellContent() {
               </select>
             </Field>
             <Field label="Harga jual per pcs (Rp)" htmlFor="v-acc-sell" hint={v.sellHint}>
-              <input
+              <RupiahInput
                 id="v-acc-sell"
-                type="number"
                 required
                 placeholder={v.sellPlaceholder}
-                className={inputClassName()}
                 value={accessorySell}
-                onChange={(e) => setAccessorySell(e.target.value)}
+                onValueChange={setAccessorySell}
               />
             </Field>
             {accessoryMarginEst !== null && (
@@ -664,14 +652,12 @@ function VoucherSellContent() {
             htmlFor="v-ready-sell"
             hint={v.sellHint}
           >
-            <input
+            <RupiahInput
               id="v-ready-sell"
-              type="number"
               required
               placeholder={v.sellPlaceholder}
-              className={inputClassName()}
               value={readySell}
-              onChange={(e) => setReadySell(e.target.value)}
+              onValueChange={setReadySell}
             />
           </Field>
           {readyMarginEst !== null && (

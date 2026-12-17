@@ -253,6 +253,38 @@ func (r *Repository) AdjustStockTx(ctx context.Context, tx pgx.Tx, variantID, br
 	return err
 }
 
+func (r *Repository) SetTargetStockQty(ctx context.Context, branchID, variantID string, targetQty int, note string) error {
+	if targetQty < 0 {
+		return fmt.Errorf("stok riil tidak boleh negatif")
+	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	var qty int
+	err = tx.QueryRow(ctx, `
+		SELECT qty FROM stock_levels
+		WHERE variant_id = $1 AND branch_id = $2
+		FOR UPDATE
+	`, variantID, branchID).Scan(&qty)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("varian tidak ditemukan di cabang ini")
+	}
+	if err != nil {
+		return err
+	}
+	delta := targetQty - qty
+	if delta == 0 {
+		return tx.Commit(ctx)
+	}
+	if err := r.AdjustStockTx(ctx, tx, variantID, branchID, delta, "opname_adjust", note, nil); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 func (r *Repository) ListActivationProfiles(ctx context.Context, activeOnly bool) ([]model.ActivationProfile, error) {
 	q := `
 		SELECT p.id::text, p.name, p.provider, p.blank_variant_id::text, pv.name,

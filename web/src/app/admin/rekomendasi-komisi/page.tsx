@@ -12,6 +12,7 @@ import { useFlash } from "@/components/flash/FlashProvider";
 import { AdminListEmpty, AdminListStack } from "@/components/ui/AdminListStack";
 import { AdminListRow } from "@/components/ui/AdminListRow";
 import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
 import { filterByQuery } from "@/lib/filterByQuery";
@@ -199,41 +200,29 @@ function AdminFeeRecContent() {
         </Field>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label={a.feeRecAmountMin} htmlFor="fee-min">
-            <input
+            <RupiahInput
               id="fee-min"
-              type="number"
-              min="0"
-              step="1"
               required
-              className={inputClassName()}
               value={amountMin}
-              onChange={(e) => setAmountMin(e.target.value)}
+              onValueChange={setAmountMin}
               placeholder="1000"
             />
           </Field>
           <Field label={a.feeRecAmountMax} htmlFor="fee-max">
-            <input
+            <RupiahInput
               id="fee-max"
-              type="number"
-              min="0"
-              step="1"
               required
-              className={inputClassName()}
               value={amountMax}
-              onChange={(e) => setAmountMax(e.target.value)}
+              onValueChange={setAmountMax}
               placeholder="50000"
             />
           </Field>
           <Field label={a.feeRecFee} htmlFor="fee-rec">
-            <input
+            <RupiahInput
               id="fee-rec"
-              type="number"
-              min="0"
-              step="1"
               required
-              className={inputClassName()}
               value={recommendedFee}
-              onChange={(e) => setRecommendedFee(e.target.value)}
+              onValueChange={setRecommendedFee}
               placeholder="2000"
             />
           </Field>
@@ -295,39 +284,27 @@ function AdminFeeRecContent() {
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label={a.feeRecAmountMin} htmlFor="edit-fee-min">
-              <input
+              <RupiahInput
                 id="edit-fee-min"
-                type="number"
-                min="0"
-                step="1"
                 required
-                className={inputClassName()}
                 value={editAmountMin}
-                onChange={(e) => setEditAmountMin(e.target.value)}
+                onValueChange={setEditAmountMin}
               />
             </Field>
             <Field label={a.feeRecAmountMax} htmlFor="edit-fee-max">
-              <input
+              <RupiahInput
                 id="edit-fee-max"
-                type="number"
-                min="0"
-                step="1"
                 required
-                className={inputClassName()}
                 value={editAmountMax}
-                onChange={(e) => setEditAmountMax(e.target.value)}
+                onValueChange={setEditAmountMax}
               />
             </Field>
             <Field label={a.feeRecFee} htmlFor="edit-fee-rec">
-              <input
+              <RupiahInput
                 id="edit-fee-rec"
-                type="number"
-                min="0"
-                step="1"
                 required
-                className={inputClassName()}
                 value={editRecommendedFee}
-                onChange={(e) => setEditRecommendedFee(e.target.value)}
+                onValueChange={setEditRecommendedFee}
               />
             </Field>
           </div>

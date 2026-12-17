@@ -23,6 +23,7 @@ import {
 } from "@/lib/balanceSourceLabel";
 import { copy, productTypeHint } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   createTransaction,
@@ -551,15 +552,11 @@ export function Dashboard() {
                     htmlFor="tx-buy"
                     hint={t.buyPriceHint}
                   >
-                    <input
+                    <RupiahInput
                       id="tx-buy"
-                      type="number"
-                      min="0"
-                      step="1"
                       placeholder={t.buyPricePlaceholder}
-                      className={inputClassName()}
                       value={buyPrice}
-                      onChange={(e) => setBuyPrice(e.target.value)}
+                      onValueChange={setBuyPrice}
                     />
                   </Field>
                   <Field
@@ -567,16 +564,12 @@ export function Dashboard() {
                     htmlFor="tx-sell"
                     hint={t.sellPriceHint}
                   >
-                    <input
+                    <RupiahInput
                       id="tx-sell"
-                      type="number"
-                      min="1"
-                      step="1"
                       required
                       placeholder={t.sellPricePlaceholder}
-                      className={inputClassName()}
                       value={sellPrice}
-                      onChange={(e) => setSellPrice(e.target.value)}
+                      onValueChange={setSellPrice}
                     />
                   </Field>
                   <Field
@@ -584,16 +577,12 @@ export function Dashboard() {
                     htmlFor="tx-fee"
                     hint={t.feeHint}
                   >
-                    <input
+                    <RupiahInput
                       id="tx-fee"
-                      type="number"
-                      min="0"
-                      step="1"
                       placeholder={t.feePlaceholder}
-                      className={inputClassName()}
                       value={feeDisplay}
-                      onChange={(e) => {
-                        setFee(e.target.value);
+                      onValueChange={(v) => {
+                        setFee(v);
                         setFeeEdited(true);
                       }}
                     />
@@ -606,16 +595,12 @@ export function Dashboard() {
                     htmlFor="tx-amount-in"
                     hint={t.simpleInAmountHint}
                   >
-                    <input
+                    <RupiahInput
                       id="tx-amount-in"
-                      type="number"
-                      min="1"
-                      step="1"
                       required
                       placeholder={t.amountPlaceholder}
-                      className={inputClassName()}
                       value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
+                      onValueChange={setAmount}
                     />
                   </Field>
                   <Field
@@ -623,15 +608,11 @@ export function Dashboard() {
                     htmlFor="tx-fee-simple"
                     hint={t.feeHint}
                   >
-                    <input
+                    <RupiahInput
                       id="tx-fee-simple"
-                      type="number"
-                      min="0"
-                      step="1"
                       placeholder={t.feePlaceholder}
-                      className={inputClassName()}
                       value={fee}
-                      onChange={(e) => setFee(e.target.value)}
+                      onValueChange={setFee}
                     />
                   </Field>
                 </div>
@@ -641,16 +622,12 @@ export function Dashboard() {
                   htmlFor="tx-amount"
                   hint={t.amountHint}
                 >
-                  <input
+                  <RupiahInput
                     id="tx-amount"
-                    type="number"
-                    min="1"
-                    step="1"
                     required
                     placeholder={t.amountPlaceholder}
-                    className={inputClassName()}
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
+                    onValueChange={setAmount}
                   />
                 </Field>
               )}

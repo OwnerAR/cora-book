@@ -171,6 +171,18 @@ func (r *handlerTestRepo) ListReconciliationBranch(context.Context, string, time
 func (r *handlerTestRepo) UpsertReconciliationStated(context.Context, string, time.Time, string, []model.ReconciliationStatedEntry) error {
 	return nil
 }
+func (r *handlerTestRepo) ListStockOpnameOverview(context.Context, time.Time) ([]model.StockOpnameOverviewRow, error) {
+	return nil, nil
+}
+func (r *handlerTestRepo) ListStockOpnameBranch(context.Context, string, time.Time) ([]model.StockOpnameRow, error) {
+	return nil, nil
+}
+func (r *handlerTestRepo) UpsertStockOpnameStated(context.Context, string, time.Time, string, []model.StockOpnameStatedEntry) error {
+	return nil
+}
+func (r *handlerTestRepo) SetTargetStockQty(context.Context, string, string, int, string) error {
+	return nil
+}
 func (r *handlerTestRepo) ListNotifications(context.Context, string) (model.NotificationList, error) {
 	return model.NotificationList{}, nil
 }

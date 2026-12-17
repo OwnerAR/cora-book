@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { tabActive, marginPreviewBox, marginPreviewHint } from "@/lib/uiClasses";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy } from "@/lib/copy";
@@ -158,13 +159,10 @@ function LakupandaiContent() {
           optional
           hint={lp.adminFeeHint}
         >
-          <input
+          <RupiahInput
             id={`${idPrefix}-admin`}
-            type="number"
-            min="0"
-            className={inputClassName()}
             value={adminFee}
-            onChange={(e) => setAdminFee(e.target.value)}
+            onValueChange={setAdminFee}
           />
         </Field>
         {(parseNum(adminFee) ?? 0) > 0 && (
@@ -244,14 +242,11 @@ function LakupandaiContent() {
             </select>
           </Field>
           <Field label="Nominal tarik (Rp)" htmlFor="lp-amount">
-            <input
+            <RupiahInput
               id="lp-amount"
-              type="number"
-              min="1"
               required
-              className={inputClassName()}
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onValueChange={setAmount}
             />
           </Field>
           <Field
@@ -259,13 +254,10 @@ function LakupandaiContent() {
             htmlFor="lp-fee"
             hint={lp.agentCommissionHint}
           >
-            <input
+            <RupiahInput
               id="lp-fee"
-              type="number"
-              min="0"
-              className={inputClassName()}
               value={fee}
-              onChange={(e) => setFee(e.target.value)}
+              onValueChange={setFee}
             />
           </Field>
           {renderAdminFeeFields("lp")}
@@ -323,14 +315,11 @@ function LakupandaiContent() {
             </select>
           </Field>
           <Field label="Nominal transfer (Rp)" htmlFor="lp-tr-amount">
-            <input
+            <RupiahInput
               id="lp-tr-amount"
-              type="number"
-              min="1"
               required
-              className={inputClassName()}
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onValueChange={setAmount}
             />
           </Field>
           <Field
@@ -338,13 +327,10 @@ function LakupandaiContent() {
             htmlFor="lp-commission"
             hint={lp.agentCommissionHint}
           >
-            <input
+            <RupiahInput
               id="lp-commission"
-              type="number"
-              min="0"
-              className={inputClassName()}
               value={commission}
-              onChange={(e) => setCommission(e.target.value)}
+              onValueChange={setCommission}
             />
           </Field>
           {renderAdminFeeFields("lp-tr")}

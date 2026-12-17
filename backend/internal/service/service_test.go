@@ -137,6 +137,18 @@ func (fakeRepo) ListReconciliationBranch(context.Context, string, time.Time) ([]
 func (fakeRepo) UpsertReconciliationStated(context.Context, string, time.Time, string, []model.ReconciliationStatedEntry) error {
 	return nil
 }
+func (fakeRepo) ListStockOpnameOverview(context.Context, time.Time) ([]model.StockOpnameOverviewRow, error) {
+	return nil, nil
+}
+func (fakeRepo) ListStockOpnameBranch(context.Context, string, time.Time) ([]model.StockOpnameRow, error) {
+	return nil, nil
+}
+func (fakeRepo) UpsertStockOpnameStated(context.Context, string, time.Time, string, []model.StockOpnameStatedEntry) error {
+	return nil
+}
+func (fakeRepo) SetTargetStockQty(context.Context, string, string, int, string) error {
+	return nil
+}
 func (fakeRepo) ListNotifications(context.Context, string) (model.NotificationList, error) {
 	return model.NotificationList{Notifications: []model.Notification{}}, nil
 }

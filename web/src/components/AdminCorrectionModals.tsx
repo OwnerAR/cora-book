@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Field, inputClassName } from "@/components/ui/Field";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { FormModal } from "@/components/ui/FormModal";
 import {
   formatRupiah,
@@ -145,13 +146,10 @@ function RefundTransactionFormModal({
         {formatBalanceImpact(target)}
       </p>
       <Field label="Nominal (Rp)" htmlFor="refund-amount">
-        <input
+        <RupiahInput
           id="refund-amount"
-          type="text"
-          inputMode="numeric"
-          className={inputClassName()}
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onValueChange={setAmount}
           required
         />
       </Field>

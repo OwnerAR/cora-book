@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { NotificationsModal } from "@/components/NotificationsModal";
 import { useSidebar } from "@/components/layout/SidebarProvider";
 import { IconBell } from "@/components/NavIcons";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
@@ -33,6 +33,7 @@ export function AppTopBar({
   const assistant = useAssistant();
   const a = copy.admin;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -110,8 +111,8 @@ export function AppTopBar({
             <span className="hidden sm:inline">{a.assistantTopBarLabel}</span>
           </button>
         )}
-        <Link
-          href="/notifikasi"
+        <button
+          type="button"
           aria-label={
             unreadCount > 0
               ? `Notifikasi (${unreadCount} belum dibaca)`
@@ -119,6 +120,7 @@ export function AppTopBar({
           }
           title="Notifikasi"
           className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-hover"
+          onClick={() => setNotifOpen(true)}
         >
           <IconBell className="h-[18px] w-[18px]" />
           {unreadCount > 0 && (
@@ -126,7 +128,8 @@ export function AppTopBar({
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
-        </Link>
+        </button>
+        <NotificationsModal open={notifOpen} onClose={() => setNotifOpen(false)} />
         <ThemeToggle />
         <div className="relative" ref={wrapRef}>
         <button

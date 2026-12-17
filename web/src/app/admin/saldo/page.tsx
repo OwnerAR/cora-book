@@ -13,6 +13,7 @@ import { AdminListStack } from "@/components/ui/AdminListStack";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { AdminListRow } from "@/components/ui/AdminListRow";
 import { filterByQuery } from "@/lib/filterByQuery";
 import {
@@ -156,13 +157,11 @@ function AdminSaldoContent() {
         submitting={saving}
       >
         <Field label="Saldo awal" htmlFor="open-modal" hint={a.openingHint}>
-          <input
+          <RupiahInput
             id="open-modal"
-            type="number"
             placeholder="1000000"
-            className={inputClassName()}
             value={openingValue}
-            onChange={(e) => setOpeningValue(e.target.value)}
+            onValueChange={setOpeningValue}
           />
         </Field>
       </FormModal>
@@ -175,13 +174,11 @@ function AdminSaldoContent() {
         submitting={saving}
       >
         <Field label="Sesuaikan ke saldo sekarang" htmlFor="tgt-modal" hint={a.targetHint}>
-          <input
+          <RupiahInput
             id="tgt-modal"
-            type="number"
             placeholder="500000"
-            className={inputClassName()}
             value={targetValue}
-            onChange={(e) => setTargetValue(e.target.value)}
+            onValueChange={setTargetValue}
           />
         </Field>
         <Field label="Catatan penyesuaian" htmlFor="note-modal" optional>

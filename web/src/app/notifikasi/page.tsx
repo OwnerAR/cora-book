@@ -64,15 +64,22 @@ function NotificationContent() {
     };
   }, [flash, loadNotifications, subscribeNotifications]);
 
-  async function markRead(id: string) {
-    setSaving(true);
-    try {
-      await markNotificationRead(id);
-      await loadNotifications(() => true);
-    } catch (error) {
-      flash.showError(error instanceof Error ? error.message : "Gagal memperbarui notifikasi");
-    } finally {
-      setSaving(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  async function openNotification(notification: NotificationItem) {
+    setExpandedId(notification.id);
+    if (!notification.readAt) {
+      setSaving(true);
+      try {
+        await markNotificationRead(notification.id);
+        await loadNotifications(() => true);
+      } catch (error) {
+        flash.showError(
+          error instanceof Error ? error.message : "Gagal memperbarui notifikasi",
+        );
+      } finally {
+        setSaving(false);
+      }
     }
   }
 
@@ -116,51 +123,49 @@ function NotificationContent() {
           <AdminListEmpty>Belum ada notifikasi.</AdminListEmpty>
         )}
         {notifications.map((notification) => (
-          <li
-            key={notification.id}
-            className={`rounded-xl border p-4 ${
-              notification.readAt
-                ? "border-border bg-surface"
-                : "border-brand/40 bg-brand/5"
-            }`}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="font-semibold text-foreground">
-                  {notification.title}
-                  {!notification.readAt && (
-                    <span className="ml-2 inline-block h-2 w-2 rounded-full bg-brand align-middle" aria-label="Belum dibaca" />
-                  )}
-                </h2>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-muted">
-                  {notification.message}
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
-                  <time dateTime={notification.createdAt}>
-                    {new Date(notification.createdAt).toLocaleString("id-ID")}
-                  </time>
-                  {notification.transactionId && (
-                    <Link
-                      href={`/transaksi?txId=${encodeURIComponent(notification.transactionId)}`}
-                      className="font-medium text-brand hover:underline"
-                    >
-                      Lihat transaksi
-                    </Link>
-                  )}
+          <li key={notification.id}>
+            <button
+              type="button"
+              className={`w-full rounded-xl border p-4 text-left transition hover:bg-hover ${
+                expandedId === notification.id
+                  ? "border-brand ring-1 ring-brand/30"
+                  : notification.readAt
+                    ? "border-border bg-surface"
+                    : "border-brand/40 bg-brand/5"
+              }`}
+              onClick={() => void openNotification(notification)}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-semibold text-foreground">
+                    {notification.title}
+                    {!notification.readAt && (
+                      <span
+                        className="ml-2 inline-block h-2 w-2 rounded-full bg-brand align-middle"
+                        aria-label="Belum dibaca"
+                      />
+                    )}
+                  </h2>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted">
+                    {notification.message}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
+                    <time dateTime={notification.createdAt}>
+                      {new Date(notification.createdAt).toLocaleString("id-ID")}
+                    </time>
+                    {notification.transactionId && (
+                      <Link
+                        href={`/transaksi?txId=${encodeURIComponent(notification.transactionId)}`}
+                        className="font-medium text-brand hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        Lihat transaksi
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </div>
-              {!notification.readAt && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={saving}
-                  onClick={() => void markRead(notification.id)}
-                >
-                  Tandai dibaca
-                </Button>
-              )}
-            </div>
+            </button>
           </li>
         ))}
       </AdminListStack>

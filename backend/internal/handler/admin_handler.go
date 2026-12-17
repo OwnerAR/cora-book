@@ -63,6 +63,10 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/reconciliation/overview", h.reconciliationOverview)
 	r.Get("/reconciliation", h.reconciliationBranch)
 	r.Put("/reconciliation/stated", h.putReconciliationStated)
+	r.Get("/reconciliation/stock-overview", h.stockOpnameOverview)
+	r.Get("/reconciliation/stock", h.stockOpnameBranch)
+	r.Put("/reconciliation/stock-stated", h.putStockOpnameStated)
+	r.Post("/inventory/stock/set-qty", h.setTargetStockQty)
 }
 
 func (h *AdminHandler) reconciliationOverview(w http.ResponseWriter, r *http.Request) {
@@ -96,6 +100,67 @@ func (h *AdminHandler) putReconciliationStated(w http.ResponseWriter, r *http.Re
 		return
 	}
 	if err := h.book.SaveReconciliationStated(r.Context(), body.BranchID, body.AsOf, body.Entries); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (h *AdminHandler) stockOpnameOverview(w http.ResponseWriter, r *http.Request) {
+	list, err := h.book.StockOpnameOverview(r.Context(), r.URL.Query().Get("asOf"))
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (h *AdminHandler) stockOpnameBranch(w http.ResponseWriter, r *http.Request) {
+	list, err := h.book.StockOpnameBranch(r.Context(), r.URL.Query().Get("branchId"), r.URL.Query().Get("asOf"))
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type putStockOpnameStatedBody struct {
+	AsOf     string                          `json:"asOf"`
+	BranchID string                          `json:"branchId"`
+	Entries  []model.StockOpnameStatedEntry  `json:"entries"`
+}
+
+func (h *AdminHandler) putStockOpnameStated(w http.ResponseWriter, r *http.Request) {
+	var body putStockOpnameStatedBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if err := h.book.SaveStockOpnameStated(r.Context(), body.BranchID, body.AsOf, body.Entries); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+type setTargetStockQtyBody struct {
+	BranchID  string `json:"branchId"`
+	VariantID string `json:"variantId"`
+	TargetQty int    `json:"targetQty"`
+	Note      string `json:"note"`
+}
+
+func (h *AdminHandler) setTargetStockQty(w http.ResponseWriter, r *http.Request) {
+	var body setTargetStockQtyBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if body.VariantID == "" {
+		writeErr(w, http.StatusBadRequest, "varian wajib")
+		return
+	}
+	if err := h.book.SetTargetStockQty(r.Context(), body.BranchID, body.VariantID, body.TargetQty, body.Note); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}

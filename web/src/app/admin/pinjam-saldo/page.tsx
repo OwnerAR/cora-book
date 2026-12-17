@@ -25,6 +25,7 @@ import {
   tableThead,
 } from "@/lib/tableClasses";
 import { Button } from "@/components/ui/Button";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { filterByQuery } from "@/lib/filterByQuery";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
@@ -379,14 +380,10 @@ function AdminPinjamSaldoContent() {
         </Field>
 
         <Field label="Nominal (Rp)" htmlFor="loan-amount" hint={a.pinjamSaldoAmountHint}>
-          <input
+          <RupiahInput
             id="loan-amount"
-            className={inputClassName()}
-            type="number"
-            min="1"
-            step="1"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onValueChange={setAmount}
             required
           />
         </Field>

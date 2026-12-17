@@ -274,6 +274,11 @@ export const copy = {
     reconComputedHint:
       "Saldo Qora dihitung dari transaksi aktif saat ini. Isi saldo riil dari app/rekening, lalu Simpan atau Sesuaikan.",
     reconAdjustNote: "Rekonsiliasi — selaraskan dengan saldo riil",
+    stockOpnameSubtitle:
+      "Cocokkan stok Qora dengan hasil hitung fisik — simpan snapshot riil per tanggal (bukan titip jual).",
+    stockOpnameComputedHint:
+      "Stok Qora saat ini per varian. Isi stok riil dari hitungan fisik, lalu Simpan atau Sesuaikan.",
+    stockOpnameAdjustNote: "Opname — selaraskan dengan stok riil",
     variantNameHint: "Nama yang muncul di layar kasir, mis. Voucher kosong XL.",
     variantCostHint: "HPP / modal per lembar dalam rupiah.",
     profileActHint: "Shortcut di menu Voucher — isi nominal PPOB & jual otomatis.",

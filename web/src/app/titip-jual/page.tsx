@@ -8,6 +8,8 @@ import {
   selectClassName,
 } from "@/components/ui/Field";
 import { FormModal } from "@/components/ui/FormModal";
+import { QtyInput } from "@/components/ui/QtyInput";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
@@ -273,14 +275,11 @@ function TitipJualContent() {
           />
         </Field>
         <Field label="Jumlah" htmlFor="recv-qty">
-          <input
+          <QtyInput
             id="recv-qty"
-            type="number"
-            min="1"
             required
-            className={inputClassName()}
             value={recvQty}
-            onChange={(e) => setRecvQty(e.target.value)}
+            onValueChange={setRecvQty}
           />
         </Field>
       </FormModal>
@@ -379,25 +378,19 @@ function TitipJualContent() {
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Harga laku (Rp)" htmlFor="titip-sale">
-            <input
+            <RupiahInput
               id="titip-sale"
-              type="number"
-              min="1"
               required
-              className={inputClassName()}
               value={saleAmount}
-              onChange={(e) => setSaleAmount(e.target.value)}
+              onValueChange={setSaleAmount}
             />
           </Field>
           <Field label="Komisi konter (Rp)" htmlFor="titip-commission">
-            <input
+            <RupiahInput
               id="titip-commission"
-              type="number"
-              min="0"
               required
-              className={inputClassName()}
               value={commission}
-              onChange={(e) => setCommission(e.target.value)}
+              onValueChange={setCommission}
             />
           </Field>
         </div>
@@ -462,14 +455,11 @@ function TitipJualContent() {
       >
         <form onSubmit={onSaveEdit} className="flex flex-col gap-3">
           <Field label="Qty" htmlFor="edit-qty">
-            <input
+            <QtyInput
               id="edit-qty"
-              type="number"
-              min="0"
               required
-              className={inputClassName()}
               value={editQty}
-              onChange={(e) => setEditQty(e.target.value)}
+              onValueChange={setEditQty}
             />
           </Field>
           <Field label="Catatan" htmlFor="edit-note" optional>

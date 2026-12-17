@@ -105,6 +105,21 @@ export type ReconciliationAccountRow = {
   isNegative: boolean;
 };
 
+export type StockOpnameOverviewRow = {
+  branchId: string;
+  branchName: string;
+  varianceCount: number;
+};
+
+export type StockOpnameRow = {
+  variantId: string;
+  variantName: string;
+  computedQty: number;
+  statedQty?: number;
+  variance?: number;
+  note?: string;
+};
+
 export type ConsignmentPayable = {
   id: string;
   branchId: string;

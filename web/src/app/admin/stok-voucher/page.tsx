@@ -16,6 +16,8 @@ import { useFlash } from "@/components/flash/FlashProvider";
 import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
+import { QtyInput } from "@/components/ui/QtyInput";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { copy } from "@/lib/copy";
 import { filterByQuery } from "@/lib/filterByQuery";
 import { bannerWarning } from "@/lib/uiClasses";
@@ -574,14 +576,11 @@ function AdminStokVoucherContent() {
           htmlFor="recv-qty"
           hint="Ditambahkan ke stok, bukan total absolut."
         >
-          <input
+          <QtyInput
             id="recv-qty"
-            type="number"
-            min={1}
             required
-            className={inputClassName()}
             value={receiveQty}
-            onChange={(e) => setReceiveQty(e.target.value)}
+            onValueChange={setReceiveQty}
           />
         </Field>
         {fuelVariant && (
@@ -591,14 +590,11 @@ function AdminStokVoucherContent() {
               htmlFor="recv-total"
               hint={a.receiveFuelTotalHint}
             >
-              <input
+              <RupiahInput
                 id="recv-total"
-                type="number"
-                min={1}
                 required
-                className={inputClassName()}
                 value={receiveTotalPaid}
-                onChange={(e) => setReceiveTotalPaid(e.target.value)}
+                onValueChange={setReceiveTotalPaid}
               />
             </Field>
             {branchCashSources.length === 0 ? (
@@ -628,14 +624,11 @@ function AdminStokVoucherContent() {
         )}
         {fifoVariant && (
           <Field label="HPP per lembar (Rp)" htmlFor="recv-cost" hint="Wajib — masuk batch FIFO.">
-            <input
+            <RupiahInput
               id="recv-cost"
-              type="number"
-              min={0}
               required
-              className={inputClassName()}
               value={receiveUnitCost}
-              onChange={(e) => setReceiveUnitCost(e.target.value)}
+              onValueChange={setReceiveUnitCost}
             />
           </Field>
         )}
@@ -718,14 +711,12 @@ function CostSellInputs({
         htmlFor={costId}
         hint={ppob ? "Terisi otomatis di form kasir." : a.variantCostHint}
       >
-        <input
+        <RupiahInput
           id={costId}
-          type="number"
           required
           placeholder={ppob ? "8000" : "500"}
-          className={inputClassName()}
           value={cost}
-          onChange={(e) => onCost(e.target.value)}
+          onValueChange={onCost}
         />
       </Field>
       <Field
@@ -734,13 +725,11 @@ function CostSellInputs({
         optional
         hint="Opsional — mempercepat entri kasir."
       >
-        <input
+        <RupiahInput
           id={sellId}
-          type="number"
           placeholder="10000"
-          className={inputClassName()}
           value={sell}
-          onChange={(e) => onSell(e.target.value)}
+          onValueChange={onSell}
         />
       </Field>
     </div>

@@ -55,6 +55,10 @@ type Repository interface {
 	ListReconciliationOverview(ctx context.Context, asOf time.Time) ([]model.ReconciliationOverviewRow, error)
 	ListReconciliationBranch(ctx context.Context, branchID string, asOf time.Time) ([]model.ReconciliationAccountRow, error)
 	UpsertReconciliationStated(ctx context.Context, branchID string, asOf time.Time, userID string, entries []model.ReconciliationStatedEntry) error
+	ListStockOpnameOverview(ctx context.Context, asOf time.Time) ([]model.StockOpnameOverviewRow, error)
+	ListStockOpnameBranch(ctx context.Context, branchID string, asOf time.Time) ([]model.StockOpnameRow, error)
+	UpsertStockOpnameStated(ctx context.Context, branchID string, asOf time.Time, userID string, entries []model.StockOpnameStatedEntry) error
+	SetTargetStockQty(ctx context.Context, branchID, variantID string, targetQty int, note string) error
 	ListNotifications(ctx context.Context, userID string) (model.NotificationList, error)
 	UnreadNotificationCount(ctx context.Context, userID string) (int, error)
 	MarkNotificationRead(ctx context.Context, userID, notificationID string) error

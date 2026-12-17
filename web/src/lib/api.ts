@@ -431,6 +431,40 @@ export const putReconciliationStated = (body: {
     body: JSON.stringify(body),
   });
 
+export const getStockOpnameOverview = (asOf?: string) =>
+  apiList<import("@/lib/types").StockOpnameOverviewRow>(
+    `/api/admin/reconciliation/stock-overview${asOf ? `?asOf=${encodeURIComponent(asOf)}` : ""}`,
+  );
+
+export const getStockOpnameBranch = (branchId: string, asOf?: string) => {
+  const q = new URLSearchParams({ branchId });
+  if (asOf) q.set("asOf", asOf);
+  return apiList<import("@/lib/types").StockOpnameRow>(
+    `/api/admin/reconciliation/stock?${q.toString()}`,
+  );
+};
+
+export const putStockOpnameStated = (body: {
+  asOf?: string;
+  branchId: string;
+  entries: { variantId: string; statedQty: number; note?: string }[];
+}) =>
+  api<{ ok: boolean }>("/api/admin/reconciliation/stock-stated", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
+export const setTargetStockQty = (body: {
+  branchId: string;
+  variantId: string;
+  targetQty: number;
+  note?: string;
+}) =>
+  api<{ ok: boolean }>("/api/admin/inventory/stock/set-qty", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
 export const createTransaction = (payload: CreateTransactionPayload) =>
   api<Transaction>("/api/transactions", {
     method: "POST",
