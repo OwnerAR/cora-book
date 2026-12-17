@@ -274,6 +274,29 @@ func (s *AdminService) UpdateUser(ctx context.Context, id string, in UpdateUserI
 	return nil
 }
 
+func (s *AdminService) GetOrganization(ctx context.Context) (model.OrganizationProfile, error) {
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.OrganizationProfile{}, err
+	}
+	return s.authRepo.GetOrganizationProfile(ctx, orgID)
+}
+
+func (s *AdminService) UpdateOrganizationName(ctx context.Context, name string) (model.OrganizationProfile, error) {
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.OrganizationProfile{}, err
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return model.OrganizationProfile{}, fmt.Errorf("nama usaha wajib diisi")
+	}
+	if err := s.authRepo.UpdateOrganizationName(ctx, orgID, name); err != nil {
+		return model.OrganizationProfile{}, err
+	}
+	return s.authRepo.GetOrganizationProfile(ctx, orgID)
+}
+
 func (s *AdminService) GetGeneralSettings(ctx context.Context) (model.GeneralSettings, error) {
 	orgID, err := organizationFromContext(ctx)
 	if err != nil {

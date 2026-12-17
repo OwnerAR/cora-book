@@ -40,6 +40,8 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/users", h.listUsers)
 	r.Post("/users", h.createUser)
 	r.Patch("/users/{id}", h.updateUser)
+	r.Get("/organization", h.getOrganization)
+	r.Patch("/organization", h.patchOrganization)
 	r.Get("/settings/general", h.getGeneralSettings)
 	r.Put("/settings/general", h.putGeneralSettings)
 	r.Get("/settings/security", h.getSecurity)
@@ -334,6 +336,31 @@ func (h *AdminHandler) updateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (h *AdminHandler) getOrganization(w http.ResponseWriter, r *http.Request) {
+	p, err := h.admin.GetOrganization(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+func (h *AdminHandler) patchOrganization(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	p, err := h.admin.UpdateOrganizationName(r.Context(), body.Name)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
 }
 
 func (h *AdminHandler) getGeneralSettings(w http.ResponseWriter, r *http.Request) {

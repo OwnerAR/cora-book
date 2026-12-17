@@ -54,8 +54,9 @@ export function AppTopBar({
     };
   }, [menuOpen]);
 
+  const isPlatformUser = user.role === "super_admin";
   const showCabangPicker =
-    user.role === "admin" || cabangOptions.length > 1;
+    !isPlatformUser && (user.role === "admin" || cabangOptions.length > 1);
 
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-3 sm:gap-3">
@@ -105,7 +106,7 @@ export function AppTopBar({
         </span>
       )}
       <div className="ml-auto flex items-center gap-2">
-        {assistant.enabled && (
+        {!isPlatformUser && assistant.enabled && (
           <button
             type="button"
             className="flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-foreground hover:bg-hover"
@@ -115,25 +116,32 @@ export function AppTopBar({
             <span className="hidden sm:inline">{a.assistantTopBarLabel}</span>
           </button>
         )}
-        <button
-          type="button"
-          aria-label={
-            unreadCount > 0
-              ? `Notifikasi (${unreadCount} belum dibaca)`
-              : "Notifikasi"
-          }
-          title="Notifikasi"
-          className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-hover"
-          onClick={() => setNotifOpen(true)}
-        >
-          <IconBell className="h-[18px] w-[18px]" />
-          {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-red-600 px-1 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-surface">
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </span>
-          )}
-        </button>
-        <NotificationsModal open={notifOpen} onClose={() => setNotifOpen(false)} />
+        {!isPlatformUser && (
+          <>
+            <button
+              type="button"
+              aria-label={
+                unreadCount > 0
+                  ? `Notifikasi (${unreadCount} belum dibaca)`
+                  : "Notifikasi"
+              }
+              title="Notifikasi"
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-hover"
+              onClick={() => setNotifOpen(true)}
+            >
+              <IconBell className="h-[18px] w-[18px]" />
+              {unreadCount > 0 && (
+                <span className="absolute -right-1 -top-1 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-red-600 px-1 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-surface">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </button>
+            <NotificationsModal
+              open={notifOpen}
+              onClose={() => setNotifOpen(false)}
+            />
+          </>
+        )}
         <ThemeToggle />
         <div className="relative" ref={wrapRef}>
         <button

@@ -9,6 +9,7 @@ import { FlashProvider } from "@/components/flash/FlashProvider";
 import { SidebarProvider } from "@/components/layout/SidebarProvider";
 import { ProfileModal } from "@/components/ProfileModal";
 import { RealtimeProvider } from "@/components/realtime/RealtimeProvider";
+import { AssistantProvider } from "@/components/assistant/AssistantProvider";
 import { getMe, logout } from "@/lib/api";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import type { User } from "@/lib/types";
@@ -49,6 +50,7 @@ export function PlatformGate({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <FlashProvider>
         <RealtimeProvider user={user}>
+          <AssistantProvider>
         <div className="flex h-screen overflow-hidden bg-background">
           <AppSidebar user={user} />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -71,6 +73,7 @@ export function PlatformGate({ children }: { children: React.ReactNode }) {
             />
           )}
         </div>
+          </AssistantProvider>
         </RealtimeProvider>
       </FlashProvider>
     </SidebarProvider>

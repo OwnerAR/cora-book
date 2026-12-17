@@ -13,8 +13,10 @@ import { copy } from "@/lib/copy";
 import {
   getMe,
   getAssistantSettings,
+  getAdminOrganization,
   getGeneralSettings,
   getSecuritySettings,
+  patchAdminOrganization,
   putGeneralSettings,
   REPORT_TIMEZONE_OPTIONS,
   getSmtpSettings,
@@ -41,6 +43,9 @@ function AdminSettingsContent() {
   const [assistantApiKey, setAssistantApiKey] = useState("");
   const [assistantHasKey, setAssistantHasKey] = useState(false);
   const [reportTimezone, setReportTimezone] = useState("Asia/Jakarta");
+  const [orgName, setOrgName] = useState("");
+  const [orgSlug, setOrgSlug] = useState("");
+  const [orgSaving, setOrgSaving] = useState(false);
   const { refreshStatus: refreshAssistantStatus } = useAssistant();
 
   useEffect(() => {
@@ -52,12 +57,15 @@ function AdminSettingsContent() {
           return;
         }
         setTestTo(me.email);
-        const [sec, smtp, asst, general] = await Promise.all([
+        const [org, sec, smtp, asst, general] = await Promise.all([
+          getAdminOrganization(),
           getSecuritySettings(),
           getSmtpSettings(),
           getAssistantSettings(),
           getGeneralSettings(),
         ]);
+        setOrgName(org.name);
+        setOrgSlug(org.slug);
         setEmailOtpRequired(sec.emailOtpRequired);
         setHost(smtp.host);
         setPort(smtp.port || 587);
@@ -100,6 +108,21 @@ function AdminSettingsContent() {
       flash.showSuccess("Email uji terkirim");
     } catch (e) {
       flash.showError(e instanceof Error ? e.message : "Tes SMTP gagal");
+    }
+  }
+
+  async function saveOrganization(e: React.FormEvent) {
+    e.preventDefault();
+    setOrgSaving(true);
+    try {
+      const org = await patchAdminOrganization(orgName.trim());
+      setOrgName(org.name);
+      setOrgSlug(org.slug);
+      flash.showSuccess("Profil usaha disimpan");
+    } catch (e) {
+      flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
+    } finally {
+      setOrgSaving(false);
     }
   }
 
@@ -146,6 +169,34 @@ function AdminSettingsContent() {
   return (
     <AppPage>
       <PageHeader title="Pengaturan" subtitle={a.settingsSubtitle} />
+
+      <form
+        onSubmit={saveOrganization}
+        className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
+      >
+        <h2 className="text-sm font-semibold">{a.orgProfileSectionTitle}</h2>
+        <p className="text-sm text-muted">{a.orgProfileSectionHint}</p>
+        <Field label={a.orgNameLabel} htmlFor="org-name">
+          <input
+            id="org-name"
+            required
+            className={inputClassName()}
+            value={orgName}
+            onChange={(e) => setOrgName(e.target.value)}
+          />
+        </Field>
+        <Field label={a.orgSlugLabel} htmlFor="org-slug">
+          <input
+            id="org-slug"
+            readOnly
+            className={`${inputClassName()} font-mono`}
+            value={orgSlug}
+          />
+        </Field>
+        <Button type="submit" size="sm" loading={orgSaving} loadingLabel="Menyimpan…">
+          Simpan profil usaha
+        </Button>
+      </form>
 
       <form
         onSubmit={saveGeneral}

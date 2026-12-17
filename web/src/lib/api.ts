@@ -576,6 +576,15 @@ export const REPORT_TIMEZONE_OPTIONS = [
   { value: "UTC", label: "UTC" },
 ] as const;
 
+export const getAdminOrganization = () =>
+  api<import("./types").OrganizationProfile>("/api/admin/organization");
+
+export const patchAdminOrganization = (name: string) =>
+  api<import("./types").OrganizationProfile>("/api/admin/organization", {
+    method: "PATCH",
+    body: JSON.stringify({ name }),
+  });
+
 export const getGeneralSettings = () =>
   api<GeneralSettings>("/api/admin/settings/general");
 

@@ -64,6 +64,12 @@ export type NotificationItem = {
   readAt?: string;
 };
 
+export type OrganizationProfile = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
 export type OrganizationSummary = {
   id: string;
   name: string;

@@ -2,6 +2,12 @@ package model
 
 import "time"
 
+type OrganizationProfile struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
+
 type OrganizationSummary struct {
 	ID             string     `json:"id"`
 	Name           string     `json:"name"`

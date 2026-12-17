@@ -53,6 +53,11 @@ export function NotificationsModal({ open, onClose }: NotificationsModalProps) {
 
   const selected = notifications.find((n) => n.id === selectedId) ?? null;
 
+  const subtitle =
+    unreadCount > 0
+      ? `${unreadCount} belum dibaca`
+      : "Pemberitahuan akun Anda";
+
   async function openItem(n: NotificationItem) {
     setSelectedId(n.id);
     if (!n.readAt) {
@@ -85,43 +90,17 @@ export function NotificationsModal({ open, onClose }: NotificationsModalProps) {
   }
 
   return (
-    <Modal
-      open={open}
-      title="Notifikasi"
-      description={
-        unreadCount > 0
-          ? `${unreadCount} belum dibaca`
-          : "Pemberitahuan akun Anda"
-      }
-      onClose={onClose}
-      footer={
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <Link
-            href="/notifikasi"
-            className="text-center text-sm font-medium text-brand hover:underline"
-            onClick={onClose}
-          >
-            Lihat semua
-          </Link>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={saving || unreadCount === 0}
-              onClick={() => void markAllRead()}
-            >
-              Tandai semua dibaca
-            </Button>
-            <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-              Tutup
-            </Button>
-          </div>
+    <Modal open={open} title="Notifikasi" size="wide" onClose={onClose}>
+      <p className="mb-4 text-sm text-muted">{subtitle}</p>
+
+      {unreadCount > 0 && (
+        <div className="mb-4 rounded-lg bg-hover px-3 py-2 text-sm text-foreground">
+          Ada {unreadCount} notifikasi yang belum Anda baca.
         </div>
-      }
-    >
+      )}
+
       <div className="grid min-h-[16rem] gap-4 md:grid-cols-2">
-        <ul className="max-h-80 space-y-2 overflow-y-auto border-border md:border-r md:pr-4">
+        <ul className="max-h-80 space-y-2 overflow-y-auto md:border-r md:border-border md:pr-4">
           {loading && (
             <li className="py-6 text-center text-sm text-muted">Memuat…</li>
           )}
@@ -184,6 +163,30 @@ export function NotificationsModal({ open, onClose }: NotificationsModalProps) {
               )}
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <Link
+          href="/notifikasi"
+          className="text-center text-sm font-medium text-brand hover:underline sm:text-left"
+          onClick={onClose}
+        >
+          Lihat semua
+        </Link>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={saving || unreadCount === 0}
+            onClick={() => void markAllRead()}
+          >
+            Tandai semua dibaca
+          </Button>
+          <Button type="button" size="sm" onClick={onClose}>
+            Tutup
+          </Button>
         </div>
       </div>
     </Modal>

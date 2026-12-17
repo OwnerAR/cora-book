@@ -225,7 +225,12 @@ export const copy = {
     branchesSubtitle: "Kelola nama cabang konter — dipakai saat atur pengguna dan stok.",
     branchNameHint: "Nama unik, mis. Pusat atau Cabang Sudirman.",
     branchDeleteConfirm: "Hapus cabang ini? Hanya bisa jika tidak ada pengguna, stok, atau riwayat penjualan.",
-    settingsSubtitle: "Email OTP, SMTP, dan asisten AI (OpenAI).",
+    settingsSubtitle: "Profil usaha, email OTP, SMTP, dan asisten AI (OpenAI).",
+    orgProfileSectionTitle: "Profil usaha",
+    orgProfileSectionHint:
+      "Nama tampil di laporan internal. Kode usaha dipakai kasir saat login (tidak bisa diubah di sini).",
+    orgNameLabel: "Nama usaha / konter",
+    orgSlugLabel: "Kode usaha (login)",
     assistantSectionTitle: "AI Asisten (OpenAI)",
     assistantSectionHint:
       "Kasir dan admin bisa bertanya cara pakai Qora Book lewat tombol Asisten di bar atas. API key disimpan terenkripsi.",

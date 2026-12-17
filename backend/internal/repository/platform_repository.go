@@ -9,6 +9,22 @@ import (
 	"github.com/qora-book/qora-book/backend/internal/model"
 )
 
+func (r *AuthRepository) GetOrganizationProfile(ctx context.Context, orgID string) (model.OrganizationProfile, error) {
+	var p model.OrganizationProfile
+	err := r.pool.QueryRow(ctx, `
+		SELECT id::text, name, slug FROM organizations WHERE id = $1::uuid
+	`, orgID).Scan(&p.ID, &p.Name, &p.Slug)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, ErrNotFound
+	}
+	return p, err
+}
+
+func (r *AuthRepository) UpdateOrganizationName(ctx context.Context, orgID, name string) error {
+	_, err := r.pool.Exec(ctx, `UPDATE organizations SET name = $2 WHERE id = $1::uuid`, orgID, name)
+	return err
+}
+
 func (r *AuthRepository) CountSuperAdmins(ctx context.Context) (int, error) {
 	var n int
 	err := r.pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM users WHERE role = 'super_admin'`).Scan(&n)
