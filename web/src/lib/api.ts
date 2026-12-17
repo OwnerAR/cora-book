@@ -135,6 +135,11 @@ export const getTransactionsPaged = (params: {
 export const getTransactionGroup = (id: string) =>
   apiList<Transaction>(`/api/transactions/${encodeURIComponent(id)}/group`);
 
+export const getTransactionSaleContext = (id: string) =>
+  api<import("@/lib/types").TransactionSaleContext | null>(
+    `/api/transactions/${encodeURIComponent(id)}/sale-context`,
+  );
+
 export const requestTransactionCorrection = (
   id: string,
   body: {

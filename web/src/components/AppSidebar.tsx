@@ -64,16 +64,22 @@ function SidebarPanel({
     <aside className="flex h-full w-full flex-col border-r border-border bg-surface">
       <div
         className={cn(
-          "border-b border-border py-4",
+          "overflow-visible border-b border-border py-4",
           collapsed ? "px-2 text-center" : "px-4",
         )}
       >
         {collapsed ? (
-          <div className="flex justify-center">
-            <BrandLogo className="h-9 w-9" showWordmark={false} />
+          <div className="flex min-w-0 max-w-full justify-center">
+            <BrandLogo className="h-9 w-9 shrink-0" showWordmark={false} />
           </div>
         ) : (
-          <BrandLogo className="h-9 w-auto" showWordmark />
+          <div className="flex min-w-0 max-w-full justify-start">
+            <BrandLogo
+              className="h-9 max-h-9 w-full max-w-[11rem]"
+              showWordmark
+              align="start"
+            />
+          </div>
         )}
         {!collapsed && (
           <p className="mt-1 text-xs text-muted">Pembukuan konter</p>

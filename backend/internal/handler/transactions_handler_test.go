@@ -47,6 +47,10 @@ func (r *handlerTestRepo) ListTransactionsPaginated(_ context.Context, _ string,
 		TotalPages:   1,
 	}, nil
 }
+func (r *handlerTestRepo) SaleContextForTransaction(context.Context, string, string) (*model.TransactionSaleContext, error) {
+	return nil, nil
+}
+
 func (r *handlerTestRepo) ListTransactionGroup(context.Context, string, string) ([]model.Transaction, error) {
 	return []model.Transaction{}, nil
 }

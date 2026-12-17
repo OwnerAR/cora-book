@@ -18,6 +18,14 @@ func (s *Service) ListTransactionGroup(ctx context.Context, transactionID string
 	return s.repo.ListTransactionGroup(ctx, bid, transactionID)
 }
 
+func (s *Service) TransactionSaleContext(ctx context.Context, transactionID string) (*model.TransactionSaleContext, error) {
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.SaleContextForTransaction(ctx, bid, transactionID)
+}
+
 func (s *Service) VoidTransaction(ctx context.Context, transactionID, reason string) (model.TransactionCorrectionResult, error) {
 	bid, err := branchFromContext(ctx)
 	if err != nil {

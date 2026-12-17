@@ -76,7 +76,7 @@ export function AppTopBar({
           <path d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
-      <BrandLogo className="md:hidden" showWordmark={false} />
+      <BrandLogo className="h-9 w-9 shrink-0 md:hidden" showWordmark={false} />
       {showCabangPicker && cabangOptions.length > 0 && (
         <label className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xs md:flex-none">
           <span className="sr-only">Cabang aktif</span>

@@ -33,7 +33,7 @@ Token Qora (`--brand-*`, `--surface`) dipetakan ke alias `--primary` (kompatibel
 
 ## Port halaman
 
-Semua halaman operator/admin memakai `AppPage` (wrapper `PageContainer`) di dalam shell baru.
+Semua halaman operator/admin memakai `AppPage` (wrapper `PageContainer`) di dalam shell baru. `PageContainer` memakai max-width progresif (`default` / `wide`) dan padding responsif; logo wordmark memakai `object-contain` + `max-w-full` di `BrandLogo`.
 
 Komponen daftar/tabel tetap: `AdminListRow`, `tableClasses`, `TableSection`.
 

@@ -128,6 +128,14 @@ export type ReportSummaryDay = {
   transactionCount: number;
 };
 
+export type TransactionSaleContext = {
+  kind?: string;
+  itemName: string;
+  profileName?: string;
+  supplierName?: string;
+  qty?: number;
+};
+
 export type ReportSummaryBranch = {
   branchId: string;
   branchName: string;

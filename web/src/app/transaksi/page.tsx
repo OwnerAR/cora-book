@@ -19,6 +19,7 @@ import {
   getMe,
   getProductTypes,
   getTransactionGroup,
+  getTransactionSaleContext,
   getTransactionsPaged,
   productTypeLabel,
 } from "@/lib/api";
@@ -41,8 +42,10 @@ import type {
   PaginatedTransactions,
   ProductType,
   Transaction,
+  TransactionSaleContext,
   User,
 } from "@/lib/types";
+import { transactionMayHaveSaleContext } from "@/lib/transactionSaleContext";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 
 const LIMIT_PRESETS = [10, 20, 50, 100, 200] as const;
@@ -98,11 +101,26 @@ function TransaksiContent() {
     rows: Transaction[];
   } | null>(null);
   const [voidTarget, setVoidTarget] = useState<Transaction | null>(null);
+  const [saleContext, setSaleContext] = useState<TransactionSaleContext | null>(
+    null,
+  );
   const [refundTarget, setRefundTarget] = useState<Transaction | null>(null);
   const [requestTarget, setRequestTarget] = useState<{
     tx: Transaction;
     type: "void" | "refund";
   } | null>(null);
+
+  const loadSaleContextFor = useCallback(async (t: Transaction) => {
+    if (!transactionMayHaveSaleContext(t)) {
+      setSaleContext(null);
+      return;
+    }
+    try {
+      setSaleContext(await getTransactionSaleContext(t.id));
+    } catch {
+      setSaleContext(null);
+    }
+  }, []);
 
   const loadPage = useCallback(
     async (
@@ -179,6 +197,7 @@ function TransaksiContent() {
         { silent: true },
       );
       if (detailTarget) {
+        void loadSaleContextFor(detailTarget);
         void getTransactionGroup(detailTarget.id)
           .then((groupRows) => {
             if (!active) return;
@@ -200,6 +219,7 @@ function TransaksiContent() {
     detailTarget,
     limit,
     loadPage,
+    loadSaleContextFor,
     page,
     subscribeTransactions,
     user?.cabangId,
@@ -207,6 +227,7 @@ function TransaksiContent() {
 
   const openDetail = useCallback(async (tx: Transaction) => {
     setDetailTarget(tx);
+    void loadSaleContextFor(tx);
     if (!tx.saleGroupId) {
       setFetchedGroup(null);
       return;
@@ -217,7 +238,7 @@ function TransaksiContent() {
     } catch {
       setFetchedGroup(null);
     }
-  }, []);
+  }, [loadSaleContextFor]);
 
   useAsyncMount(
     async (isActive) => {
@@ -247,6 +268,7 @@ function TransaksiContent() {
             if (target) {
               setDetailTarget(target);
               setFetchedGroup({ txId: target.id, rows: groupRows });
+              void loadSaleContextFor(target);
             }
           } catch {
             // Transaksi tidak ditemukan di cabang aktif — abaikan secara halus.
@@ -262,7 +284,7 @@ function TransaksiContent() {
         if (isActive()) setLoading(false);
       }
     },
-    [flash],
+    [flash, loadSaleContextFor],
   );
 
   const refreshCurrent = useCallback(async () => {
@@ -651,7 +673,11 @@ function TransaksiContent() {
         transaction={detailTarget}
         group={detailGroup}
         productTypes={productTypes}
-        onClose={() => setDetailTarget(null)}
+        saleContext={saleContext}
+        onClose={() => {
+          setDetailTarget(null);
+          setSaleContext(null);
+        }}
         footer={
           detailTarget && (detailCanVoid || detailRefundAnchor) ? (
             <div className="flex flex-col gap-2 sm:flex-row">

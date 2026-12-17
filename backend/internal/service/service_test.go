@@ -21,6 +21,10 @@ func (fakeRepo) ListTransactions(context.Context, string, int) ([]model.Transact
 func (fakeRepo) ListTransactionsPaginated(context.Context, string, *time.Time, *time.Time, string, int, int) (model.PaginatedTransactions, error) {
 	return model.PaginatedTransactions{Transactions: []model.Transaction{}, Page: 1, Limit: 20, TotalPages: 1}, nil
 }
+func (fakeRepo) SaleContextForTransaction(context.Context, string, string) (*model.TransactionSaleContext, error) {
+	return nil, nil
+}
+
 func (fakeRepo) ListTransactionGroup(context.Context, string, string) ([]model.Transaction, error) {
 	return nil, nil
 }

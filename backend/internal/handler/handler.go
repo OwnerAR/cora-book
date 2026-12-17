@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -13,6 +14,7 @@ import (
 	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/config"
 	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/repository"
 	"github.com/qora-book/qora-book/backend/internal/realtime"
 	"github.com/qora-book/qora-book/backend/internal/service"
 	"github.com/shopspring/decimal"
@@ -98,6 +100,7 @@ func (h *Handler) Router() http.Handler {
 			r.Get("/transactions", h.listTransactions)
 			r.Get("/transactions/paged", h.listTransactionsPaged)
 			r.Get("/transactions/{id}/group", h.listTransactionGroup)
+			r.Get("/transactions/{id}/sale-context", h.transactionSaleContext)
 			r.Post("/transactions/{id}/correction-request", h.requestTransactionCorrection)
 			r.Post("/transactions", h.createTransaction)
 			r.Get("/notifications", h.listNotifications)
@@ -228,6 +231,20 @@ func (h *Handler) listTransactionGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, list)
+}
+
+func (h *Handler) transactionSaleContext(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	ctx, err := h.svc.TransactionSaleContext(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			writeErr(w, http.StatusNotFound, "transaksi tidak ditemukan")
+			return
+		}
+		h.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, ctx)
 }
 
 type correctionRequestBody struct {

@@ -40,6 +40,7 @@ import {
   getMe,
   getProductTypes,
   getTransactionGroup,
+  getTransactionSaleContext,
   productTypeLabel,
 } from "@/lib/api";
 import type {
@@ -49,7 +50,9 @@ import type {
   ReportSummaryBranch,
   ReportSummaryDay,
   Transaction,
+  TransactionSaleContext,
 } from "@/lib/types";
+import { transactionMayHaveSaleContext } from "@/lib/transactionSaleContext";
 import { defaultReportRange, formatLocalDateInput } from "@/lib/localDate";
 
 function AdminLaporanContent() {
@@ -74,9 +77,25 @@ function AdminLaporanContent() {
   const [voidTarget, setVoidTarget] = useState<Transaction | null>(null);
   const [refundTarget, setRefundTarget] = useState<Transaction | null>(null);
   const [reportTimezone, setReportTimezone] = useState("Asia/Jakarta");
+  const [saleContext, setSaleContext] = useState<TransactionSaleContext | null>(
+    null,
+  );
+
+  const loadSaleContextFor = useCallback(async (t: Transaction) => {
+    if (!transactionMayHaveSaleContext(t)) {
+      setSaleContext(null);
+      return;
+    }
+    try {
+      setSaleContext(await getTransactionSaleContext(t.id));
+    } catch {
+      setSaleContext(null);
+    }
+  }, []);
 
   const openDetail = useCallback(async (t: Transaction) => {
     setDetailTarget(t);
+    void loadSaleContextFor(t);
     if (!t.saleGroupId) {
       setFetchedGroup(null);
       return;
@@ -87,7 +106,7 @@ function AdminLaporanContent() {
     } catch {
       setFetchedGroup(null);
     }
-  }, []);
+  }, [loadSaleContextFor]);
 
   async function load() {
     setLoading(true);
@@ -433,7 +452,11 @@ function AdminLaporanContent() {
         transaction={detailTarget}
         group={detailGroup}
         productTypes={productTypes}
-        onClose={() => setDetailTarget(null)}
+        saleContext={saleContext}
+        onClose={() => {
+          setDetailTarget(null);
+          setSaleContext(null);
+        }}
         footer={
           detailTarget && (detailCanVoid || detailRefundAnchor) ? (
             <div className="flex flex-col gap-2 sm:flex-row">

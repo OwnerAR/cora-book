@@ -4,21 +4,30 @@ import { cn } from "@/lib/utils";
 type BrandLogoProps = {
   className?: string;
   showWordmark?: boolean;
+  /** Penjajaran gambar wordmark dalam batas lebar parent */
+  align?: "center" | "start";
 };
 
 /** Ganti `/brand/logo.svg` (+ `logo-dark.svg`) di public untuk logo produksi. */
 export function BrandLogo({
   className = "h-8 w-auto",
   showWordmark = true,
+  align = "center",
 }: BrandLogoProps) {
   if (!showWordmark) {
     return <BrandMark className={className} />;
   }
 
-  const imgClass = cn(className);
+  const objectPosition = align === "start" ? "object-left" : "object-center";
+
+  const imgClass = cn(
+    "h-auto w-auto max-w-full object-contain",
+    objectPosition,
+    className,
+  );
 
   return (
-    <>
+    <span className="inline-flex max-w-full">
       {/* Logo file di-replace manual di public — hindari optimasi Next yang meng-cache SVG dev */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -37,6 +46,6 @@ export function BrandLogo({
         width={120}
         height={40}
       />
-    </>
+    </span>
   );
 }

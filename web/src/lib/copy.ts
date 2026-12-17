@@ -260,6 +260,12 @@ export const copy = {
     laporanGroupVoidHint:
       "Batalkan menandai semua baris grup ini sebagai Dibatalkan (mis. PPOB keluar + kas masuk sekaligus).",
     laporanBalanceImpact: "Dampak saldo",
+    laporanSaleItemLabel: "Barang / varian",
+    laporanSaleProfileLabel: "Profil isi kuota",
+    laporanSaleSupplierLabel: "Penitip",
+    laporanSaleQtyLabel: "Jumlah",
+    laporanSaleQtyUnit: "lembar",
+    laporanSaleSettleHint: "Transaksi setor modal ke penitip untuk barang ini.",
     laporanAuditSaldoHint:
       "Jika saldo masih salah (mis. setelah batalkan versi lama), jalankan scripts/fix-legacy-koreksi-batal.sql lalu sesuaikan di menu Saldo bila perlu.",
     reconSubtitle:

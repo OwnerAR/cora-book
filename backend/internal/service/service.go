@@ -15,6 +15,7 @@ type Repository interface {
 	ListTransactions(ctx context.Context, branchID string, limit int) ([]model.Transaction, error)
 	ListTransactionsPaginated(ctx context.Context, branchID string, from, to *time.Time, search string, page, limit int) (model.PaginatedTransactions, error)
 	ListTransactionGroup(ctx context.Context, branchID, transactionID string) ([]model.Transaction, error)
+	SaleContextForTransaction(ctx context.Context, branchID, transactionID string) (*model.TransactionSaleContext, error)
 	CreateTransaction(ctx context.Context, in model.CreateTransactionInput) (model.Transaction, error)
 	CreateSplitInflowTransaction(ctx context.Context, branchID, modalSourceID, inflowSourceID, productType string, buyAmount, fee decimal.Decimal, externalRef, note string) (model.Transaction, error)
 	BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error)

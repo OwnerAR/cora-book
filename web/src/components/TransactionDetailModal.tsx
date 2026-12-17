@@ -6,12 +6,13 @@ import { formatRupiah, productTypeLabel, sourceMenuLabel } from "@/lib/api";
 import { copy } from "@/lib/copy";
 import { formatBalanceImpact } from "@/lib/transactionCorrection";
 import { formatTransactionLabelFromTx } from "@/lib/transactionId";
-import type { ProductType, Transaction } from "@/lib/types";
+import type { ProductType, Transaction, TransactionSaleContext } from "@/lib/types";
 
 type TransactionDetailModalProps = {
   transaction: Transaction | null;
   group: Transaction[];
   productTypes: ProductType[];
+  saleContext?: TransactionSaleContext | null;
   onClose: () => void;
   footer?: ReactNode;
 };
@@ -20,6 +21,7 @@ export function TransactionDetailModal({
   transaction,
   group,
   productTypes,
+  saleContext,
   onClose,
   footer,
 }: TransactionDetailModalProps) {
@@ -68,6 +70,39 @@ export function TransactionDetailModal({
               <dt className="text-muted">Halaman / menu</dt>
               <dd>{sourceMenuLabel(transaction.sourceMenu)}</dd>
             </div>
+            {saleContext?.itemName && (
+              <>
+                <div className="sm:col-span-2">
+                  <dt className="text-muted">{a.laporanSaleItemLabel}</dt>
+                  <dd className="font-medium">{saleContext.itemName}</dd>
+                </div>
+                {saleContext.profileName && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-muted">{a.laporanSaleProfileLabel}</dt>
+                    <dd>{saleContext.profileName}</dd>
+                  </div>
+                )}
+                {saleContext.supplierName && (
+                  <div>
+                    <dt className="text-muted">{a.laporanSaleSupplierLabel}</dt>
+                    <dd>{saleContext.supplierName}</dd>
+                  </div>
+                )}
+                {(saleContext.qty ?? 0) > 0 && saleContext.kind !== "consignment_settle" && (
+                  <div>
+                    <dt className="text-muted">{a.laporanSaleQtyLabel}</dt>
+                    <dd>
+                      {saleContext.qty} {a.laporanSaleQtyUnit}
+                    </dd>
+                  </div>
+                )}
+                {saleContext.kind === "consignment_settle" && (
+                  <div className="sm:col-span-2 text-xs text-muted">
+                    {a.laporanSaleSettleHint}
+                  </div>
+                )}
+              </>
+            )}
             <div>
               <dt className="text-muted">Arah</dt>
               <dd>{transaction.direction === "in" ? "Masuk" : "Keluar"}</dd>
