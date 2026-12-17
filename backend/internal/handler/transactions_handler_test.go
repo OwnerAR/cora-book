@@ -66,7 +66,7 @@ func (r *handlerTestRepo) BalanceSummaries(context.Context, string) ([]model.Bal
 func (r *handlerTestRepo) DailyReport(context.Context, string, string) (model.DailyReport, error) {
 	return model.DailyReport{}, nil
 }
-func (r *handlerTestRepo) GetReportTimezone(context.Context) (string, error) {
+func (r *handlerTestRepo) GetReportTimezone(context.Context, string) (string, error) {
 	return "Asia/Jakarta", nil
 }
 func (r *handlerTestRepo) BalanceSourceExists(context.Context, string, string) (bool, error) {
@@ -84,14 +84,14 @@ func (r *handlerTestRepo) CurrentBalance(context.Context, string, string) (decim
 func (r *handlerTestRepo) ListTransactionsInRange(context.Context, string, time.Time, time.Time, int, bool) ([]model.Transaction, error) {
 	return nil, nil
 }
-func (r *handlerTestRepo) ReportSummaryByBranchRange(context.Context, time.Time, time.Time) ([]model.ReportSummaryBranch, error) {
+func (r *handlerTestRepo) ReportSummaryByBranchRange(context.Context, string, time.Time, time.Time) ([]model.ReportSummaryBranch, error) {
 	return nil, nil
 }
 
 func (r *handlerTestRepo) ReportSummaryRange(context.Context, string, time.Time, time.Time) ([]model.ReportSummaryDay, error) {
 	return nil, nil
 }
-func (r *handlerTestRepo) ListFeeRecommendations(context.Context) ([]model.FeeRecommendation, error) {
+func (r *handlerTestRepo) ListFeeRecommendations(context.Context, string) ([]model.FeeRecommendation, error) {
 	return nil, nil
 }
 func (r *handlerTestRepo) GetBalanceSource(context.Context, string, string) (model.BalanceSource, error) {
@@ -162,7 +162,7 @@ func (r *handlerTestRepo) RequestTransactionCorrection(_ context.Context, _, _, 
 	r.gotReqReason = reason
 	return nil
 }
-func (r *handlerTestRepo) ListReconciliationOverview(context.Context, time.Time) ([]model.ReconciliationOverviewRow, error) {
+func (r *handlerTestRepo) ListReconciliationOverview(context.Context, time.Time, string) ([]model.ReconciliationOverviewRow, error) {
 	return nil, nil
 }
 func (r *handlerTestRepo) ListReconciliationBranch(context.Context, string, time.Time) ([]model.ReconciliationAccountRow, error) {
@@ -171,7 +171,7 @@ func (r *handlerTestRepo) ListReconciliationBranch(context.Context, string, time
 func (r *handlerTestRepo) UpsertReconciliationStated(context.Context, string, time.Time, string, []model.ReconciliationStatedEntry) error {
 	return nil
 }
-func (r *handlerTestRepo) ListStockOpnameOverview(context.Context, time.Time) ([]model.StockOpnameOverviewRow, error) {
+func (r *handlerTestRepo) ListStockOpnameOverview(context.Context, time.Time, string) ([]model.StockOpnameOverviewRow, error) {
 	return nil, nil
 }
 func (r *handlerTestRepo) ListStockOpnameBranch(context.Context, string, time.Time) ([]model.StockOpnameRow, error) {
@@ -196,8 +196,9 @@ func authedReq(method, target, body string) *http.Request {
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	ctx := auth.WithUser(req.Context(), model.User{
 		ID:       "user-1",
-		CabangID: "branch-1",
-		Role:     "operator",
+		CabangID:       "branch-1",
+		OrganizationID: "org-1",
+		Role:           "operator",
 	})
 	return req.WithContext(ctx)
 }

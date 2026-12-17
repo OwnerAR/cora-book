@@ -6,7 +6,13 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { useSidebar } from "@/components/layout/SidebarProvider";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { adminNav, isNavActive, operatorNav, type NavItem } from "@/lib/nav";
+import {
+  adminNav,
+  isNavActive,
+  operatorNav,
+  platformNav,
+  type NavItem,
+} from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import type { User } from "@/lib/types";
 
@@ -91,12 +97,21 @@ function SidebarPanel({
           collapsed ? "px-1.5" : "px-2",
         )}
       >
-        <NavSection
-          items={operatorNav}
-          pathname={pathname}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
+        {user.role === "super_admin" ? (
+          <NavSection
+            items={platformNav}
+            pathname={pathname}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+          />
+        ) : (
+          <NavSection
+            items={operatorNav}
+            pathname={pathname}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+          />
+        )}
         {user.role === "admin" && (
           <div className={cn("mt-4", collapsed && "mt-2")}>
             {!collapsed && (

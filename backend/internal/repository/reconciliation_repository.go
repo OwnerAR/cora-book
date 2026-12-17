@@ -8,7 +8,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func (r *Repository) ListReconciliationOverview(ctx context.Context, asOf time.Time) ([]model.ReconciliationOverviewRow, error) {
+func (r *Repository) ListReconciliationOverview(ctx context.Context, asOf time.Time, organizationID string) ([]model.ReconciliationOverviewRow, error) {
 	rows, err := r.pool.Query(ctx, `
 		WITH per_source AS (
 			SELECT bs.branch_id,
@@ -29,9 +29,10 @@ func (r *Repository) ListReconciliationOverview(ctx context.Context, asOf time.T
 			)::int
 		FROM branches b
 		JOIN per_source ps ON ps.branch_id = b.id
+		WHERE b.organization_id = $2::uuid
 		GROUP BY b.id, b.name
 		ORDER BY b.name
-	`, asOf)
+	`, asOf, organizationID)
 	if err != nil {
 		return nil, err
 	}

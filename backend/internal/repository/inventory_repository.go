@@ -12,14 +12,15 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func (r *Repository) ListVariants(ctx context.Context, activeOnly bool) ([]model.ProductVariant, error) {
+func (r *Repository) ListVariants(ctx context.Context, organizationID string, activeOnly bool) ([]model.ProductVariant, error) {
 	q := `SELECT id::text, name, provider, variant_type::text, cost_price,
-		COALESCE(default_sell_price, 0), is_active FROM product_variants`
+		COALESCE(default_sell_price, 0), is_active FROM product_variants
+		WHERE organization_id = $1::uuid`
 	if activeOnly {
-		q += ` WHERE is_active = true`
+		q += ` AND is_active = true`
 	}
 	q += ` ORDER BY name`
-	rows, err := r.pool.Query(ctx, q)
+	rows, err := r.pool.Query(ctx, q, organizationID)
 	if err != nil {
 		return nil, err
 	}
@@ -56,12 +57,12 @@ func (r *Repository) GetVariant(ctx context.Context, id string) (model.ProductVa
 	return v, err
 }
 
-func (r *Repository) CreateVariant(ctx context.Context, v model.ProductVariant) (model.ProductVariant, error) {
+func (r *Repository) CreateVariant(ctx context.Context, organizationID string, v model.ProductVariant) (model.ProductVariant, error) {
 	err := r.pool.QueryRow(ctx, `
-		INSERT INTO product_variants (name, provider, variant_type, cost_price, default_sell_price)
-		VALUES ($1, $2, $3::variant_type, $4, NULLIF($5, 0))
+		INSERT INTO product_variants (name, provider, variant_type, cost_price, default_sell_price, organization_id)
+		VALUES ($1, $2, $3::variant_type, $4, NULLIF($5, 0), $6::uuid)
 		RETURNING id::text
-	`, v.Name, v.Provider, v.VariantType, v.CostPrice, v.DefaultSellPrice).Scan(&v.ID)
+	`, v.Name, v.Provider, v.VariantType, v.CostPrice, v.DefaultSellPrice, organizationID).Scan(&v.ID)
 	return v, err
 }
 
@@ -285,17 +286,19 @@ func (r *Repository) SetTargetStockQty(ctx context.Context, branchID, variantID 
 	return tx.Commit(ctx)
 }
 
-func (r *Repository) ListActivationProfiles(ctx context.Context, activeOnly bool) ([]model.ActivationProfile, error) {
+func (r *Repository) ListActivationProfiles(ctx context.Context, organizationID string, activeOnly bool) ([]model.ActivationProfile, error) {
 	q := `
 		SELECT p.id::text, p.name, p.provider, p.blank_variant_id::text, pv.name,
 			p.default_ppob_amount, COALESCE(p.default_sell_price, 0), p.is_active
 		FROM voucher_activation_profiles p
-		JOIN product_variants pv ON pv.id = p.blank_variant_id`
+		JOIN product_variants pv ON pv.id = p.blank_variant_id
+			AND pv.organization_id = $1
+		WHERE p.organization_id = $1`
 	if activeOnly {
-		q += ` WHERE p.is_active = true`
+		q += ` AND p.is_active = true`
 	}
 	q += ` ORDER BY p.name`
-	rows, err := r.pool.Query(ctx, q)
+	rows, err := r.pool.Query(ctx, q, organizationID)
 	if err != nil {
 		return nil, err
 	}
@@ -316,13 +319,13 @@ func (r *Repository) ListActivationProfiles(ctx context.Context, activeOnly bool
 	return out, rows.Err()
 }
 
-func (r *Repository) CreateActivationProfile(ctx context.Context, p model.ActivationProfile) (model.ActivationProfile, error) {
+func (r *Repository) CreateActivationProfile(ctx context.Context, organizationID string, p model.ActivationProfile) (model.ActivationProfile, error) {
 	err := r.pool.QueryRow(ctx, `
 		INSERT INTO voucher_activation_profiles
-			(name, provider, blank_variant_id, default_ppob_amount, default_sell_price)
-		VALUES ($1, $2, $3, $4, NULLIF($5, 0))
+			(organization_id, name, provider, blank_variant_id, default_ppob_amount, default_sell_price)
+		VALUES ($1, $2, $3, $4, $5, NULLIF($6, 0))
 		RETURNING id::text
-	`, p.Name, p.Provider, p.BlankVariantID, p.DefaultPpobAmount, p.DefaultSellPrice).Scan(&p.ID)
+	`, organizationID, p.Name, p.Provider, p.BlankVariantID, p.DefaultPpobAmount, p.DefaultSellPrice).Scan(&p.ID)
 	return p, err
 }
 

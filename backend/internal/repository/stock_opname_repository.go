@@ -9,7 +9,7 @@ import (
 	"github.com/qora-book/qora-book/backend/internal/model"
 )
 
-func (r *Repository) ListStockOpnameOverview(ctx context.Context, asOf time.Time) ([]model.StockOpnameOverviewRow, error) {
+func (r *Repository) ListStockOpnameOverview(ctx context.Context, asOf time.Time, organizationID string) ([]model.StockOpnameOverviewRow, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT b.id::text, b.name,
 			COUNT(*) FILTER (
@@ -21,9 +21,10 @@ func (r *Repository) ListStockOpnameOverview(ctx context.Context, asOf time.Time
 			ON sos.branch_id = sl.branch_id
 			AND sos.variant_id = sl.variant_id
 			AND sos.as_of_date = $1::date
+		WHERE b.organization_id = $2::uuid
 		GROUP BY b.id, b.name
 		ORDER BY b.name
-	`, asOf)
+	`, asOf, organizationID)
 	if err != nil {
 		return nil, err
 	}

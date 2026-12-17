@@ -76,16 +76,63 @@ async function apiList<T>(path: string, init?: RequestInit): Promise<T[]> {
 
 export const getAuthConfig = () => api<AuthConfig>("/api/auth/config");
 
-export const login = (email: string, password: string) =>
+export const login = (
+  organizationSlug: string,
+  email: string,
+  password: string,
+) =>
   api<{ otpRequired: boolean; email?: string }>("/api/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ organizationSlug, email, password }),
   });
 
-export const verifyOtp = (email: string, code: string) =>
+export const verifyOtp = (
+  organizationSlug: string,
+  email: string,
+  code: string,
+) =>
   api<{ ok: boolean }>("/api/auth/verify-otp", {
     method: "POST",
-    body: JSON.stringify({ email, code }),
+    body: JSON.stringify({ organizationSlug, email, code }),
+  });
+
+export const registerBusiness = (body: {
+  businessName: string;
+  branchName?: string;
+  ownerName: string;
+  email: string;
+  nomorHp?: string;
+  password: string;
+}) =>
+  api<{ ok: boolean }>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const getInvitationPreview = (token: string) =>
+  api<import("@/lib/types").InvitationPreview>(
+    `/api/auth/invitation?token=${encodeURIComponent(token)}`,
+  );
+
+export const acceptInvitation = (body: {
+  token: string;
+  name: string;
+  nomorHp?: string;
+  password: string;
+}) =>
+  api<{ ok: boolean }>("/api/auth/invitation/accept", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const createInvitation = (body: {
+  email: string;
+  role?: string;
+  branchIds: string[];
+}) =>
+  api<{ inviteToken: string }>("/api/admin/invitations", {
+    method: "POST",
+    body: JSON.stringify(body),
   });
 
 export const logout = () =>
@@ -794,3 +841,122 @@ export const sourceMenuLabel = (value?: string) => {
   if (!value) return "—";
   return SOURCE_MENU_LABELS[value] ?? value;
 };
+
+export const getPlatformOrganizations = () =>
+  apiList<import("./types").OrganizationSummary>("/api/platform/organizations");
+
+export const patchPlatformOrganization = (
+  id: string,
+  body: {
+    status?: string;
+    planId?: string;
+    billingStatus?: string;
+    planExpiresAt?: string | null;
+  },
+) =>
+  api<void>(`/api/platform/organizations/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+
+export const getPlatformPlans = () =>
+  apiList<import("./types").BillingPlan>("/api/platform/plans");
+
+export const savePlatformPlan = (
+  id: string,
+  body: Omit<import("./types").BillingPlan, "id"> & { code: string },
+) =>
+  api<import("./types").BillingPlan>(
+    id ? `/api/platform/plans/${id}` : "/api/platform/plans",
+    {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify({
+        code: body.code,
+        name: body.name,
+        priceIdr: body.priceIdr,
+        durationDays: body.durationDays,
+        maxBranches: body.maxBranches,
+        maxUsers: body.maxUsers,
+        isActive: body.isActive,
+        sortOrder: body.sortOrder,
+      }),
+    },
+  );
+
+export const getPlatformInvoices = () =>
+  apiList<import("./types").BillingInvoice>("/api/platform/invoices");
+
+export const getPlatformRegistrationSettings = () =>
+  api<import("./types").PlatformRegistrationSettings>(
+    "/api/platform/settings/registration",
+  );
+
+export const putPlatformRegistrationSettings = (body: {
+  publicRegistrationEnabled: boolean;
+}) =>
+  api<void>("/api/platform/settings/registration", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
+export const getPlatformBillingSettings = () =>
+  api<import("./types").PlatformBillingSettings>("/api/platform/settings/billing");
+
+export const putPlatformBillingSettings = (body: {
+  clientKey?: string;
+  serverKey?: string;
+  isProduction?: boolean;
+  graceDays?: number;
+}) =>
+  api<void>("/api/platform/settings/billing", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
+export const getPlatformSmtpSettings = () =>
+  api<SMTPSettingsPublic>("/api/platform/settings/smtp");
+
+export const putPlatformSmtpSettings = (body: Record<string, unknown>) =>
+  api<void>("/api/platform/settings/smtp", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
+export const testPlatformSmtp = (toEmail: string) =>
+  api<void>("/api/platform/settings/smtp/test", {
+    method: "POST",
+    body: JSON.stringify({ toEmail }),
+  });
+
+export const getPlatformAssistantSettings = () =>
+  api<AssistantSettingsPublic>("/api/platform/settings/assistant");
+
+export const putPlatformAssistantSettings = (body: {
+  enabled: boolean;
+  apiKey?: string;
+  model: string;
+}) =>
+  api<void>("/api/platform/settings/assistant", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
+export const getBillingStatus = () =>
+  api<import("./types").BillingStatus>("/api/admin/billing/status");
+
+export const getBillingPlans = () =>
+  apiList<import("./types").BillingPlan>("/api/admin/billing/plans");
+
+export const getBillingInvoices = () =>
+  apiList<import("./types").BillingInvoice>("/api/admin/billing/invoices");
+
+export const billingCheckout = (planCode: string) =>
+  api<{
+    invoiceId: string;
+    snapToken: string;
+    clientKey: string;
+    isProduction: boolean;
+  }>("/api/admin/billing/checkout", {
+    method: "POST",
+    body: JSON.stringify({ planCode }),
+  });

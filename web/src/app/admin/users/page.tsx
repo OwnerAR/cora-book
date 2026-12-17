@@ -22,6 +22,7 @@ import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { filterByQuery } from "@/lib/filterByQuery";
 import {
   createAdminUser,
+  createInvitation,
   getAdminUsers,
   getBranches,
   getMe,
@@ -57,6 +58,11 @@ function AdminUsersContent() {
   const [editRole, setEditRole] = useState("operator");
   const [editCabangIds, setEditCabangIds] = useState<string[]>([]);
   const [editPassword, setEditPassword] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("operator");
+  const [inviteBranchIds, setInviteBranchIds] = useState<string[]>([]);
+  const [inviteLink, setInviteLink] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -166,6 +172,30 @@ function AdminUsersContent() {
     setConfirmToggle(u);
   }
 
+  async function onInvite(e: React.FormEvent) {
+    e.preventDefault();
+    if (inviteBranchIds.length === 0) {
+      flash.showError("Pilih minimal satu cabang");
+      return;
+    }
+    setSaving(true);
+    setInviteLink(null);
+    try {
+      const { inviteToken } = await createInvitation({
+        email: inviteEmail.trim(),
+        role: inviteRole,
+        branchIds: inviteBranchIds,
+      });
+      const link = `${window.location.origin}/undangan/${inviteToken}`;
+      setInviteLink(link);
+      flash.showSuccess("Undangan dibuat — salin tautan untuk dikirim ke kasir");
+    } catch (e) {
+      flash.showError(e instanceof Error ? e.message : "Gagal membuat undangan");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function onConfirmToggle() {
     if (!confirmToggle) return;
     setSaving(true);
@@ -196,10 +226,87 @@ function AdminUsersContent() {
         onSearch={setSearch}
         placeholder={a.searchPlaceholder}
       >
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            setInviteLink(null);
+            setInviteEmail("");
+            setInviteRole("operator");
+            setInviteBranchIds(branches[0] ? [branches[0].id] : []);
+            setInviteOpen(true);
+          }}
+        >
+          Undang kasir
+        </Button>
         <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
           + {a.addUser}
         </Button>
       </AdminPageToolbar>
+
+      <FormModal
+        open={inviteOpen}
+        title="Undang via tautan"
+        onClose={() => setInviteOpen(false)}
+        onSubmit={onInvite}
+        submitting={saving}
+        submitLabel="Buat tautan undangan"
+      >
+        <p className="text-sm text-muted">
+          Kasir membuka tautan, membuat password, lalu masuk. Berlaku 7 hari.
+        </p>
+        <Field label="Email kasir" htmlFor="inv-email">
+          <input
+            id="inv-email"
+            type="email"
+            required
+            className={inputClassName()}
+            value={inviteEmail}
+            onChange={(e) => setInviteEmail(e.target.value)}
+          />
+        </Field>
+        <Field label="Peran" htmlFor="inv-role">
+          <select
+            id="inv-role"
+            className={selectClassName()}
+            value={inviteRole}
+            onChange={(e) => setInviteRole(e.target.value)}
+          >
+            <option value="operator">Kasir</option>
+            <option value="admin">Admin usaha</option>
+          </select>
+        </Field>
+        <Field label="Cabang" htmlFor="inv-branches">
+          <select
+            id="inv-branches"
+            multiple
+            className={`${selectClassName()} min-h-24`}
+            value={inviteBranchIds}
+            onChange={(e) => {
+              const opts = Array.from(e.target.selectedOptions).map((o) => o.value);
+              setInviteBranchIds(opts);
+            }}
+          >
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {inviteLink && (
+          <Field label="Tautan undangan" htmlFor="inv-link">
+            <input
+              id="inv-link"
+              readOnly
+              className={inputClassName()}
+              value={inviteLink}
+              onFocus={(e) => e.target.select()}
+            />
+          </Field>
+        )}
+      </FormModal>
 
       <FormModal
         open={createOpen}

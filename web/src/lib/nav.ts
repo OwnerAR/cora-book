@@ -9,6 +9,7 @@ import {
   IconLaporan,
   IconTitip,
   IconPanduan,
+  IconRekonsiliasi,
   IconSaldo,
   IconSettings,
   IconStok,
@@ -33,13 +34,21 @@ export const operatorNav: NavItem[] = [
   { href: "/notifikasi", label: "Notifikasi", icon: IconBell },
 ];
 
+export const platformNav: NavItem[] = [
+  { href: "/platform/tenants", label: "Tenant", icon: IconUsers },
+  { href: "/platform/plans", label: "Paket harga", icon: IconKomisi },
+  { href: "/platform/invoices", label: "Pembayaran", icon: IconLaporan },
+  { href: "/platform/settings", label: "Pengaturan", icon: IconSettings },
+];
+
 export const adminNav: NavItem[] = [
   { href: "/admin/cabang", label: "Cabang", icon: IconCabang },
   { href: "/admin/users", label: "Pengguna", icon: IconUsers },
+  { href: "/admin/billing", label: "Paket & tagihan", icon: IconKomisi },
   { href: "/admin/rekomendasi-komisi", label: "Rekomendasi komisi", icon: IconKomisi },
-  { href: "/admin/daftar-akun", label: "Daftar akun", icon: IconAkun },
-  { href: "/admin/saldo", label: "Saldo", icon: IconSaldo },
-  { href: "/admin/rekonsiliasi", label: "Rekonsiliasi", icon: IconSaldo },
+  { href: "/admin/daftar-akun", label: "Sumber uang", icon: IconAkun },
+  { href: "/admin/saldo", label: "Kelola saldo", icon: IconSaldo },
+  { href: "/admin/rekonsiliasi", label: "Rekonsiliasi", icon: IconRekonsiliasi },
   { href: "/admin/pinjam-saldo", label: "Pinjam saldo", icon: IconCabang },
   { href: "/admin/laporan", label: "Laporan", icon: IconLaporan },
   { href: "/admin/stok-voucher", label: "Stok", icon: IconStok },

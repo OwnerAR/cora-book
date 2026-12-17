@@ -22,10 +22,30 @@ export const copy = {
   consignmentOutOfStock: "Stok habis",
   footerLine: "© 2026 ETAN — Qora Book untuk konter Anda",
   login: {
+    orgSlugLabel: "Kode usaha",
+    orgSlugPlaceholder: "toko-budi",
+    orgSlugHint:
+      "Dari admin usaha atau email undangan. Usaha baru? Lihat kode di halaman daftar setelah mendaftar.",
     emailPlaceholder: "kasir@konteranda.com",
     passwordPlaceholder: "Minimal 8 karakter",
-    emailHint: "Email yang didaftarkan admin cabang.",
-    passwordHint: "Hubungi admin jika lupa password.",
+    emailHint: "Email login Anda di usaha ini.",
+    passwordHint: "Hubungi admin usaha jika lupa password.",
+    registerLink: "Daftar usaha baru",
+    inviteHint: "Kasir dengan undangan? Pakai kode usaha dari email undangan.",
+    platformHint: "Pengelola platform: kode usaha qora-platform + email super admin.",
+  },
+  register: {
+    title: "Daftar usaha baru",
+    subtitle: "Buat akun pemilik dan cabang pertama — gratis untuk mulai.",
+    businessNameLabel: "Nama usaha / konter",
+    branchNameLabel: "Nama cabang pertama",
+    branchNameHint: "Opsional — default: Pusat",
+    ownerNameLabel: "Nama Anda",
+    passwordHint: "Minimal 8 karakter",
+    submitLabel: "Buat akun & masuk",
+    loginLink: "Sudah punya akun? Masuk",
+    slugReveal:
+      "Setelah daftar, kode usaha Anda untuk login ada di profil (atas) — bagikan ke kasir saat mengundang.",
   },
   transaction: {
     pageSubtitle: "Catat uang masuk atau keluar — kurang dari 30 detik.",

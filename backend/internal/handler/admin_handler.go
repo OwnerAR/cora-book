@@ -67,6 +67,7 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/reconciliation/stock", h.stockOpnameBranch)
 	r.Put("/reconciliation/stock-stated", h.putStockOpnameStated)
 	r.Post("/inventory/stock/set-qty", h.setTargetStockQty)
+	r.Post("/invitations", h.createInvitation)
 }
 
 func (h *AdminHandler) reconciliationOverview(w http.ResponseWriter, r *http.Request) {
@@ -165,6 +166,26 @@ func (h *AdminHandler) setTargetStockQty(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+type createInvitationBody struct {
+	Email     string   `json:"email"`
+	Role      string   `json:"role"`
+	BranchIds []string `json:"branchIds"`
+}
+
+func (h *AdminHandler) createInvitation(w http.ResponseWriter, r *http.Request) {
+	var body createInvitationBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	token, err := h.admin.CreateInvitation(r.Context(), body.Email, body.Role, body.BranchIds)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"inviteToken": token})
 }
 
 type patchConsignmentStockBody struct {

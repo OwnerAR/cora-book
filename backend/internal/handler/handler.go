@@ -21,26 +21,31 @@ import (
 )
 
 type Handler struct {
-	svc     *service.Service
-	authSvc *service.AuthService
-	authH   *AuthHandler
-	adminH  *AdminHandler
-	invH    *InventoryHandler
-	asstH   *AssistantHandlers
-	hub     *realtime.Hub
-	log     *slog.Logger
-	version string
-	cfg     config.Config
+	svc        *service.Service
+	authSvc    *service.AuthService
+	authH      *AuthHandler
+	adminH     *AdminHandler
+	invH       *InventoryHandler
+	asstH      *AssistantHandlers
+	platformH  *PlatformHandler
+	billingH   *BillingHandler
+	billingSvc *service.BillingService
+	hub        *realtime.Hub
+	log        *slog.Logger
+	version    string
+	cfg        config.Config
 }
 
-func New(svc *service.Service, authSvc *service.AuthService, adminSvc *service.AdminService, invSvc *service.InventoryService, asstSvc *service.AssistantService, cfg config.Config, log *slog.Logger, version string) *Handler {
+func New(svc *service.Service, authSvc *service.AuthService, adminSvc *service.AdminService, invSvc *service.InventoryService, asstSvc *service.AssistantService, platformSvc *service.PlatformService, billingSvc *service.BillingService, cfg config.Config, log *slog.Logger, version string) *Handler {
 	return &Handler{
-		svc: svc, authSvc: authSvc,
-		authH:  NewAuthHandler(authSvc, cfg),
-		adminH: NewAdminHandler(adminSvc, svc),
-		invH:   NewInventoryHandler(invSvc),
-		asstH:  &AssistantHandlers{assistant: asstSvc},
-		log:    log, version: version, cfg: cfg,
+		svc: svc, authSvc: authSvc, billingSvc: billingSvc,
+		authH:      NewAuthHandler(authSvc, cfg),
+		adminH:     NewAdminHandler(adminSvc, svc),
+		invH:       NewInventoryHandler(invSvc),
+		asstH:      &AssistantHandlers{assistant: asstSvc},
+		platformH:  NewPlatformHandler(platformSvc),
+		billingH:   NewBillingHandler(billingSvc),
+		log:        log, version: version, cfg: cfg,
 	}
 }
 
@@ -83,15 +88,34 @@ func (h *Handler) Router() http.Handler {
 			})
 		})
 
+		r.Route("/api/platform", func(r chi.Router) {
+			h.platformH.MountPublic(r)
+			r.Group(func(r chi.Router) {
+				r.Use(requireAuth)
+				r.Use(auth.RequireSuperAdmin)
+				h.platformH.Mount(r)
+			})
+		})
+
+		r.Route("/api/billing", func(r chi.Router) {
+			h.billingH.MountPublic(r)
+		})
+
 		r.Route("/api/admin", func(r chi.Router) {
 			r.Use(requireAuth)
+			r.Use(auth.RequireTenantUser)
 			r.Use(auth.RequireAdmin)
 			h.adminH.Mount(r)
 			h.invH.MountAdmin(r)
+			r.Route("/billing", func(r chi.Router) {
+				h.billingH.MountAdmin(r)
+			})
 		})
 
 		r.Route("/api", func(r chi.Router) {
 			r.Use(requireAuth)
+			r.Use(auth.RequireTenantUser)
+			r.Use(auth.RequireActiveSubscription(h.billingSvc.WriteBlocked))
 			h.invH.MountAPI(r)
 			r.Get("/meta/product-types", h.productTypes)
 			r.Get("/meta/fee-recommendations", h.feeRecommendations)

@@ -25,6 +25,10 @@ func TestReportSummaryByBranchRange_allBranchesAndZeros(t *testing.T) {
 	defer pool.Close()
 
 	repo := New(pool)
+	var orgID string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM organizations ORDER BY created_at LIMIT 1`).Scan(&orgID); err != nil {
+		t.Skip("organisasi belum ada — jalankan migrasi 000023")
+	}
 	branchWithTx := uuid.NewString()
 	branchEmpty := uuid.NewString()
 	sourceID := uuid.NewString()
@@ -34,7 +38,7 @@ func TestReportSummaryByBranchRange_allBranchesAndZeros(t *testing.T) {
 		branchWithTx: "branch with tx " + branchWithTx[:8],
 		branchEmpty:  "branch empty " + branchEmpty[:8],
 	} {
-		if _, err := pool.Exec(ctx, `INSERT INTO branches (id, name) VALUES ($1::uuid, $2)`, id, name); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO branches (id, name, organization_id) VALUES ($1::uuid, $2, $3::uuid)`, id, name, orgID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -79,7 +83,7 @@ func TestReportSummaryByBranchRange_allBranchesAndZeros(t *testing.T) {
 	rangeStart := start
 	rangeEnd := end.AddDate(0, 0, 1)
 
-	byBranch, err := repo.ReportSummaryByBranchRange(ctx, rangeStart, rangeEnd)
+	byBranch, err := repo.ReportSummaryByBranchRange(ctx, orgID, rangeStart, rangeEnd)
 	if err != nil {
 		t.Fatal(err)
 	}

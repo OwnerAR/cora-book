@@ -25,6 +25,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     try {
       const me = await getMe();
       if (!isActive()) return;
+      if (me.role === "super_admin") {
+        router.replace("/platform/tenants");
+        return;
+      }
       setUser(me);
     } catch {
       if (isActive()) router.replace("/login");

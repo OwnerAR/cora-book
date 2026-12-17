@@ -34,16 +34,20 @@ func (r *AuthRepository) CountUsers(ctx context.Context) (int, error) {
 	return n, err
 }
 
-func (r *AuthRepository) GetUserByEmail(ctx context.Context, email string) (model.User, string, error) {
+func (r *AuthRepository) GetUserByEmailAndOrgSlug(ctx context.Context, email, orgSlug string) (model.User, string, error) {
 	var u model.User
 	var hash string
 	err := r.pool.QueryRow(ctx, `
 		SELECT u.id::text, u.name, u.email, u.phone, u.role::text, u.branch_id::text, b.name,
-			u.is_active
+			u.organization_id::text, o.name, o.slug, u.is_active
 		FROM users u
+		JOIN organizations o ON o.id = u.organization_id
 		JOIN branches b ON b.id = u.branch_id
-		WHERE LOWER(u.email) = LOWER($1)
-	`, email).Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName, &u.IsActive)
+		WHERE LOWER(u.email) = LOWER($1) AND LOWER(o.slug) = LOWER($2)
+	`, email, orgSlug).Scan(
+		&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName,
+		&u.OrganizationID, &u.OrganizationName, &u.OrganizationSlug, &u.IsActive,
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, "", ErrNotFound
 	}
@@ -58,11 +62,15 @@ func (r *AuthRepository) GetUserByID(ctx context.Context, id string) (model.User
 	var u model.User
 	err := r.pool.QueryRow(ctx, `
 		SELECT u.id::text, u.name, u.email, u.phone, u.role::text, u.branch_id::text, b.name,
-			u.is_active, u.created_at
+			u.organization_id::text, o.name, o.slug, u.is_active, u.created_at
 		FROM users u
+		JOIN organizations o ON o.id = u.organization_id
 		JOIN branches b ON b.id = u.branch_id
 		WHERE u.id = $1
-	`, id).Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName, &u.IsActive, &u.CreatedAt)
+	`, id).Scan(
+		&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName,
+		&u.OrganizationID, &u.OrganizationName, &u.OrganizationSlug, &u.IsActive, &u.CreatedAt,
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, ErrNotFound
 	}
@@ -72,8 +80,9 @@ func (r *AuthRepository) GetUserByID(ctx context.Context, id string) (model.User
 func (r *AuthRepository) CreateUser(ctx context.Context, name, email, phone, passwordHash, role, branchID string) (model.User, error) {
 	var u model.User
 	err := r.pool.QueryRow(ctx, `
-		INSERT INTO users (name, email, phone, password_hash, role, branch_id)
-		VALUES ($1, $2, $3, $4, $5::user_role, $6)
+		INSERT INTO users (name, email, phone, password_hash, role, branch_id, organization_id)
+		SELECT $1, $2, $3, $4, $5::user_role, $6::uuid, b.organization_id
+		FROM branches b WHERE b.id = $6::uuid
 		RETURNING id::text
 	`, name, email, phone, passwordHash, role, branchID).Scan(&u.ID)
 	if err != nil {
@@ -90,14 +99,16 @@ func (r *AuthRepository) DeleteUser(ctx context.Context, id string) error {
 	return err
 }
 
-func (r *AuthRepository) ListUsers(ctx context.Context) ([]model.User, error) {
+func (r *AuthRepository) ListUsers(ctx context.Context, organizationID string) ([]model.User, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT u.id::text, u.name, u.email, u.phone, u.role::text, u.branch_id::text, b.name,
-			u.is_active, u.created_at
+			u.organization_id::text, o.name, o.slug, u.is_active, u.created_at
 		FROM users u
+		JOIN organizations o ON o.id = u.organization_id
 		JOIN branches b ON b.id = u.branch_id
+		WHERE u.organization_id = $1::uuid
 		ORDER BY u.created_at DESC
-	`)
+	`, organizationID)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +116,10 @@ func (r *AuthRepository) ListUsers(ctx context.Context) ([]model.User, error) {
 	var out []model.User
 	for rows.Next() {
 		var u model.User
-		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName, &u.IsActive, &u.CreatedAt); err != nil {
+		if err := rows.Scan(
+			&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName,
+			&u.OrganizationID, &u.OrganizationName, &u.OrganizationSlug, &u.IsActive, &u.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
 		out = append(out, u)
@@ -134,8 +148,10 @@ func (r *AuthRepository) GetPasswordHash(ctx context.Context, userID string) (st
 func (r *AuthRepository) EmailTakenByOther(ctx context.Context, email, userID string) (bool, error) {
 	var id string
 	err := r.pool.QueryRow(ctx, `
-		SELECT id::text FROM users WHERE LOWER(email) = LOWER($1)
-	`, email).Scan(&id)
+		SELECT id::text FROM users u
+		WHERE LOWER(u.email) = LOWER($1)
+		  AND u.organization_id = (SELECT organization_id FROM users WHERE id = $2::uuid)
+	`, email, userID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -162,8 +178,12 @@ func (r *AuthRepository) DefaultBranchID(ctx context.Context) (string, error) {
 	return id, err
 }
 
-func (r *AuthRepository) ListBranches(ctx context.Context) ([]model.Branch, error) {
-	rows, err := r.pool.Query(ctx, `SELECT id::text, name FROM branches ORDER BY name`)
+func (r *AuthRepository) ListBranches(ctx context.Context, organizationID string) ([]model.Branch, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT id::text, name FROM branches
+		WHERE organization_id = $1::uuid
+		ORDER BY name
+	`, organizationID)
 	if err != nil {
 		return nil, err
 	}
@@ -179,11 +199,12 @@ func (r *AuthRepository) ListBranches(ctx context.Context) ([]model.Branch, erro
 	return out, rows.Err()
 }
 
-func (r *AuthRepository) CreateBranch(ctx context.Context, name string) (model.Branch, error) {
+func (r *AuthRepository) CreateBranch(ctx context.Context, organizationID, name string) (model.Branch, error) {
 	var b model.Branch
 	err := r.pool.QueryRow(ctx, `
-		INSERT INTO branches (name) VALUES ($1) RETURNING id::text, name
-	`, name).Scan(&b.ID, &b.Name)
+		INSERT INTO branches (name, organization_id) VALUES ($1, $2::uuid)
+		RETURNING id::text, name
+	`, name, organizationID).Scan(&b.ID, &b.Name)
 	if err != nil {
 		return b, err
 	}
@@ -270,8 +291,9 @@ func (r *AuthRepository) CreateSession(ctx context.Context, userID, tokenHash, a
 	}
 
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO sessions (user_id, token_hash, expires_at, active_branch_id)
-		VALUES ($1, $2, $3, $4::uuid)
+		INSERT INTO sessions (user_id, token_hash, expires_at, active_branch_id, organization_id)
+		SELECT $1, $2, $3, $4::uuid, u.organization_id
+		FROM users u WHERE u.id = $1::uuid
 	`, userID, tokenHash, expiresAt, activeBranchID); err != nil {
 		return err
 	}
@@ -294,6 +316,7 @@ func (r *AuthRepository) CreateSession(ctx context.Context, userID, tokenHash, a
 			SELECT id, 'multiple_sessions', 'Sesi login ganda', $1
 			FROM users
 			WHERE role = 'admin' AND is_active = true AND id <> $2::uuid
+			  AND organization_id = (SELECT organization_id FROM users WHERE id = $2::uuid)
 			RETURNING user_id::text
 		`, adminMessage, userID)
 		if err != nil {
@@ -370,17 +393,17 @@ func (r *AuthRepository) ListUserBranchIDs(ctx context.Context, userID string) (
 	return out, rows.Err()
 }
 
-func (r *AuthRepository) ListCabangOptionsForUser(ctx context.Context, userID, role string) ([]model.Branch, error) {
-	if role == "admin" {
-		return r.ListBranches(ctx)
+func (r *AuthRepository) ListCabangOptionsForUser(ctx context.Context, userID, role, organizationID string) ([]model.Branch, error) {
+	if role == "admin" || role == "super_admin" {
+		return r.ListBranches(ctx, organizationID)
 	}
 	rows, err := r.pool.Query(ctx, `
 		SELECT b.id::text, b.name
 		FROM user_branches ub
 		JOIN branches b ON b.id = ub.branch_id
-		WHERE ub.user_id = $1::uuid
+		WHERE ub.user_id = $1::uuid AND b.organization_id = $2::uuid
 		ORDER BY b.name
-	`, userID)
+	`, userID, organizationID)
 	if err != nil {
 		return nil, err
 	}
@@ -396,16 +419,29 @@ func (r *AuthRepository) ListCabangOptionsForUser(ctx context.Context, userID, r
 	return out, rows.Err()
 }
 
-func (r *AuthRepository) UserCanAccessBranch(ctx context.Context, userID, role, branchID string) (bool, error) {
-	if role == "admin" {
+func (r *AuthRepository) UserCanAccessBranch(ctx context.Context, userID, role, organizationID, branchID string) (bool, error) {
+	if role == "admin" || role == "super_admin" {
 		var n int
-		err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM branches WHERE id = $1::uuid`, branchID).Scan(&n)
+		err := r.pool.QueryRow(ctx, `
+			SELECT COUNT(*) FROM branches
+			WHERE id = $1::uuid AND organization_id = $2::uuid
+		`, branchID, organizationID).Scan(&n)
 		return n > 0, err
 	}
 	var n int
 	err := r.pool.QueryRow(ctx, `
-		SELECT COUNT(*) FROM user_branches WHERE user_id = $1::uuid AND branch_id = $2::uuid
-	`, userID, branchID).Scan(&n)
+		SELECT COUNT(*) FROM user_branches ub
+		JOIN branches b ON b.id = ub.branch_id
+		WHERE ub.user_id = $1::uuid AND ub.branch_id = $2::uuid AND b.organization_id = $3::uuid
+	`, userID, branchID, organizationID).Scan(&n)
+	return n > 0, err
+}
+
+func (r *AuthRepository) BranchInOrganization(ctx context.Context, organizationID, branchID string) (bool, error) {
+	var n int
+	err := r.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM branches WHERE id = $1::uuid AND organization_id = $2::uuid
+	`, branchID, organizationID).Scan(&n)
 	return n > 0, err
 }
 
@@ -432,12 +468,17 @@ func (r *AuthRepository) GetUserBySession(ctx context.Context, tokenHash string)
 	var u model.User
 	err := r.pool.QueryRow(ctx, `
 		SELECT u.id::text, u.name, u.email, u.phone, u.role::text,
-			COALESCE(s.active_branch_id, u.branch_id)::text, b.name, u.is_active
+			COALESCE(s.active_branch_id, u.branch_id)::text, b.name,
+			u.organization_id::text, o.name, o.slug, u.is_active
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id
+		JOIN organizations o ON o.id = u.organization_id
 		JOIN branches b ON b.id = COALESCE(s.active_branch_id, u.branch_id)
 		WHERE s.token_hash = $1 AND s.expires_at > now()
-	`, tokenHash).Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName, &u.IsActive)
+	`, tokenHash).Scan(
+		&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName,
+		&u.OrganizationID, &u.OrganizationName, &u.OrganizationSlug, &u.IsActive,
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, ErrNotFound
 	}
@@ -456,18 +497,20 @@ func (r *AuthRepository) UpsertOTP(ctx context.Context, userID, email, codeHash 
 	return err
 }
 
-func (r *AuthRepository) VerifyOTP(ctx context.Context, email, codeHash string) (string, error) {
+func (r *AuthRepository) VerifyOTP(ctx context.Context, email, orgSlug, codeHash string) (string, error) {
 	var userID string
 	var storedHash string
 	var expiresAt time.Time
 	var attempts int
 	err := r.pool.QueryRow(ctx, `
-		SELECT user_id::text, code_hash, expires_at, attempts
-		FROM login_otps
-		WHERE LOWER(email) = LOWER($1)
-		ORDER BY created_at DESC
+		SELECT lo.user_id::text, lo.code_hash, lo.expires_at, lo.attempts
+		FROM login_otps lo
+		JOIN users u ON u.id = lo.user_id
+		JOIN organizations o ON o.id = u.organization_id
+		WHERE LOWER(lo.email) = LOWER($1) AND LOWER(o.slug) = LOWER($2)
+		ORDER BY lo.created_at DESC
 		LIMIT 1
-	`, email).Scan(&userID, &storedHash, &expiresAt, &attempts)
+	`, email, orgSlug).Scan(&userID, &storedHash, &expiresAt, &attempts)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrNotFound
 	}
@@ -505,8 +548,11 @@ func (r *AuthRepository) SetSetting(ctx context.Context, key, value string) erro
 	return err
 }
 
-func (r *AuthRepository) EmailOtpRequired(ctx context.Context) (bool, error) {
-	v, err := r.GetSetting(ctx, "email_otp_required")
+func (r *AuthRepository) EmailOtpRequiredForOrg(ctx context.Context, organizationID string) (bool, error) {
+	v, err := r.GetTenantSetting(ctx, organizationID, "email_otp_required")
+	if errors.Is(err, ErrNotFound) {
+		v, err = r.GetSetting(ctx, "email_otp_required")
+	}
 	if err != nil || v == "" {
 		return false, err
 	}
@@ -569,6 +615,73 @@ func (r *AuthRepository) AssistantFromDB(ctx context.Context) (enabled bool, key
 	keyEnc, _ = r.GetSetting(ctx, "openai_api_key_enc")
 	model, _ = r.GetSetting(ctx, "openai_model")
 	return enabled, keyEnc, model, nil
+}
+
+func (r *AuthRepository) SmtpFromTenant(ctx context.Context, organizationID string) (host, user, passEnc, fromEmail, fromName string, port int, useTLS bool, err error) {
+	if organizationID == "" {
+		return "", "", "", "", "", 0, true, nil
+	}
+	host, _ = r.GetTenantSetting(ctx, organizationID, "smtp_host")
+	portStr, _ := r.GetTenantSetting(ctx, organizationID, "smtp_port")
+	user, _ = r.GetTenantSetting(ctx, organizationID, "smtp_username")
+	passEnc, _ = r.GetTenantSetting(ctx, organizationID, "smtp_password_enc")
+	fromEmail, _ = r.GetTenantSetting(ctx, organizationID, "smtp_from_email")
+	fromName, _ = r.GetTenantSetting(ctx, organizationID, "smtp_from_name")
+	tlsStr, _ := r.GetTenantSetting(ctx, organizationID, "smtp_use_tls")
+	if portStr != "" {
+		port, _ = strconv.Atoi(portStr)
+	}
+	useTLS = tlsStr != "false"
+	return host, user, passEnc, fromEmail, fromName, port, useTLS, nil
+}
+
+func (r *AuthRepository) SaveTenantSMTP(ctx context.Context, organizationID string, host string, port int, username, passwordEnc, fromEmail, fromName string, useTLS bool) error {
+	kv := map[string]string{
+		"smtp_host":       host,
+		"smtp_port":       strconv.Itoa(port),
+		"smtp_username":   username,
+		"smtp_from_email": fromEmail,
+		"smtp_from_name":  fromName,
+		"smtp_use_tls":    boolStr(useTLS),
+	}
+	if passwordEnc != "" {
+		kv["smtp_password_enc"] = passwordEnc
+	}
+	for k, v := range kv {
+		if err := r.SetTenantSetting(ctx, organizationID, k, v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *AuthRepository) AssistantFromTenant(ctx context.Context, organizationID string) (enabled bool, keyEnc, model string, err error) {
+	enStr, err := r.GetTenantSetting(ctx, organizationID, "assistant_enabled")
+	if errors.Is(err, ErrNotFound) {
+		return false, "", "", nil
+	}
+	if err != nil {
+		return false, "", "", err
+	}
+	enabled = enStr == "true" || enStr == "1"
+	keyEnc, _ = r.GetTenantSetting(ctx, organizationID, "openai_api_key_enc")
+	model, _ = r.GetTenantSetting(ctx, organizationID, "openai_model")
+	return enabled, keyEnc, model, nil
+}
+
+func (r *AuthRepository) SaveTenantAssistant(ctx context.Context, organizationID string, enabled bool, keyEnc, model string) error {
+	if err := r.SetTenantSetting(ctx, organizationID, "assistant_enabled", boolStr(enabled)); err != nil {
+		return err
+	}
+	if model != "" {
+		if err := r.SetTenantSetting(ctx, organizationID, "openai_model", model); err != nil {
+			return err
+		}
+	}
+	if keyEnc != "" {
+		return r.SetTenantSetting(ctx, organizationID, "openai_api_key_enc", keyEnc)
+	}
+	return nil
 }
 
 func (r *AuthRepository) SaveAssistant(ctx context.Context, enabled bool, keyEnc, model string) error {

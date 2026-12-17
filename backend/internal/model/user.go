@@ -3,17 +3,20 @@ package model
 import "time"
 
 type User struct {
-	ID            string    `json:"id"`
-	Name          string    `json:"nama"`
-	Email         string    `json:"email"`
-	Phone         string    `json:"nomorHp"`
-	Role          string    `json:"role"`
-	CabangID      string    `json:"cabangId"`
-	CabangName    string    `json:"cabangName,omitempty"`
-	CabangIds     []string  `json:"cabangIds,omitempty"`
-	CabangOptions []Branch  `json:"cabangOptions,omitempty"`
-	IsActive      bool      `json:"isActive"`
-	CreatedAt     time.Time `json:"createdAt,omitempty"`
+	ID               string    `json:"id"`
+	Name             string    `json:"nama"`
+	Email            string    `json:"email"`
+	Phone            string    `json:"nomorHp"`
+	Role             string    `json:"role"`
+	OrganizationID   string    `json:"organizationId"`
+	OrganizationName string    `json:"organizationName,omitempty"`
+	OrganizationSlug string    `json:"organizationSlug,omitempty"`
+	CabangID         string    `json:"cabangId"`
+	CabangName       string    `json:"cabangName,omitempty"`
+	CabangIds        []string  `json:"cabangIds,omitempty"`
+	CabangOptions    []Branch  `json:"cabangOptions,omitempty"`
+	IsActive         bool      `json:"isActive"`
+	CreatedAt        time.Time `json:"createdAt,omitempty"`
 }
 
 type Branch struct {
@@ -22,8 +25,18 @@ type Branch struct {
 }
 
 type AuthConfig struct {
-	EmailOtpRequired bool `json:"emailOtpRequired"`
-	SmtpConfigured   bool `json:"smtpConfigured"`
+	EmailOtpRequired         bool `json:"emailOtpRequired"`
+	SmtpConfigured           bool `json:"smtpConfigured"`
+	PublicRegistrationEnabled bool `json:"publicRegistrationEnabled"`
+}
+
+type InvitationPreview struct {
+	Email            string `json:"email"`
+	OrganizationName string `json:"organizationName"`
+	OrganizationSlug string `json:"organizationSlug"`
+	Role             string `json:"role"`
+	Expired          bool   `json:"expired"`
+	Accepted         bool   `json:"accepted"`
 }
 
 type LoginResult struct {

@@ -112,5 +112,9 @@ func (s *Service) ReportSummaryByBranch(ctx context.Context, from, to time.Time)
 	if !to.After(from) {
 		return nil, fmt.Errorf("rentang tanggal tidak valid")
 	}
-	return s.repo.ReportSummaryByBranchRange(ctx, from, to)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ReportSummaryByBranchRange(ctx, orgID, from, to)
 }

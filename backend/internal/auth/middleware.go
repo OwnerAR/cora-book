@@ -42,6 +42,65 @@ func RequireAdmin(next http.Handler) http.Handler {
 	})
 }
 
+func RequireSuperAdmin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u, ok := UserFromContext(r.Context())
+		if !ok || u.Role != "super_admin" {
+			writeForbidden(w)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func RequireActiveSubscription(check func(context.Context, string) (bool, error)) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+			case http.MethodGet, http.MethodHead, http.MethodOptions:
+				next.ServeHTTP(w, r)
+				return
+			}
+			u, ok := UserFromContext(r.Context())
+			if !ok || u.Role == "super_admin" {
+				next.ServeHTTP(w, r)
+				return
+			}
+			if u.OrganizationID == "" {
+				writeForbidden(w)
+				return
+			}
+			blocked, err := check(r.Context(), u.OrganizationID)
+			if err != nil {
+				writeErrSubscription(w)
+				return
+			}
+			if blocked {
+				writeErrSubscription(w)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func writeErrSubscription(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusPaymentRequired)
+	_, _ = w.Write([]byte(`{"message":"Paket berlangganan kedaluwarsa — perpanjang di Paket & tagihan"}`))
+}
+
+func RequireTenantUser(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u, ok := UserFromContext(r.Context())
+		if !ok || u.Role == "super_admin" {
+			writeForbidden(w)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func writeUnauthorized(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnauthorized)

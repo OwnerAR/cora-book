@@ -11,16 +11,16 @@ import (
 )
 
 type InventoryRepository interface {
-	ListVariants(ctx context.Context, activeOnly bool) ([]model.ProductVariant, error)
-	CreateVariant(ctx context.Context, v model.ProductVariant) (model.ProductVariant, error)
+	ListVariants(ctx context.Context, organizationID string, activeOnly bool) ([]model.ProductVariant, error)
+	CreateVariant(ctx context.Context, organizationID string, v model.ProductVariant) (model.ProductVariant, error)
 	GetVariant(ctx context.Context, id string) (model.ProductVariant, error)
 	ListStockByBranch(ctx context.Context, branchID string) ([]model.StockLevel, error)
 	ListAllStock(ctx context.Context) ([]model.StockLevel, error)
 	ReceiveStock(ctx context.Context, variantID, branchID string, qty int, unitCost decimal.Decimal, note string) error
 	ReceiveFuelStock(ctx context.Context, variantID, branchID, cashSourceID string, qty int, totalPaid decimal.Decimal, note string) error
 	ListStockBatches(ctx context.Context) ([]model.StockBatch, error)
-	ListActivationProfiles(ctx context.Context, activeOnly bool) ([]model.ActivationProfile, error)
-	CreateActivationProfile(ctx context.Context, p model.ActivationProfile) (model.ActivationProfile, error)
+	ListActivationProfiles(ctx context.Context, organizationID string, activeOnly bool) ([]model.ActivationProfile, error)
+	CreateActivationProfile(ctx context.Context, organizationID string, p model.ActivationProfile) (model.ActivationProfile, error)
 	SellActVoucherFisik(ctx context.Context, branchID, blankVariantID, ppobSourceID, cashSourceID string,
 		ppobAmount, sellAmount decimal.Decimal, qty int, profileID *string, externalRef, note string) (model.VoucherSale, error)
 	SellVoucherReady(ctx context.Context, branchID, readyVariantID, cashSourceID string,
@@ -50,21 +50,33 @@ func (s *InventoryService) branchID(ctx context.Context) (string, error) {
 }
 
 func (s *InventoryService) ListVariants(ctx context.Context) ([]model.ProductVariant, error) {
-	return s.repo.ListVariants(ctx, true)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListVariants(ctx, orgID, true)
 }
 
 func (s *InventoryService) ListVariantsAdmin(ctx context.Context) ([]model.ProductVariant, error) {
-	return s.repo.ListVariants(ctx, false)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListVariants(ctx, orgID, false)
 }
 
 func (s *InventoryService) CreateVariant(ctx context.Context, v model.ProductVariant) (model.ProductVariant, error) {
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.ProductVariant{}, err
+	}
 	if v.Name == "" || v.VariantType == "" {
 		return model.ProductVariant{}, fmt.Errorf("nama dan jenis varian wajib")
 	}
 	if v.CostPrice.IsNegative() {
 		return model.ProductVariant{}, fmt.Errorf("HPP tidak boleh negatif")
 	}
-	return s.repo.CreateVariant(ctx, v)
+	return s.repo.CreateVariant(ctx, orgID, v)
 }
 
 func (s *InventoryService) StockForBranch(ctx context.Context) ([]model.StockLevel, error) {
@@ -136,18 +148,30 @@ func (s *InventoryService) ListStockBatches(ctx context.Context) ([]model.StockB
 }
 
 func (s *InventoryService) ListProfiles(ctx context.Context) ([]model.ActivationProfile, error) {
-	return s.repo.ListActivationProfiles(ctx, true)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListActivationProfiles(ctx, orgID, true)
 }
 
 func (s *InventoryService) ListProfilesAdmin(ctx context.Context) ([]model.ActivationProfile, error) {
-	return s.repo.ListActivationProfiles(ctx, false)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListActivationProfiles(ctx, orgID, false)
 }
 
 func (s *InventoryService) CreateProfile(ctx context.Context, p model.ActivationProfile) (model.ActivationProfile, error) {
 	if p.Name == "" || p.BlankVariantID == "" {
 		return model.ActivationProfile{}, fmt.Errorf("nama dan voucher kosong wajib")
 	}
-	return s.repo.CreateActivationProfile(ctx, p)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.ActivationProfile{}, err
+	}
+	return s.repo.CreateActivationProfile(ctx, orgID, p)
 }
 
 type SellActInput struct {

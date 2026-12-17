@@ -64,6 +64,67 @@ export type NotificationItem = {
   readAt?: string;
 };
 
+export type OrganizationSummary = {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  planCode: string;
+  planName: string;
+  planExpiresAt?: string;
+  billingStatus: string;
+  branchCount: number;
+  userCount: number;
+  createdAt: string;
+};
+
+export type BillingPlan = {
+  id: string;
+  code: string;
+  name: string;
+  priceIdr: number;
+  durationDays: number;
+  maxBranches: number;
+  maxUsers: number;
+  isActive: boolean;
+  sortOrder: number;
+};
+
+export type BillingStatus = {
+  planCode: string;
+  planName: string;
+  billingStatus: string;
+  planExpiresAt?: string;
+  branchCount: number;
+  maxBranches: number;
+  userCount: number;
+  maxUsers: number;
+  writeBlocked: boolean;
+  graceDays: number;
+};
+
+export type BillingInvoice = {
+  id: string;
+  organizationName?: string;
+  planCode: string;
+  amountIdr: number;
+  status: string;
+  midtransOrderId: string;
+  paidAt?: string;
+  createdAt: string;
+};
+
+export type PlatformRegistrationSettings = {
+  publicRegistrationEnabled: boolean;
+};
+
+export type PlatformBillingSettings = {
+  clientKey: string;
+  hasServerKey: boolean;
+  isProduction: boolean;
+  graceDays: number;
+};
+
 export type NotificationList = {
   notifications: NotificationItem[];
   unreadCount: number;
@@ -216,7 +277,10 @@ export type User = {
   nama: string;
   email: string;
   nomorHp: string;
-  role: "admin" | "operator";
+  role: "admin" | "operator" | "super_admin";
+  organizationId: string;
+  organizationName?: string;
+  organizationSlug?: string;
   cabangId: string;
   cabangName?: string;
   cabangIds?: string[];
@@ -227,6 +291,16 @@ export type User = {
 export type AuthConfig = {
   emailOtpRequired: boolean;
   smtpConfigured: boolean;
+  publicRegistrationEnabled?: boolean;
+};
+
+export type InvitationPreview = {
+  email: string;
+  organizationName: string;
+  organizationSlug: string;
+  role: string;
+  expired: boolean;
+  accepted: boolean;
 };
 
 export type Branch = { id: string; name: string };

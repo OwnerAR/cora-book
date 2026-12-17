@@ -46,10 +46,12 @@ func main() {
 	authRepo.SetHub(hub)
 	svc := service.New(repo)
 	authSvc := service.NewAuthService(authRepo, cfg, logger)
-	adminSvc := service.NewAdminService(authRepo, repo, authSvc, cfg)
+	platformSvc := service.NewPlatformService(authRepo, authSvc, cfg)
+	billingSvc := service.NewBillingService(authRepo, authSvc, platformSvc, cfg)
+	adminSvc := service.NewAdminService(authRepo, repo, authSvc, billingSvc, cfg)
 	invSvc := service.NewInventory(repo)
-	asstSvc := service.NewAssistantService(authRepo, cfg)
-	h := handler.New(svc, authSvc, adminSvc, invSvc, asstSvc, cfg, logger, version)
+	asstSvc := service.NewAssistantService(authRepo, authSvc, cfg)
+	h := handler.New(svc, authSvc, adminSvc, invSvc, asstSvc, platformSvc, billingSvc, cfg, logger, version)
 	h.SetHub(hub)
 
 	srv := &http.Server{

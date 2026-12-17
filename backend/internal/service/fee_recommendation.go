@@ -61,25 +61,37 @@ func validateFeeRecommendationInput(in FeeRecommendationInput) error {
 }
 
 func (s *Service) ListFeeRecommendations(ctx context.Context) ([]model.FeeRecommendation, error) {
-	return s.repo.ListFeeRecommendations(ctx)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListFeeRecommendations(ctx, orgID)
 }
 
 func (s *AdminService) ListFeeRecommendations(ctx context.Context) ([]model.FeeRecommendation, error) {
-	return s.bookRepo.ListFeeRecommendations(ctx)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.bookRepo.ListFeeRecommendations(ctx, orgID)
 }
 
 func (s *AdminService) CreateFeeRecommendation(ctx context.Context, in FeeRecommendationInput) (model.FeeRecommendation, error) {
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.FeeRecommendation{}, err
+	}
 	if err := validateFeeRecommendationInput(in); err != nil {
 		return model.FeeRecommendation{}, err
 	}
-	overlap, err := s.bookRepo.FeeRecommendationOverlaps(ctx, in.ProductType, in.AmountMin, in.AmountMax, "")
+	overlap, err := s.bookRepo.FeeRecommendationOverlaps(ctx, orgID, in.ProductType, in.AmountMin, in.AmountMax, "")
 	if err != nil {
 		return model.FeeRecommendation{}, err
 	}
 	if overlap {
 		return model.FeeRecommendation{}, fmt.Errorf("rentang nominal tumpang tindih dengan aturan lain untuk jenis ini")
 	}
-	return s.bookRepo.CreateFeeRecommendation(ctx, model.FeeRecommendation{
+	return s.bookRepo.CreateFeeRecommendation(ctx, orgID, model.FeeRecommendation{
 		ProductType:    in.ProductType,
 		AmountMin:      in.AmountMin,
 		AmountMax:      in.AmountMax,
@@ -88,10 +100,14 @@ func (s *AdminService) CreateFeeRecommendation(ctx context.Context, in FeeRecomm
 }
 
 func (s *AdminService) UpdateFeeRecommendation(ctx context.Context, id string, in FeeRecommendationInput) (model.FeeRecommendation, error) {
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.FeeRecommendation{}, err
+	}
 	if err := validateFeeRecommendationInput(in); err != nil {
 		return model.FeeRecommendation{}, err
 	}
-	overlap, err := s.bookRepo.FeeRecommendationOverlaps(ctx, in.ProductType, in.AmountMin, in.AmountMax, id)
+	overlap, err := s.bookRepo.FeeRecommendationOverlaps(ctx, orgID, in.ProductType, in.AmountMin, in.AmountMax, id)
 	if err != nil {
 		return model.FeeRecommendation{}, err
 	}

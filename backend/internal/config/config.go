@@ -31,7 +31,16 @@ type Config struct {
 	SMTPFromEmail string
 	SMTPFromName  string
 	SMTPUseTLS    bool
-	OpenAIAPIKey  string
+	OpenAIAPIKey               string
+	PublicRegistrationEnabled  bool
+	PlatformOrgSlug            string
+	SuperAdminBootstrapToken   string
+	SuperAdminEmail            string
+	SuperAdminPassword         string
+	SuperAdminName             string
+	MidtransServerKey          string
+	MidtransClientKey          string
+	MidtransIsProduction       bool
 }
 
 func Load() Config {
@@ -76,7 +85,16 @@ func Load() Config {
 		SMTPFromEmail:          envOr("SMTP_FROM_EMAIL", os.Getenv("SMTP_USERNAME")),
 		SMTPFromName:           envOr("SMTP_FROM_NAME", "Qora Book"),
 		SMTPUseTLS:             envOr("SMTP_USE_TLS", "true") != "false",
-		OpenAIAPIKey:           os.Getenv("OPENAI_API_KEY"),
+		OpenAIAPIKey:              os.Getenv("OPENAI_API_KEY"),
+		PublicRegistrationEnabled: envOr("PUBLIC_REGISTRATION_ENABLED", "false") == "true",
+		PlatformOrgSlug:            envOr("PLATFORM_ORG_SLUG", "qora-platform"),
+		SuperAdminBootstrapToken:   os.Getenv("SUPER_ADMIN_BOOTSTRAP_TOKEN"),
+		SuperAdminEmail:            os.Getenv("SUPER_ADMIN_EMAIL"),
+		SuperAdminPassword:         os.Getenv("SUPER_ADMIN_PASSWORD"),
+		SuperAdminName:             envOr("SUPER_ADMIN_NAME", "Super Admin"),
+		MidtransServerKey:          os.Getenv("MIDTRANS_SERVER_KEY"),
+		MidtransClientKey:          os.Getenv("MIDTRANS_CLIENT_KEY"),
+		MidtransIsProduction:       envOr("MIDTRANS_IS_PRODUCTION", "false") == "true",
 	}
 }
 

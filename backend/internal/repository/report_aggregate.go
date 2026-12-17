@@ -49,7 +49,11 @@ func (r *Repository) aggregateReportBetween(
 }
 
 func (r *Repository) DailyReport(ctx context.Context, branchID string, calendarDay string) (model.DailyReport, error) {
-	tz, err := r.GetReportTimezone(ctx)
+	orgID, err := r.OrganizationIDForBranch(ctx, branchID)
+	if err != nil {
+		return model.DailyReport{}, err
+	}
+	tz, err := r.GetReportTimezone(ctx, orgID)
 	if err != nil {
 		return model.DailyReport{}, err
 	}
@@ -76,7 +80,11 @@ func (r *Repository) DailyReport(ctx context.Context, branchID string, calendarD
 }
 
 func (r *Repository) ReportSummaryRange(ctx context.Context, branchID string, rangeStart, rangeEnd time.Time) ([]model.ReportSummaryDay, error) {
-	tz, err := r.GetReportTimezone(ctx)
+	orgID, err := r.OrganizationIDForBranch(ctx, branchID)
+	if err != nil {
+		return nil, err
+	}
+	tz, err := r.GetReportTimezone(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +136,7 @@ func (r *Repository) ReportSummaryRange(ctx context.Context, branchID string, ra
 }
 
 func (r *Repository) ReportSummaryByBranchRange(
-	ctx context.Context, rangeStart, rangeEnd time.Time,
+	ctx context.Context, organizationID string, rangeStart, rangeEnd time.Time,
 ) ([]model.ReportSummaryBranch, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT
@@ -143,9 +151,10 @@ func (r *Repository) ReportSummaryByBranchRange(
 			ON t.branch_id = b.id
 			AND t.status = 'active'
 			AND t.created_at >= $1 AND t.created_at < $2
+		WHERE b.organization_id = $3::uuid
 		GROUP BY b.id, b.name
 		ORDER BY b.name
-	`, rangeStart, rangeEnd)
+	`, rangeStart, rangeEnd, organizationID)
 	if err != nil {
 		return nil, err
 	}

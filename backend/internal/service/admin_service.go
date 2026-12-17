@@ -17,18 +17,23 @@ import (
 )
 
 type AdminService struct {
-	authRepo *repository.AuthRepository
-	bookRepo *repository.Repository
-	authSvc  *AuthService
-	cfg      config.Config
+	authRepo    *repository.AuthRepository
+	bookRepo    *repository.Repository
+	authSvc     *AuthService
+	billingSvc  *BillingService
+	cfg         config.Config
 }
 
-func NewAdminService(authRepo *repository.AuthRepository, bookRepo *repository.Repository, authSvc *AuthService, cfg config.Config) *AdminService {
-	return &AdminService{authRepo: authRepo, bookRepo: bookRepo, authSvc: authSvc, cfg: cfg}
+func NewAdminService(authRepo *repository.AuthRepository, bookRepo *repository.Repository, authSvc *AuthService, billingSvc *BillingService, cfg config.Config) *AdminService {
+	return &AdminService{authRepo: authRepo, bookRepo: bookRepo, authSvc: authSvc, billingSvc: billingSvc, cfg: cfg}
 }
 
 func (s *AdminService) ListUsers(ctx context.Context) ([]model.User, error) {
-	list, err := s.authRepo.ListUsers(ctx)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	list, err := s.authRepo.ListUsers(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +51,11 @@ func (s *AdminService) ListUsers(ctx context.Context) ([]model.User, error) {
 }
 
 func (s *AdminService) ListBranches(ctx context.Context) ([]model.Branch, error) {
-	return s.authRepo.ListBranches(ctx)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.authRepo.ListBranches(ctx, orgID)
 }
 
 func (s *AdminService) CreateBranch(ctx context.Context, name string) (model.Branch, error) {
@@ -54,7 +63,16 @@ func (s *AdminService) CreateBranch(ctx context.Context, name string) (model.Bra
 	if name == "" {
 		return model.Branch{}, fmt.Errorf("nama cabang wajib diisi")
 	}
-	b, err := s.authRepo.CreateBranch(ctx, name)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.Branch{}, err
+	}
+	if s.billingSvc != nil {
+		if err := s.billingSvc.AssertCanAddBranch(ctx, orgID); err != nil {
+			return model.Branch{}, err
+		}
+	}
+	b, err := s.authRepo.CreateBranch(ctx, orgID, name)
 	if err != nil {
 		return model.Branch{}, mapBranchDBErr(err)
 	}
@@ -111,7 +129,8 @@ func mapBranchDeleteErr(err error) error {
 
 func mapUserDBErr(err error) error {
 	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "users_email_key" {
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" &&
+		(pgErr.ConstraintName == "users_email_key" || pgErr.ConstraintName == "idx_users_org_email") {
 		return fmt.Errorf("email sudah terdaftar — gunakan alamat lain")
 	}
 	return err
@@ -135,7 +154,16 @@ func (s *AdminService) CreateUser(ctx context.Context, in CreateUserInput) (mode
 	if in.Name == "" || in.Email == "" || len(branchIDs) == 0 {
 		return model.User{}, fmt.Errorf("nama, email, dan minimal satu cabang wajib diisi")
 	}
-	mcfg, err := s.authSvc.resolveMailer(ctx)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.User{}, err
+	}
+	if s.billingSvc != nil {
+		if err := s.billingSvc.AssertCanAddUser(ctx, orgID); err != nil {
+			return model.User{}, err
+		}
+	}
+	mcfg, err := s.authSvc.resolveMailerForOrg(ctx, orgID)
 	if err != nil || !mcfg.Valid() {
 		return model.User{}, fmt.Errorf("SMTP belum dikonfigurasi — atur di Pengaturan agar password bisa dikirim ke email")
 	}
@@ -186,9 +214,16 @@ type UpdateUserInput struct {
 }
 
 func (s *AdminService) UpdateUser(ctx context.Context, id string, in UpdateUserInput) error {
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return err
+	}
 	u, err := s.authRepo.GetUserByID(ctx, id)
 	if err != nil {
 		return err
+	}
+	if u.OrganizationID != orgID {
+		return fmt.Errorf("pengguna tidak ditemukan")
 	}
 	name := u.Name
 	if in.Name != "" {
@@ -240,7 +275,11 @@ func (s *AdminService) UpdateUser(ctx context.Context, id string, in UpdateUserI
 }
 
 func (s *AdminService) GetGeneralSettings(ctx context.Context) (model.GeneralSettings, error) {
-	tz, err := s.bookRepo.GetReportTimezone(ctx)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.GeneralSettings{}, err
+	}
+	tz, err := s.bookRepo.GetReportTimezone(ctx, orgID)
 	if err != nil {
 		return model.GeneralSettings{}, err
 	}
@@ -248,26 +287,38 @@ func (s *AdminService) GetGeneralSettings(ctx context.Context) (model.GeneralSet
 }
 
 func (s *AdminService) SaveGeneralSettings(ctx context.Context, in model.GeneralSettings) error {
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return err
+	}
 	tz := strings.TrimSpace(in.ReportTimezone)
 	if err := reportdate.ValidateTimezone(tz); err != nil {
 		return err
 	}
-	return s.bookRepo.SetAppSetting(ctx, "report_timezone", tz)
+	return s.bookRepo.SetTenantReportTimezone(ctx, orgID, tz)
 }
 
 func (s *AdminService) GetSecurity(ctx context.Context) (model.SecuritySettings, error) {
-	otp, err := s.authRepo.EmailOtpRequired(ctx)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.SecuritySettings{}, err
+	}
+	otp, err := s.authRepo.EmailOtpRequiredForOrg(ctx, orgID)
 	return model.SecuritySettings{EmailOtpRequired: otp}, err
 }
 
 func (s *AdminService) SetEmailOtpRequired(ctx context.Context, required bool) error {
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return err
+	}
 	if required {
-		mcfg, err := s.authSvc.resolveMailer(ctx)
+		mcfg, err := s.authSvc.resolveMailerForOrg(ctx, orgID)
 		if err != nil || !mcfg.Valid() {
 			return fmt.Errorf("SMTP harus dikonfigurasi sebelum mengaktifkan 2FA")
 		}
 	}
-	return s.authRepo.SetSetting(ctx, "email_otp_required", boolStr(required))
+	return s.authRepo.SetTenantSetting(ctx, orgID, "email_otp_required", boolStr(required))
 }
 
 func boolStr(b bool) string {
@@ -278,20 +329,13 @@ func boolStr(b bool) string {
 }
 
 func (s *AdminService) GetSMTPPublic(ctx context.Context) (model.SMTPSettingsPublic, error) {
-	host, user, passEnc, fromEmail, fromName, port, useTLS, err := s.authRepo.SmtpFromDB(ctx)
+	orgID, err := organizationFromContext(ctx)
 	if err != nil {
 		return model.SMTPSettingsPublic{}, err
 	}
-	if host == "" {
-		return model.SMTPSettingsPublic{
-			Host:       s.cfg.SMTPHost,
-			Port:       s.cfg.SMTPPort,
-			Username:   s.cfg.SMTPUsername,
-			HasPassword: s.cfg.SMTPPassword != "",
-			FromEmail:  s.cfg.SMTPFromEmail,
-			FromName:   s.cfg.SMTPFromName,
-			UseTLS:     s.cfg.SMTPUseTLS,
-		}, nil
+	host, user, passEnc, fromEmail, fromName, port, useTLS, err := s.authRepo.SmtpFromTenant(ctx, orgID)
+	if err != nil {
+		return model.SMTPSettingsPublic{}, err
 	}
 	return model.SMTPSettingsPublic{
 		Host: host, Port: port, Username: user, HasPassword: passEnc != "",
@@ -300,8 +344,9 @@ func (s *AdminService) GetSMTPPublic(ctx context.Context) (model.SMTPSettingsPub
 }
 
 func (s *AdminService) SaveSMTP(ctx context.Context, in model.SMTPSettings) error {
-	if in.Host == "" || in.Port <= 0 || in.FromEmail == "" {
-		return fmt.Errorf("host, port, dan email pengirim wajib diisi")
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return err
 	}
 	passEnc := ""
 	if in.Password != "" {
@@ -311,20 +356,27 @@ func (s *AdminService) SaveSMTP(ctx context.Context, in model.SMTPSettings) erro
 		}
 		passEnc = enc
 	} else {
-		_, _, oldEnc, _, _, _, _, _ := s.authRepo.SmtpFromDB(ctx)
+		_, _, oldEnc, _, _, _, _, _ := s.authRepo.SmtpFromTenant(ctx, orgID)
 		passEnc = oldEnc
 	}
-	if passEnc == "" && s.cfg.SMTPPassword == "" {
+	if in.Host == "" && passEnc == "" {
+		return s.authRepo.SetTenantSetting(ctx, orgID, "smtp_host", "")
+	}
+	if in.Host == "" || in.Port <= 0 || in.FromEmail == "" {
+		return fmt.Errorf("host, port, dan email pengirim wajib diisi")
+	}
+	if passEnc == "" {
 		return fmt.Errorf("password SMTP wajib diisi")
 	}
-	return s.authRepo.SaveSMTP(ctx, in.Host, in.Port, in.Username, passEnc, in.FromEmail, in.FromName, in.UseTLS)
+	return s.authRepo.SaveTenantSMTP(ctx, orgID, in.Host, in.Port, in.Username, passEnc, in.FromEmail, in.FromName, in.UseTLS)
 }
 
 func (s *AdminService) TestSMTP(ctx context.Context, toEmail string) error {
 	if toEmail == "" {
 		return fmt.Errorf("alamat email tujuan wajib diisi")
 	}
-	mcfg, err := s.authSvc.resolveMailer(ctx)
+	orgID, _ := organizationFromContext(ctx)
+	mcfg, err := s.authSvc.resolveMailerForOrg(ctx, orgID)
 	if err != nil || !mcfg.Valid() {
 		return fmt.Errorf("SMTP belum lengkap")
 	}

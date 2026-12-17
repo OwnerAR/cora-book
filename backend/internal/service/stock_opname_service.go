@@ -14,7 +14,11 @@ func (s *Service) StockOpnameOverview(ctx context.Context, asOfStr string) ([]mo
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListStockOpnameOverview(ctx, asOf)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListStockOpnameOverview(ctx, asOf, orgID)
 }
 
 func (s *Service) StockOpnameBranch(ctx context.Context, branchID, asOfStr string) ([]model.StockOpnameRow, error) {

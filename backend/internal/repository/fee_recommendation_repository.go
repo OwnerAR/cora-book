@@ -9,12 +9,13 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func (r *Repository) ListFeeRecommendations(ctx context.Context) ([]model.FeeRecommendation, error) {
+func (r *Repository) ListFeeRecommendations(ctx context.Context, organizationID string) ([]model.FeeRecommendation, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id::text, product_type, amount_min, amount_max, recommended_fee
 		FROM fee_recommendations
+		WHERE organization_id = $1::uuid
 		ORDER BY product_type, amount_min
-	`)
+	`, organizationID)
 	if err != nil {
 		return nil, err
 	}
@@ -30,12 +31,12 @@ func (r *Repository) ListFeeRecommendations(ctx context.Context) ([]model.FeeRec
 	return out, rows.Err()
 }
 
-func (r *Repository) CreateFeeRecommendation(ctx context.Context, fr model.FeeRecommendation) (model.FeeRecommendation, error) {
+func (r *Repository) CreateFeeRecommendation(ctx context.Context, organizationID string, fr model.FeeRecommendation) (model.FeeRecommendation, error) {
 	err := r.pool.QueryRow(ctx, `
-		INSERT INTO fee_recommendations (product_type, amount_min, amount_max, recommended_fee)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO fee_recommendations (product_type, amount_min, amount_max, recommended_fee, organization_id)
+		VALUES ($1, $2, $3, $4, $5::uuid)
 		RETURNING id::text, product_type, amount_min, amount_max, recommended_fee
-	`, fr.ProductType, fr.AmountMin, fr.AmountMax, fr.RecommendedFee).Scan(
+	`, fr.ProductType, fr.AmountMin, fr.AmountMax, fr.RecommendedFee, organizationID).Scan(
 		&fr.ID, &fr.ProductType, &fr.AmountMin, &fr.AmountMax, &fr.RecommendedFee,
 	)
 	return fr, err
@@ -69,6 +70,7 @@ func (r *Repository) DeleteFeeRecommendation(ctx context.Context, id string) err
 
 func (r *Repository) FeeRecommendationOverlaps(
 	ctx context.Context,
+	organizationID string,
 	productType string,
 	minAmt, maxAmt decimal.Decimal,
 	excludeID string,
@@ -76,11 +78,12 @@ func (r *Repository) FeeRecommendationOverlaps(
 	var n int
 	err := r.pool.QueryRow(ctx, `
 		SELECT COUNT(*) FROM fee_recommendations
-		WHERE product_type = $1
-		  AND amount_min <= $3
-		  AND amount_max >= $2
-		  AND ($4::uuid IS NULL OR id <> $4::uuid)
-	`, productType, minAmt, maxAmt, nullUUID(excludeID)).Scan(&n)
+		WHERE organization_id = $1::uuid
+		  AND product_type = $2
+		  AND amount_min <= $4
+		  AND amount_max >= $3
+		  AND ($5::uuid IS NULL OR id <> $5::uuid)
+	`, organizationID, productType, minAmt, maxAmt, nullUUID(excludeID)).Scan(&n)
 	return n > 0, err
 }
 

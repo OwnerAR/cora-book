@@ -26,17 +26,14 @@ func NewAuthService(authRepo *repository.AuthRepository, cfg config.Config, log 
 }
 
 func (s *AuthService) AuthConfig(ctx context.Context) (model.AuthConfig, error) {
-	otp, err := s.authRepo.EmailOtpRequired(ctx)
-	if err != nil {
-		return model.AuthConfig{}, err
-	}
-	mcfg, err := s.resolveMailer(ctx)
+	mcfg, err := s.resolvePlatformMailer(ctx)
 	if err != nil {
 		return model.AuthConfig{}, err
 	}
 	return model.AuthConfig{
-		EmailOtpRequired: otp,
-		SmtpConfigured:   mcfg.Valid(),
+		EmailOtpRequired:          false,
+		SmtpConfigured:            mcfg.Valid(),
+		PublicRegistrationEnabled: publicRegistrationFromDB(ctx, s.authRepo, s.cfg.PublicRegistrationEnabled),
 	}, nil
 }
 
@@ -77,23 +74,27 @@ func (s *AuthService) Bootstrap(ctx context.Context, token, name, email, phone, 
 	return s.authRepo.CreateUser(ctx, name, strings.TrimSpace(email), phone, hash, "admin", branchID)
 }
 
-func (s *AuthService) Login(ctx context.Context, email, password string) (model.LoginResult, string, string, error) {
-	u, hash, err := s.authRepo.GetUserByEmail(ctx, email)
+func (s *AuthService) Login(ctx context.Context, orgSlug, email, password string) (model.LoginResult, string, string, error) {
+	orgSlug = strings.TrimSpace(orgSlug)
+	if orgSlug == "" {
+		return model.LoginResult{}, "", "", fmt.Errorf("kode usaha wajib diisi")
+	}
+	u, hash, err := s.authRepo.GetUserByEmailAndOrgSlug(ctx, email, orgSlug)
 	if err != nil {
-		return model.LoginResult{}, "", "", fmt.Errorf("email atau password salah")
+		return model.LoginResult{}, "", "", fmt.Errorf("email, kode usaha, atau password salah")
 	}
 	if !u.IsActive {
 		return model.LoginResult{}, "", "", fmt.Errorf("akun nonaktif")
 	}
 	if !auth.CheckPassword(hash, password) {
-		return model.LoginResult{}, "", "", fmt.Errorf("email atau password salah")
+		return model.LoginResult{}, "", "", fmt.Errorf("email, kode usaha, atau password salah")
 	}
-	otpRequired, err := s.authRepo.EmailOtpRequired(ctx)
+	otpRequired, err := s.authRepo.EmailOtpRequiredForOrg(ctx, u.OrganizationID)
 	if err != nil {
 		return model.LoginResult{}, "", "", err
 	}
 	if otpRequired {
-		mcfg, err := s.resolveMailer(ctx)
+		mcfg, err := s.resolveMailerForOrg(ctx, u.OrganizationID)
 		if err != nil || !mcfg.Valid() {
 			return model.LoginResult{}, "", "", fmt.Errorf("2FA aktif tetapi SMTP belum dikonfigurasi")
 		}
@@ -118,12 +119,16 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (model.
 	return model.LoginResult{OtpRequired: false}, raw, th, err
 }
 
-func (s *AuthService) VerifyOTP(ctx context.Context, email, code string) (string, string, error) {
+func (s *AuthService) VerifyOTP(ctx context.Context, orgSlug, email, code string) (string, string, error) {
 	code = strings.TrimSpace(code)
+	orgSlug = strings.TrimSpace(orgSlug)
 	if len(code) != 6 {
 		return "", "", fmt.Errorf("Kode salah atau kedaluwarsa")
 	}
-	userID, err := s.authRepo.VerifyOTP(ctx, email, auth.HashToken(code))
+	if orgSlug == "" {
+		return "", "", fmt.Errorf("kode usaha wajib diisi")
+	}
+	userID, err := s.authRepo.VerifyOTP(ctx, email, orgSlug, auth.HashToken(code))
 	if err != nil {
 		return "", "", err
 	}
@@ -174,7 +179,7 @@ func (s *AuthService) SetActiveCabang(ctx context.Context, tokenRaw, cabangID st
 	if err != nil {
 		return model.User{}, err
 	}
-	ok, err := s.authRepo.UserCanAccessBranch(ctx, u.ID, u.Role, cabangID)
+	ok, err := s.authRepo.UserCanAccessBranch(ctx, u.ID, u.Role, u.OrganizationID, cabangID)
 	if err != nil {
 		return model.User{}, err
 	}
@@ -188,7 +193,7 @@ func (s *AuthService) SetActiveCabang(ctx context.Context, tokenRaw, cabangID st
 }
 
 func (s *AuthService) fillCabangMeta(ctx context.Context, u model.User) (model.User, error) {
-	opts, err := s.authRepo.ListCabangOptionsForUser(ctx, u.ID, u.Role)
+	opts, err := s.authRepo.ListCabangOptionsForUser(ctx, u.ID, u.Role, u.OrganizationID)
 	if err != nil {
 		return u, err
 	}
@@ -231,7 +236,7 @@ func (s *AuthService) UpdateProfile(ctx context.Context, userID, currentPassword
 		if _, err := mail.ParseAddress(newEmail); err != nil {
 			return model.User{}, fmt.Errorf("format email tidak valid")
 		}
-		taken, err := s.authRepo.EmailTakenByOther(ctx, newEmail, userID)
+		taken, err := s.authRepo.EmailTakenByOther(ctx, newEmail, userID) // scoped org in repo
 		if err != nil {
 			return model.User{}, err
 		}
@@ -258,33 +263,4 @@ func (s *AuthService) UpdateProfile(ctx context.Context, userID, currentPassword
 		return model.User{}, err
 	}
 	return s.authRepo.GetUserByID(ctx, userID)
-}
-
-func (s *AuthService) resolveMailer(ctx context.Context) (mailer.Config, error) {
-	host, user, passEnc, fromEmail, fromName, port, useTLS, err := s.authRepo.SmtpFromDB(ctx)
-	if err != nil {
-		return mailer.Config{}, err
-	}
-	pass := ""
-	if passEnc != "" {
-		pass, err = auth.DecryptAESGCM(s.cfg.SettingsEncryptionKey, passEnc)
-		if err != nil {
-			return mailer.Config{}, err
-		}
-	}
-	if host != "" && port > 0 {
-		return mailer.Config{
-			Host: host, Port: port, Username: user, Password: pass,
-			FromEmail: fromEmail, FromName: fromName, UseTLS: useTLS,
-		}, nil
-	}
-	return mailer.Config{
-		Host:      s.cfg.SMTPHost,
-		Port:      s.cfg.SMTPPort,
-		Username:  s.cfg.SMTPUsername,
-		Password:  s.cfg.SMTPPassword,
-		FromEmail: s.cfg.SMTPFromEmail,
-		FromName:  s.cfg.SMTPFromName,
-		UseTLS:    s.cfg.SMTPUseTLS,
-	}, nil
 }

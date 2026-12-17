@@ -88,9 +88,32 @@ curl -X POST http://localhost:8080/api/auth/bootstrap \
 
 (Nilai token/email/password sesuaikan dengan `BOOTSTRAP_*` di `.env`.)
 
-Lalu buka `/login` — masuk dengan **email + password**. Opsional: di **Pengaturan** isi SMTP, tes kirim email, lalu **aktifkan 2FA** (kode 6 digit setelah password).
+Lalu buka `/login` — masuk dengan **kode usaha** + **email + password**. Opsional: di **Pengaturan** isi SMTP, tes kirim email, lalu **aktifkan 2FA** (kode 6 digit setelah password).
 
-Admin dapat menambah **kasir/operator** di `/admin/users` (nama, email, HP, password, role, cabang).
+**Usaha baru (multi-tenant):** set `PUBLIC_REGISTRATION_ENABLED=true` di `.env`, jalankan migrasi hingga `000023_organizations`, lalu buka `/daftar` untuk membuat organisasi + cabang pertama.
+
+Admin dapat menambah **kasir** lewat **Undang kasir** di `/admin/users` (tautan `/undangan/…`) atau tetap menambah langsung dengan password di form lama.
+
+Arsitektur tenancy: [docs/adr/001-multi-tenant.md](docs/adr/001-multi-tenant.md), [docs/GLOSSARY.md](docs/GLOSSARY.md). Setelah perubahan besar, indeks ulang knowledge graph: `index_repository` pada root repo (codebase-memory MCP).
+
+### Super admin platform
+
+Migrasi `000024_platform_super_admin`, lalu bootstrap sekali:
+
+```bash
+curl -X POST http://localhost:8080/api/platform/bootstrap \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "bootstrapToken": "token-super-admin-sekali",
+    "nama": "Super Admin",
+    "email": "super@qora.local",
+    "password": "GantiPassword8"
+  }'
+```
+
+Login di `/login` dengan **kode usaha `qora-platform`**. Kelola tenant di `/platform`.
+
+**Midtrans:** isi kunci di Pengaturan platform; set URL notifikasi ke `https://<api>/api/billing/midtrans/notification`.
 
 ## API utama
 

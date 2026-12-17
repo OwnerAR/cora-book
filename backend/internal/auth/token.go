@@ -6,6 +6,10 @@ import (
 	"encoding/hex"
 )
 
+func NewInvitationToken() (raw string, hash string, err error) {
+	return NewSessionToken()
+}
+
 func NewSessionToken() (raw string, hash string, err error) {
 	b := make([]byte, 32)
 	if _, err = rand.Read(b); err != nil {

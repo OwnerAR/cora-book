@@ -37,10 +37,16 @@ Semua halaman operator/admin memakai `AppPage` (wrapper `PageContainer`) di dala
 
 Komponen daftar/tabel tetap: `AdminListRow`, `tableClasses`, `TableSection`.
 
+## Nav & istilah (multi-tenant)
+
+- Admin: **Sumber uang**, **Kelola saldo**, **Rekonsiliasi** (ikon terpisah) — lihat `src/lib/nav.ts` dan [docs/GLOSSARY.md](../../docs/GLOSSARY.md).
+- Login: field **Kode usaha** (`organizationSlug`). Registrasi: `/daftar` bila `PUBLIC_REGISTRATION_ENABLED=true`.
+- Undangan kasir: `/undangan/[token]`.
+
 ## Verifikasi
 
 ```bash
 cd web && npm run build
 ```
 
-Smoke manual: login → toggle sidebar (desktop collapse, mobile sheet) → dark mode → Saldo / Catat.
+Smoke manual: daftar/masuk (kode usaha) → Catat → undang kasir → isolasi data antar-usaha di API.

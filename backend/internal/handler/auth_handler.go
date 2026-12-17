@@ -23,6 +23,9 @@ func (h *AuthHandler) MountPublic(r chiRouter) {
 	r.Post("/bootstrap", h.bootstrap)
 	r.Post("/login", h.login)
 	r.Post("/verify-otp", h.verifyOTP)
+	r.Post("/register", h.register)
+	r.Get("/invitation", h.previewInvitation)
+	r.Post("/invitation/accept", h.acceptInvitation)
 	r.Post("/logout", h.logout)
 	r.Get("/me", h.me)
 }
@@ -65,8 +68,9 @@ func (h *AuthHandler) bootstrap(w http.ResponseWriter, r *http.Request) {
 }
 
 type loginBody struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	OrganizationSlug string `json:"organizationSlug"`
+	Email            string `json:"email"`
+	Password         string `json:"password"`
 }
 
 func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +79,7 @@ func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "format data tidak valid")
 		return
 	}
-	result, raw, _, err := h.authSvc.Login(r.Context(), body.Email, body.Password)
+	result, raw, _, err := h.authSvc.Login(r.Context(), body.OrganizationSlug, body.Email, body.Password)
 	if err != nil {
 		writeErr(w, http.StatusUnauthorized, err.Error())
 		return
@@ -90,8 +94,9 @@ func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
 }
 
 type verifyOTPBody struct {
-	Email string `json:"email"`
-	Code  string `json:"code"`
+	OrganizationSlug string `json:"organizationSlug"`
+	Email            string `json:"email"`
+	Code             string `json:"code"`
 }
 
 func (h *AuthHandler) verifyOTP(w http.ResponseWriter, r *http.Request) {
@@ -100,7 +105,7 @@ func (h *AuthHandler) verifyOTP(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "format data tidak valid")
 		return
 	}
-	raw, _, err := h.authSvc.VerifyOTP(r.Context(), body.Email, body.Code)
+	raw, _, err := h.authSvc.VerifyOTP(r.Context(), body.OrganizationSlug, body.Email, body.Code)
 	if err != nil {
 		writeErr(w, http.StatusUnauthorized, err.Error())
 		return
@@ -116,6 +121,64 @@ func (h *AuthHandler) logout(w http.ResponseWriter, r *http.Request) {
 		_ = h.authSvc.Logout(r.Context(), c.Value)
 	}
 	auth.ClearSessionCookie(w, h.cfg.CookieSecure, h.cfg.CookieSameSite)
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+type registerBody struct {
+	BusinessName string `json:"businessName"`
+	BranchName   string `json:"branchName"`
+	OwnerName    string `json:"ownerName"`
+	Email        string `json:"email"`
+	NomorHp      string `json:"nomorHp"`
+	Password     string `json:"password"`
+}
+
+func (h *AuthHandler) register(w http.ResponseWriter, r *http.Request) {
+	var body registerBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	_, raw, _, err := h.authSvc.Register(r.Context(), body.BusinessName, body.BranchName, body.OwnerName, body.Email, body.NomorHp, body.Password)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	maxAge := int(h.cfg.SessionTTL.Seconds())
+	auth.SetSessionCookie(w, raw, h.cfg.CookieSecure, h.cfg.CookieSameSite, maxAge)
+	writeJSON(w, http.StatusCreated, map[string]bool{"ok": true})
+}
+
+func (h *AuthHandler) previewInvitation(w http.ResponseWriter, r *http.Request) {
+	token := r.URL.Query().Get("token")
+	prev, err := h.authSvc.PreviewInvitation(r.Context(), token)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, prev)
+}
+
+type acceptInvitationBody struct {
+	Token    string `json:"token"`
+	Name     string `json:"name"`
+	NomorHp  string `json:"nomorHp"`
+	Password string `json:"password"`
+}
+
+func (h *AuthHandler) acceptInvitation(w http.ResponseWriter, r *http.Request) {
+	var body acceptInvitationBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	raw, _, err := h.authSvc.AcceptInvitation(r.Context(), body.Token, body.Name, body.NomorHp, body.Password)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	maxAge := int(h.cfg.SessionTTL.Seconds())
+	auth.SetSessionCookie(w, raw, h.cfg.CookieSecure, h.cfg.CookieSameSite, maxAge)
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

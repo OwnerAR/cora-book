@@ -42,7 +42,7 @@ func (fakeRepo) BalanceSummaries(context.Context, string) ([]model.BalanceSummar
 func (fakeRepo) DailyReport(context.Context, string, string) (model.DailyReport, error) {
 	return model.DailyReport{}, nil
 }
-func (fakeRepo) GetReportTimezone(context.Context) (string, error) {
+func (fakeRepo) GetReportTimezone(context.Context, string) (string, error) {
 	return "Asia/Jakarta", nil
 }
 func (fakeRepo) BalanceSourceExists(context.Context, string, string) (bool, error) {
@@ -69,14 +69,14 @@ func (fakeRepo) RefundTransaction(context.Context, string, string, string, decim
 func (fakeRepo) RequestTransactionCorrection(context.Context, string, string, string, string, *decimal.Decimal, string) error {
 	return nil
 }
-func (fakeRepo) ReportSummaryByBranchRange(context.Context, time.Time, time.Time) ([]model.ReportSummaryBranch, error) {
+func (fakeRepo) ReportSummaryByBranchRange(context.Context, string, time.Time, time.Time) ([]model.ReportSummaryBranch, error) {
 	return nil, nil
 }
 
 func (fakeRepo) ReportSummaryRange(context.Context, string, time.Time, time.Time) ([]model.ReportSummaryDay, error) {
 	return nil, nil
 }
-func (fakeRepo) ListFeeRecommendations(context.Context) ([]model.FeeRecommendation, error) {
+func (fakeRepo) ListFeeRecommendations(context.Context, string) ([]model.FeeRecommendation, error) {
 	return nil, nil
 }
 func (fakeRepo) GetBalanceSource(context.Context, string, string) (model.BalanceSource, error) {
@@ -128,7 +128,7 @@ func (fakeRepo) HasOpenConsignmentPayableForStock(context.Context, string, strin
 func (fakeRepo) DeleteConsignmentStock(context.Context, string, string) error {
 	return nil
 }
-func (fakeRepo) ListReconciliationOverview(context.Context, time.Time) ([]model.ReconciliationOverviewRow, error) {
+func (fakeRepo) ListReconciliationOverview(context.Context, time.Time, string) ([]model.ReconciliationOverviewRow, error) {
 	return nil, nil
 }
 func (fakeRepo) ListReconciliationBranch(context.Context, string, time.Time) ([]model.ReconciliationAccountRow, error) {
@@ -137,7 +137,7 @@ func (fakeRepo) ListReconciliationBranch(context.Context, string, time.Time) ([]
 func (fakeRepo) UpsertReconciliationStated(context.Context, string, time.Time, string, []model.ReconciliationStatedEntry) error {
 	return nil
 }
-func (fakeRepo) ListStockOpnameOverview(context.Context, time.Time) ([]model.StockOpnameOverviewRow, error) {
+func (fakeRepo) ListStockOpnameOverview(context.Context, time.Time, string) ([]model.StockOpnameOverviewRow, error) {
 	return nil, nil
 }
 func (fakeRepo) ListStockOpnameBranch(context.Context, string, time.Time) ([]model.StockOpnameRow, error) {
@@ -167,7 +167,7 @@ func (fakeRepo) SettleBranchLoan(context.Context, string, string, string, string
 
 func TestCreateTransactionValidation(t *testing.T) {
 	svc := New(fakeRepo{})
-	ctx := auth.WithUser(context.Background(), model.User{CabangID: "branch-1"})
+	ctx := auth.WithUser(context.Background(), model.User{CabangID: "branch-1", OrganizationID: "org-1"})
 
 	_, err := svc.CreateTransaction(ctx, model.CreateTransactionInput{
 		Direction:   "sideways",

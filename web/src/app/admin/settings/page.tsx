@@ -194,11 +194,13 @@ function AdminSettingsContent() {
         onSubmit={saveSmtp}
         className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
       >
-        <h2 className="text-sm font-semibold">SMTP (kirim email OTP)</h2>
+        <h2 className="text-sm font-semibold">SMTP usaha (opsional)</h2>
+        <p className="text-sm text-muted">
+          Kosongkan host untuk memakai SMTP default platform. Dipakai untuk OTP dan email internal usaha.
+        </p>
         <Field label="Host SMTP" htmlFor="smtp-host" hint={a.smtpHostHint}>
           <input
             id="smtp-host"
-            required
             placeholder={a.smtpHostPlaceholder}
             className={inputClassName()}
             value={host}

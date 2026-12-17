@@ -25,7 +25,17 @@ func (r *Repository) SetAppSetting(ctx context.Context, key, value string) error
 	return err
 }
 
-func (r *Repository) GetReportTimezone(ctx context.Context) (string, error) {
+func (r *Repository) GetReportTimezone(ctx context.Context, organizationID string) (string, error) {
+	if organizationID != "" {
+		var v string
+		err := r.pool.QueryRow(ctx, `
+			SELECT value FROM tenant_settings
+			WHERE organization_id = $1::uuid AND key = 'report_timezone'
+		`, organizationID).Scan(&v)
+		if err == nil && v != "" {
+			return v, nil
+		}
+	}
 	v, err := r.GetAppSetting(ctx, "report_timezone")
 	if err != nil {
 		return "", err
@@ -34,4 +44,23 @@ func (r *Repository) GetReportTimezone(ctx context.Context) (string, error) {
 		return reportdate.DefaultTimezone, nil
 	}
 	return v, nil
+}
+
+func (r *Repository) OrganizationIDForBranch(ctx context.Context, branchID string) (string, error) {
+	var id string
+	err := r.pool.QueryRow(ctx, `SELECT organization_id::text FROM branches WHERE id = $1::uuid`, branchID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return id, err
+}
+
+func (r *Repository) SetTenantReportTimezone(ctx context.Context, organizationID, tz string) error {
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO tenant_settings (organization_id, key, value)
+		VALUES ($1::uuid, 'report_timezone', $2)
+		ON CONFLICT (organization_id, key)
+		DO UPDATE SET value = EXCLUDED.value, updated_at = now()
+	`, organizationID, tz)
+	return err
 }

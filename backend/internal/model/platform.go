@@ -1,0 +1,99 @@
+package model
+
+import "time"
+
+type OrganizationSummary struct {
+	ID             string     `json:"id"`
+	Name           string     `json:"name"`
+	Slug           string     `json:"slug"`
+	Status         string     `json:"status"`
+	PlanCode       string     `json:"planCode"`
+	PlanName       string     `json:"planName"`
+	PlanExpiresAt  *time.Time `json:"planExpiresAt,omitempty"`
+	BillingStatus  string     `json:"billingStatus"`
+	BranchCount    int        `json:"branchCount"`
+	UserCount      int        `json:"userCount"`
+	CreatedAt      time.Time  `json:"createdAt"`
+}
+
+type PatchOrganizationInput struct {
+	Status        *string    `json:"status,omitempty"`
+	PlanID        *string    `json:"planId,omitempty"`
+	PlanExpiresAt *time.Time `json:"planExpiresAt,omitempty"`
+	BillingStatus *string    `json:"billingStatus,omitempty"`
+}
+
+type BillingPlan struct {
+	ID           string `json:"id"`
+	Code         string `json:"code"`
+	Name         string `json:"name"`
+	PriceIDR     int64  `json:"priceIdr"`
+	DurationDays int    `json:"durationDays"`
+	MaxBranches  int    `json:"maxBranches"`
+	MaxUsers     int    `json:"maxUsers"`
+	IsActive     bool   `json:"isActive"`
+	SortOrder    int    `json:"sortOrder"`
+}
+
+type BillingPlanInput struct {
+	Code         string `json:"code"`
+	Name         string `json:"name"`
+	PriceIDR     int64  `json:"priceIdr"`
+	DurationDays int    `json:"durationDays"`
+	MaxBranches  int    `json:"maxBranches"`
+	MaxUsers     int    `json:"maxUsers"`
+	IsActive     bool   `json:"isActive"`
+	SortOrder    int    `json:"sortOrder"`
+}
+
+type BillingInvoice struct {
+	ID              string     `json:"id"`
+	OrganizationID  string     `json:"organizationId,omitempty"`
+	OrganizationName string    `json:"organizationName,omitempty"`
+	PlanCode        string     `json:"planCode"`
+	AmountIDR       int64      `json:"amountIdr"`
+	Status          string     `json:"status"`
+	MidtransOrderID string     `json:"midtransOrderId"`
+	PaidAt          *time.Time `json:"paidAt,omitempty"`
+	CreatedAt       time.Time  `json:"createdAt"`
+}
+
+type BillingStatusResponse struct {
+	PlanCode      string     `json:"planCode"`
+	PlanName      string     `json:"planName"`
+	BillingStatus string     `json:"billingStatus"`
+	PlanExpiresAt *time.Time `json:"planExpiresAt,omitempty"`
+	BranchCount   int        `json:"branchCount"`
+	MaxBranches   int        `json:"maxBranches"`
+	UserCount     int        `json:"userCount"`
+	MaxUsers      int        `json:"maxUsers"`
+	WriteBlocked  bool       `json:"writeBlocked"`
+	GraceDays     int        `json:"graceDays"`
+}
+
+type BillingCheckoutResponse struct {
+	InvoiceID  string `json:"invoiceId"`
+	SnapToken  string `json:"snapToken"`
+	ClientKey  string `json:"clientKey"`
+	IsProduction bool `json:"isProduction"`
+}
+
+type PlatformRegistrationSettings struct {
+	PublicRegistrationEnabled bool `json:"publicRegistrationEnabled"`
+}
+
+type PlatformBillingSettings struct {
+	ClientKey         string `json:"clientKey"`
+	HasServerKey      bool   `json:"hasServerKey"`
+	IsProduction      bool   `json:"isProduction"`
+	GraceDays         int    `json:"graceDays"`
+}
+
+type MidtransNotification struct {
+	OrderID           string `json:"order_id"`
+	StatusCode        string `json:"status_code"`
+	GrossAmount       string `json:"gross_amount"`
+	SignatureKey      string `json:"signature_key"`
+	TransactionStatus string `json:"transaction_status"`
+	FraudStatus       string `json:"fraud_status"`
+}

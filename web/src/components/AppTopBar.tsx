@@ -97,7 +97,11 @@ export function AppTopBar({
       {!showCabangPicker && (
         <span className="hidden min-w-0 flex-1 truncate text-sm text-muted md:block">
           {user.cabangName ?? "Cabang"} ·{" "}
-          {user.role === "admin" ? "Admin" : "Kasir"}
+          {user.role === "super_admin"
+            ? "Super admin"
+            : user.role === "admin"
+              ? "Admin usaha"
+              : "Kasir"}
         </span>
       )}
       <div className="ml-auto flex items-center gap-2">

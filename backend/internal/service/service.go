@@ -20,15 +20,15 @@ type Repository interface {
 	CreateSplitInflowTransaction(ctx context.Context, branchID, modalSourceID, inflowSourceID, productType string, buyAmount, fee decimal.Decimal, externalRef, note string) (model.Transaction, error)
 	BalanceSummaries(ctx context.Context, branchID string) ([]model.BalanceSummary, error)
 	DailyReport(ctx context.Context, branchID string, calendarDay string) (model.DailyReport, error)
-	GetReportTimezone(ctx context.Context) (string, error)
+	GetReportTimezone(ctx context.Context, organizationID string) (string, error)
 	BalanceSourceExists(ctx context.Context, branchID, id string) (bool, error)
 	ListBalanceSourcesAdmin(ctx context.Context, branchID string) ([]model.BalanceSourceAdmin, error)
 	SetOpeningBalance(ctx context.Context, branchID, id string, amount decimal.Decimal) error
 	CurrentBalance(ctx context.Context, branchID, sourceID string) (decimal.Decimal, error)
 	ListTransactionsInRange(ctx context.Context, branchID string, from, to time.Time, limit int, includeVoided bool) ([]model.Transaction, error)
 	ReportSummaryRange(ctx context.Context, branchID string, from, to time.Time) ([]model.ReportSummaryDay, error)
-	ReportSummaryByBranchRange(ctx context.Context, from, to time.Time) ([]model.ReportSummaryBranch, error)
-	ListFeeRecommendations(ctx context.Context) ([]model.FeeRecommendation, error)
+	ReportSummaryByBranchRange(ctx context.Context, organizationID string, from, to time.Time) ([]model.ReportSummaryBranch, error)
+	ListFeeRecommendations(ctx context.Context, organizationID string) ([]model.FeeRecommendation, error)
 	GetBalanceSource(ctx context.Context, branchID, id string) (model.BalanceSource, error)
 	CreateBalanceSource(ctx context.Context, branchID, name, kind, provider string) (model.BalanceSource, error)
 	UpdateBalanceSource(ctx context.Context, branchID, id, name, provider string) (model.BalanceSource, error)
@@ -52,10 +52,10 @@ type Repository interface {
 	VoidTransactionGroup(ctx context.Context, branchID, anchorID, userID, reason string) (model.TransactionCorrectionResult, error)
 	RefundTransaction(ctx context.Context, branchID, anchorInID, balanceSourceID string, amount decimal.Decimal, note, reason string) (model.TransactionCorrectionResult, error)
 	RequestTransactionCorrection(ctx context.Context, branchID, transactionID, requesterID, requestType string, refundAmount *decimal.Decimal, reason string) error
-	ListReconciliationOverview(ctx context.Context, asOf time.Time) ([]model.ReconciliationOverviewRow, error)
+	ListReconciliationOverview(ctx context.Context, asOf time.Time, organizationID string) ([]model.ReconciliationOverviewRow, error)
 	ListReconciliationBranch(ctx context.Context, branchID string, asOf time.Time) ([]model.ReconciliationAccountRow, error)
 	UpsertReconciliationStated(ctx context.Context, branchID string, asOf time.Time, userID string, entries []model.ReconciliationStatedEntry) error
-	ListStockOpnameOverview(ctx context.Context, asOf time.Time) ([]model.StockOpnameOverviewRow, error)
+	ListStockOpnameOverview(ctx context.Context, asOf time.Time, organizationID string) ([]model.StockOpnameOverviewRow, error)
 	ListStockOpnameBranch(ctx context.Context, branchID string, asOf time.Time) ([]model.StockOpnameRow, error)
 	UpsertStockOpnameStated(ctx context.Context, branchID string, asOf time.Time, userID string, entries []model.StockOpnameStatedEntry) error
 	SetTargetStockQty(ctx context.Context, branchID, variantID string, targetQty int, note string) error
@@ -122,7 +122,11 @@ func (s *Service) DailyReport(ctx context.Context, calendarDay string) (model.Da
 }
 
 func (s *Service) ReportTimezone(ctx context.Context) (string, error) {
-	return s.repo.GetReportTimezone(ctx)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return "", err
+	}
+	return s.repo.GetReportTimezone(ctx, orgID)
 }
 
 func (s *Service) ProductTypes() []model.ProductType {

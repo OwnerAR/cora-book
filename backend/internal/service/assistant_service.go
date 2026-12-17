@@ -11,7 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/config"
 	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/qora-book/qora-book/backend/internal/repository"
@@ -25,6 +24,7 @@ const (
 
 type AssistantService struct {
 	authRepo   *repository.AuthRepository
+	authSvc    *AuthService
 	cfg        config.Config
 	httpClient *http.Client
 	openAIBase string
@@ -32,9 +32,10 @@ type AssistantService struct {
 	limiter *assistantRateLimiter
 }
 
-func NewAssistantService(authRepo *repository.AuthRepository, cfg config.Config) *AssistantService {
+func NewAssistantService(authRepo *repository.AuthRepository, authSvc *AuthService, cfg config.Config) *AssistantService {
 	return &AssistantService{
 		authRepo:   authRepo,
+		authSvc:    authSvc,
 		cfg:        cfg,
 		httpClient: &http.Client{Timeout: 75 * time.Second},
 		openAIBase: "https://api.openai.com",
@@ -102,38 +103,23 @@ func (s *AssistantService) Chat(ctx context.Context, userID string, req model.As
 }
 
 func (s *AssistantService) isOperational(ctx context.Context) (bool, error) {
-	enabled, keyEnc, _, err := s.authRepo.AssistantFromDB(ctx)
+	orgID, err := organizationFromContext(ctx)
 	if err != nil {
 		return false, err
 	}
-	if !enabled {
-		return false, nil
-	}
-	if keyEnc != "" || s.cfg.OpenAIAPIKey != "" {
-		return true, nil
-	}
-	return false, nil
+	return s.authSvc.assistantOperationalForOrg(ctx, orgID)
 }
 
 func (s *AssistantService) resolveOpenAI(ctx context.Context) (apiKey, modelName string, err error) {
-	_, keyEnc, modelName, err := s.authRepo.AssistantFromDB(ctx)
+	orgID, err := organizationFromContext(ctx)
 	if err != nil {
 		return "", "", err
 	}
-	if modelName == "" {
-		modelName = "gpt-4o-mini"
+	key, modelName, err := s.authSvc.resolveOpenAIForOrg(ctx, orgID)
+	if err != nil {
+		return "", "", fmt.Errorf("API key OpenAI belum dikonfigurasi")
 	}
-	if keyEnc != "" {
-		plain, err := auth.DecryptAESGCM(s.cfg.SettingsEncryptionKey, keyEnc)
-		if err != nil {
-			return "", "", fmt.Errorf("konfigurasi AI tidak valid")
-		}
-		return plain, modelName, nil
-	}
-	if s.cfg.OpenAIAPIKey != "" {
-		return s.cfg.OpenAIAPIKey, modelName, nil
-	}
-	return "", "", fmt.Errorf("API key OpenAI belum dikonfigurasi")
+	return key, modelName, nil
 }
 
 type assistantRateLimiter struct {

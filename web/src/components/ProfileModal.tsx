@@ -101,7 +101,13 @@ export function ProfileModal({
         </div>
         <div className="flex justify-between gap-2 py-1">
           <dt className="text-muted">Peran</dt>
-          <dd>{user.role === "admin" ? "Admin" : "Kasir"}</dd>
+          <dd>{user.role === "admin" ? "Admin usaha" : "Kasir"}</dd>
+          {user.organizationSlug && (
+            <>
+              <dt className="text-muted">Kode usaha (login)</dt>
+              <dd className="font-mono text-sm">{user.organizationSlug}</dd>
+            </>
+          )}
         </div>
       </dl>
 

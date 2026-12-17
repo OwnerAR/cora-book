@@ -1,0 +1,211 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/qora-book/qora-book/backend/internal/auth"
+	"github.com/qora-book/qora-book/backend/internal/config"
+	"github.com/qora-book/qora-book/backend/internal/mailer"
+	"github.com/qora-book/qora-book/backend/internal/model"
+	"github.com/qora-book/qora-book/backend/internal/repository"
+)
+
+type PlatformService struct {
+	authRepo *repository.AuthRepository
+	authSvc  *AuthService
+	cfg      config.Config
+}
+
+func NewPlatformService(authRepo *repository.AuthRepository, authSvc *AuthService, cfg config.Config) *PlatformService {
+	return &PlatformService{authRepo: authRepo, authSvc: authSvc, cfg: cfg}
+}
+
+func (s *PlatformService) BootstrapSuperAdmin(ctx context.Context, token, name, email, phone, password string) (model.User, error) {
+	if s.cfg.SuperAdminBootstrapToken == "" || token != s.cfg.SuperAdminBootstrapToken {
+		return model.User{}, fmt.Errorf("token bootstrap super admin tidak valid")
+	}
+	n, err := s.authRepo.CountSuperAdmins(ctx)
+	if err != nil {
+		return model.User{}, err
+	}
+	if n > 0 {
+		return model.User{}, fmt.Errorf("super admin sudah ada")
+	}
+	if email == "" {
+		email = s.cfg.SuperAdminEmail
+	}
+	if password == "" {
+		password = s.cfg.SuperAdminPassword
+	}
+	if name == "" {
+		name = s.cfg.SuperAdminName
+	}
+	if email == "" || password == "" {
+		return model.User{}, fmt.Errorf("email dan password wajib diisi")
+	}
+	if len(password) < 8 {
+		return model.User{}, fmt.Errorf("password minimal 8 karakter")
+	}
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		return model.User{}, err
+	}
+	return s.authRepo.CreateSuperAdmin(ctx, s.cfg.PlatformOrgSlug, name, email, phone, hash)
+}
+
+func (s *PlatformService) ListOrganizations(ctx context.Context) ([]model.OrganizationSummary, error) {
+	return s.authRepo.ListOrganizations(ctx)
+}
+
+func (s *PlatformService) PatchOrganization(ctx context.Context, id string, in model.PatchOrganizationInput) error {
+	return s.authRepo.PatchOrganization(ctx, id, in)
+}
+
+func (s *PlatformService) ListPlans(ctx context.Context) ([]model.BillingPlan, error) {
+	return s.authRepo.ListBillingPlans(ctx, false)
+}
+
+func (s *PlatformService) SavePlan(ctx context.Context, id string, in model.BillingPlanInput) (model.BillingPlan, error) {
+	in.Code = strings.TrimSpace(strings.ToLower(in.Code))
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Code == "" || in.Name == "" {
+		return model.BillingPlan{}, fmt.Errorf("kode dan nama paket wajib")
+	}
+	return s.authRepo.UpsertBillingPlan(ctx, id, in)
+}
+
+func (s *PlatformService) ListInvoices(ctx context.Context) ([]model.BillingInvoice, error) {
+	return s.authRepo.ListAllInvoices(ctx)
+}
+
+func (s *PlatformService) GetRegistrationSettings(ctx context.Context) (model.PlatformRegistrationSettings, error) {
+	return model.PlatformRegistrationSettings{
+		PublicRegistrationEnabled: publicRegistrationFromDB(ctx, s.authRepo, s.cfg.PublicRegistrationEnabled),
+	}, nil
+}
+
+func (s *PlatformService) SaveRegistrationSettings(ctx context.Context, in model.PlatformRegistrationSettings) error {
+	return s.authRepo.SetSetting(ctx, "public_registration_enabled", boolStr(in.PublicRegistrationEnabled))
+}
+
+func (s *PlatformService) GetBillingSettings(ctx context.Context) (model.PlatformBillingSettings, error) {
+	clientKey, _ := s.authRepo.GetSetting(ctx, "midtrans_client_key")
+	if clientKey == "" {
+		clientKey = s.cfg.MidtransClientKey
+	}
+	enc, _ := s.authRepo.GetSetting(ctx, "midtrans_server_key_enc")
+	prod, _ := s.authRepo.GetSetting(ctx, "midtrans_is_production")
+	return model.PlatformBillingSettings{
+		ClientKey:    clientKey,
+		HasServerKey: enc != "" || s.cfg.MidtransServerKey != "",
+		IsProduction: prod == "true" || s.cfg.MidtransIsProduction,
+		GraceDays:    billingGraceDays(ctx, s.authRepo),
+	}, nil
+}
+
+func (s *PlatformService) SaveBillingSettings(ctx context.Context, clientKey, serverKey string, isProduction bool, graceDays int) error {
+	if clientKey != "" {
+		if err := s.authRepo.SetSetting(ctx, "midtrans_client_key", clientKey); err != nil {
+			return err
+		}
+	}
+	if serverKey != "" {
+		enc, err := auth.EncryptAESGCM(s.cfg.SettingsEncryptionKey, serverKey)
+		if err != nil {
+			return err
+		}
+		if err := s.authRepo.SetSetting(ctx, "midtrans_server_key_enc", enc); err != nil {
+			return err
+		}
+	}
+	if err := s.authRepo.SetSetting(ctx, "midtrans_is_production", boolStr(isProduction)); err != nil {
+		return err
+	}
+	if graceDays > 0 {
+		return s.authRepo.SetSetting(ctx, "billing_grace_days", fmt.Sprintf("%d", graceDays))
+	}
+	return nil
+}
+
+func (s *PlatformService) GetSMTPPublic(ctx context.Context) (model.SMTPSettingsPublic, error) {
+	return s.platformSMTPPublic(ctx)
+}
+
+func (s *PlatformService) SaveSMTP(ctx context.Context, in model.SMTPSettings) error {
+	if in.Host == "" || in.Port <= 0 || in.FromEmail == "" {
+		return fmt.Errorf("host, port, dan email pengirim wajib diisi")
+	}
+	passEnc := ""
+	if in.Password != "" {
+		enc, err := auth.EncryptAESGCM(s.cfg.SettingsEncryptionKey, in.Password)
+		if err != nil {
+			return err
+		}
+		passEnc = enc
+	} else {
+		_, _, oldEnc, _, _, _, _, _ := s.authRepo.SmtpFromDB(ctx)
+		passEnc = oldEnc
+	}
+	return s.authRepo.SaveSMTP(ctx, in.Host, in.Port, in.Username, passEnc, in.FromEmail, in.FromName, in.UseTLS)
+}
+
+func (s *PlatformService) GetAssistantPublic(ctx context.Context) (model.AssistantSettingsPublic, error) {
+	enabled, keyEnc, modelName, err := s.authRepo.AssistantFromDB(ctx)
+	if err != nil {
+		return model.AssistantSettingsPublic{}, err
+	}
+	if modelName == "" {
+		modelName = "gpt-4o-mini"
+	}
+	return model.AssistantSettingsPublic{
+		Enabled: enabled, HasAPIKey: keyEnc != "" || s.cfg.OpenAIAPIKey != "", Model: modelName,
+	}, nil
+}
+
+func (s *PlatformService) SaveAssistant(ctx context.Context, in model.AssistantSettings) error {
+	admin := NewAdminService(s.authRepo, nil, s.authSvc, nil, s.cfg)
+	return admin.SavePlatformAssistant(ctx, in)
+}
+
+func (s *PlatformService) TestSMTP(ctx context.Context, toEmail string) error {
+	mcfg, err := s.authSvc.resolvePlatformMailer(ctx)
+	if err != nil || !mcfg.Valid() {
+		return fmt.Errorf("SMTP belum lengkap")
+	}
+	return mailer.SendTest(mcfg, toEmail)
+}
+
+func (s *PlatformService) platformSMTPPublic(ctx context.Context) (model.SMTPSettingsPublic, error) {
+	host, user, passEnc, fromEmail, fromName, port, useTLS, err := s.authRepo.SmtpFromDB(ctx)
+	if err != nil {
+		return model.SMTPSettingsPublic{}, err
+	}
+	if host == "" {
+		return model.SMTPSettingsPublic{
+			Host: s.cfg.SMTPHost, Port: s.cfg.SMTPPort, Username: s.cfg.SMTPUsername,
+			HasPassword: s.cfg.SMTPPassword != "", FromEmail: s.cfg.SMTPFromEmail,
+			FromName: s.cfg.SMTPFromName, UseTLS: s.cfg.SMTPUseTLS,
+		}, nil
+	}
+	return model.SMTPSettingsPublic{
+		Host: host, Port: port, Username: user, HasPassword: passEnc != "",
+		FromEmail: fromEmail, FromName: fromName, UseTLS: useTLS,
+	}, nil
+}
+
+func (s *PlatformService) resolveMidtransServerKey(ctx context.Context) (string, bool, error) {
+	enc, _ := s.authRepo.GetSetting(ctx, "midtrans_server_key_enc")
+	prod, _ := s.authRepo.GetSetting(ctx, "midtrans_is_production")
+	key := s.cfg.MidtransServerKey
+	if enc != "" {
+		plain, err := auth.DecryptAESGCM(s.cfg.SettingsEncryptionKey, enc)
+		if err != nil {
+			return "", false, err
+		}
+		key = plain
+	}
+	isProd := prod == "true" || s.cfg.MidtransIsProduction
+	return key, isProd, nil
+}

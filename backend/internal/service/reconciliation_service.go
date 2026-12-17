@@ -27,7 +27,11 @@ func (s *Service) ReconciliationOverview(ctx context.Context, asOfStr string) ([
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListReconciliationOverview(ctx, asOf)
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.ListReconciliationOverview(ctx, asOf, orgID)
 }
 
 func (s *Service) ReconciliationBranch(ctx context.Context, branchID, asOfStr string) ([]model.ReconciliationAccountRow, error) {
