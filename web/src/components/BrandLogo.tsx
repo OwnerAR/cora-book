@@ -34,7 +34,7 @@ export function BrandLogo({
         src="/brand/logo.svg"
         alt="Qora Book"
         className={cn(imgClass, "dark:hidden")}
-        width={120}
+        width={168}
         height={40}
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -43,7 +43,7 @@ export function BrandLogo({
         alt=""
         aria-hidden
         className={cn(imgClass, "hidden dark:block")}
-        width={120}
+        width={168}
         height={40}
       />
     </span>

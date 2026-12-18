@@ -1,6 +1,6 @@
 <!-- Wordmark untuk dark mode -->
-<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40" role="img" aria-label="Qora Book">
-  <rect width="40" height="40" rx="8" fill="#17171B" stroke="#3A3424" stroke-width="1"/>
-  <text x="20" y="26" text-anchor="middle" fill="#D4AF37" font-family="system-ui,sans-serif" font-size="14" font-weight="700">QB</text>
-  <text x="48" y="25" fill="#F4F1EA" font-family="system-ui,sans-serif" font-size="15" font-weight="700">Qora Book</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="40" viewBox="0 0 168 40" role="img" aria-label="Qora Book">
+  <rect width="40" height="40" rx="8" fill="#465FFF"/>
+  <text x="20" y="26" text-anchor="middle" fill="#FFFFFF" font-family="system-ui,sans-serif" font-size="14" font-weight="700">QB</text>
+  <text x="48" y="25" fill="#F9FAFB" font-family="system-ui,sans-serif" font-size="15" font-weight="700">Qora Book</text>
 </svg>

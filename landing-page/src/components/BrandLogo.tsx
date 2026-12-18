@@ -9,7 +9,7 @@ export function BrandLogo({ className = "h-8 w-auto max-w-[10rem]" }: BrandLogoP
   return (
     <span className="inline-flex max-w-full">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/logo.svg" alt="Qora Book" className={imgClass} width={120} height={40} />
+      <img src="/brand/logo.svg" alt="Qora Book" className={imgClass} width={168} height={40} />
     </span>
   );
 }
