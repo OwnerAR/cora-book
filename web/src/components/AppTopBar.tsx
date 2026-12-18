@@ -157,7 +157,7 @@ export function AppTopBar({
           className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-hover"
           onClick={() => setMenuOpen((v) => !v)}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-medium text-primary-foreground">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-sm font-medium text-brand">
             {user.nama.charAt(0).toUpperCase()}
           </span>
           <span className="hidden max-w-[10rem] truncate text-sm font-medium text-foreground sm:block">

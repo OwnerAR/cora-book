@@ -4,38 +4,39 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #faf8f5;
-  --foreground: #18181b;
+  --background: #f9fafb;
+  --foreground: #101828;
   --surface: #ffffff;
-  --border: #e5e0d6;
-  --muted: #6e6a63;
-  --hover: #f0ebe3;
-  --brand-primary: #d4af37;
-  --brand-primary-hover: #9a7415;
-  --brand-subtle: #f7f2e6;
-  --brand-subtle-border: #e8dcc4;
+  --border: #e4e7ec;
+  --muted: #667085;
+  --hover: #f2f4f7;
+  --brand-primary: #465fff;
+  --brand-primary-hover: #3641f5;
+  --brand-subtle: #ecf3ff;
+  --brand-subtle-border: #c2d6ff;
   --brand-success: #0d9b6c;
   --brand-success-muted: #f1fbf7;
   --brand-success-border: #b8e6d5;
-  --brand-info: #3d6b9e;
+  --brand-info: #2e6bb8;
   --brand-info-muted: #eef4fa;
   --brand-info-border: #c5d9eb;
   --primary: var(--brand-primary);
-  --primary-foreground: #18181b;
+  --primary-foreground: #ffffff;
+  --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.1), 0 1px 2px rgba(16, 24, 40, 0.06);
   --radius: 0.6875rem;
 }
 
 .dark {
-  --background: #0c0c0e;
-  --foreground: #f4f1ea;
-  --surface: #17171b;
-  --border: #2c2c32;
-  --muted: #b8b2a8;
-  --hover: #1f1f24;
-  --brand-primary: #d4af37;
-  --brand-primary-hover: #c9a227;
-  --brand-subtle: #1c1a14;
-  --brand-subtle-border: #3a3424;
+  --background: #111827;
+  --foreground: #f9fafb;
+  --surface: #1f2937;
+  --border: #344054;
+  --muted: #98a2b3;
+  --hover: rgba(255, 255, 255, 0.05);
+  --brand-primary: #7592ff;
+  --brand-primary-hover: #5b6fff;
+  --brand-subtle: rgba(70, 95, 255, 0.12);
+  --brand-subtle-border: rgba(70, 95, 255, 0.25);
   --brand-success: #5ee9b5;
   --brand-success-muted: #0d2818;
   --brand-success-border: #1a4d35;
@@ -43,7 +44,8 @@
   --brand-info-muted: #121820;
   --brand-info-border: #2a3d4f;
   --primary: var(--brand-primary);
-  --primary-foreground: #0c0c0e;
+  --primary-foreground: #ffffff;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.15);
 }
 
 @theme inline {
@@ -65,6 +67,7 @@
   --color-info-border: var(--brand-info-border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --shadow-card: var(--shadow-card);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);

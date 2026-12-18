@@ -81,7 +81,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background px-4">
       <div className="flex flex-1 items-center justify-center">
-        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-sm">
+        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
           <div className="mb-4 flex w-full justify-center px-1">
             <div className="w-full max-w-[12.5rem]">
               <BrandLogo className="mx-auto h-10 max-h-10 w-full" align="center" />

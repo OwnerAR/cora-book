@@ -59,7 +59,7 @@ export default function DaftarPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background px-4">
       <div className="flex flex-1 items-center justify-center py-8">
-        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-sm">
+        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
           <div className="mb-4 flex justify-center">
             <BrandLogo className="h-10 w-full max-w-[12.5rem]" align="center" />
           </div>

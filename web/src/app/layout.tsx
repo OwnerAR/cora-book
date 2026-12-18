@@ -3,7 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const themeBootScript = `(function(){try{var k="qora-theme",t=localStorage.getItem(k);if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}})();`;
+// Default terang untuk kenyamanan mata operator; dark hanya jika user memilih di toggle.
+const themeBootScript = `(function(){try{var k="qora-theme",t=localStorage.getItem(k);if(t==="dark")document.documentElement.classList.add("dark")}catch(e){}})();`;
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

@@ -168,7 +168,7 @@ function NavSection({
                 "relative flex items-center rounded-lg py-2.5 transition-colors",
                 collapsed ? "justify-center px-2" : "gap-3 px-3",
                 active
-                  ? "bg-brand font-medium text-primary-foreground"
+                  ? "bg-brand-subtle font-medium text-brand"
                   : "text-foreground hover:bg-hover",
               )}
             >
@@ -176,7 +176,7 @@ function NavSection({
                 <Icon
                   className={cn(
                     "h-5 w-5 shrink-0",
-                    active ? "text-white" : "text-muted",
+                    active ? "text-brand" : "text-muted",
                   )}
                 />
                 {collapsed && showUnread && (
@@ -191,7 +191,7 @@ function NavSection({
                 <span
                   className={cn(
                     "ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white",
-                    active && "ring-1 ring-white/40",
+                    active && "ring-1 ring-brand-subtle-border",
                   )}
                   aria-label={`${unreadCount} notifikasi belum dibaca`}
                 >
