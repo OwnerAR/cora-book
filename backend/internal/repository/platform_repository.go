@@ -112,7 +112,11 @@ func (r *AuthRepository) PatchOrganization(ctx context.Context, id string, in mo
 			return err
 		}
 	}
-	if in.PlanExpiresAt != nil {
+	if in.ClearPlanExpiresAt != nil && *in.ClearPlanExpiresAt {
+		if _, err := tx.Exec(ctx, `UPDATE organizations SET plan_expires_at = NULL WHERE id = $1::uuid`, id); err != nil {
+			return err
+		}
+	} else if in.PlanExpiresAt != nil {
 		if _, err := tx.Exec(ctx, `UPDATE organizations SET plan_expires_at = $2 WHERE id = $1::uuid`, id, *in.PlanExpiresAt); err != nil {
 			return err
 		}

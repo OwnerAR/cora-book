@@ -37,7 +37,7 @@ export function Pricing({ plans, publicRegistrationEnabled }: Props) {
                 className={cn(
                   "flex flex-col rounded-xl border bg-surface p-6 shadow-sm",
                   index === highlightIndex
-                    ? "border-brand ring-2 ring-brand/20"
+                    ? "border-brand-subtle-border bg-brand-subtle/40 ring-1 ring-brand-subtle-border"
                     : "border-border",
                 )}
               >

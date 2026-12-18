@@ -60,7 +60,50 @@ func (s *PlatformService) ListOrganizations(ctx context.Context) ([]model.Organi
 }
 
 func (s *PlatformService) PatchOrganization(ctx context.Context, id string, in model.PatchOrganizationInput) error {
-	return s.authRepo.PatchOrganization(ctx, id, in)
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return fmt.Errorf("usaha tidak ditemukan")
+	}
+	patch := in
+	if in.PlanID != nil {
+		planID := strings.TrimSpace(*in.PlanID)
+		if planID == "" {
+			return fmt.Errorf("paket tidak valid")
+		}
+		plan, err := s.authRepo.GetBillingPlanByID(ctx, planID)
+		if err != nil {
+			return fmt.Errorf("paket tidak ditemukan")
+		}
+		patch.PlanID = &planID
+		skipAutoExpires := in.ClearPlanExpiresAt != nil && *in.ClearPlanExpiresAt
+		if in.PlanExpiresAt == nil && !skipAutoExpires {
+			patch = applyOrganizationPatchDefaults(patch, &plan)
+		}
+	}
+	if in.Status != nil {
+		st := strings.TrimSpace(*in.Status)
+		if st != "active" && st != "suspended" {
+			return fmt.Errorf("status usaha tidak valid")
+		}
+		patch.Status = &st
+	}
+	if in.BillingStatus != nil {
+		bs := strings.TrimSpace(*in.BillingStatus)
+		switch bs {
+		case "trialing", "active", "past_due", "cancelled":
+			patch.BillingStatus = &bs
+		default:
+			return fmt.Errorf("status tagihan tidak valid")
+		}
+	}
+	if in.PlanExpiresAt != nil {
+		t := in.PlanExpiresAt.UTC()
+		patch.PlanExpiresAt = &t
+	}
+	if in.ClearPlanExpiresAt != nil {
+		patch.ClearPlanExpiresAt = in.ClearPlanExpiresAt
+	}
+	return s.authRepo.PatchOrganization(ctx, id, patch)
 }
 
 func (s *PlatformService) ListPlans(ctx context.Context) ([]model.BillingPlan, error) {

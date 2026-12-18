@@ -10,7 +10,7 @@ type Props = {
 export function Hero({ publicRegistrationEnabled }: Props) {
   return (
     <section className="relative overflow-hidden border-b border-border bg-surface">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(13,31,67,0.12),transparent)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(42,69,112,0.06),transparent)]" />
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:py-24">
         <div>
           <p className="text-sm font-medium text-brand">{copy.hero.eyebrow}</p>
@@ -47,9 +47,9 @@ function HeroPreview() {
       className="rounded-2xl border border-border bg-background p-4 shadow-lg"
       aria-hidden
     >
-      <div className="rounded-xl bg-brand p-4 text-primary-foreground">
-        <p className="text-xs opacity-80">Sisa saldo hari ini</p>
-        <p className="mt-1 text-2xl font-semibold">Rp 4.250.000</p>
+      <div className="rounded-xl border border-brand-subtle-border bg-brand-subtle p-4">
+        <p className="text-xs text-muted">Sisa saldo hari ini</p>
+        <p className="mt-1 text-2xl font-semibold text-brand">Rp 4.250.000</p>
       </div>
       <ul className="mt-3 space-y-2 text-sm">
         <li className="flex justify-between rounded-lg bg-hover px-3 py-2">

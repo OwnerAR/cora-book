@@ -23,10 +23,11 @@ type OrganizationSummary struct {
 }
 
 type PatchOrganizationInput struct {
-	Status        *string    `json:"status,omitempty"`
-	PlanID        *string    `json:"planId,omitempty"`
-	PlanExpiresAt *time.Time `json:"planExpiresAt,omitempty"`
-	BillingStatus *string    `json:"billingStatus,omitempty"`
+	Status               *string    `json:"status,omitempty"`
+	PlanID               *string    `json:"planId,omitempty"`
+	PlanExpiresAt        *time.Time `json:"planExpiresAt,omitempty"`
+	ClearPlanExpiresAt   *bool      `json:"clearPlanExpiresAt,omitempty"`
+	BillingStatus        *string    `json:"billingStatus,omitempty"`
 }
 
 type BillingPlan struct {

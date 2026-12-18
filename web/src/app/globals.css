@@ -4,14 +4,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f4f4f5;
-  --foreground: #111926;
+  --background: #f8f9fb;
+  --foreground: #1a2332;
   --surface: #ffffff;
-  --border: #e4e4e7;
-  --muted: #71717a;
-  --hover: #f4f4f5;
-  --brand-primary: #0d1f43;
-  --brand-primary-hover: #111926;
+  --border: #e8ebf0;
+  --muted: #6b7280;
+  --hover: #f1f3f7;
+  --brand-primary: #2a4570;
+  --brand-primary-hover: #223a5c;
+  --brand-subtle: #eef2f8;
+  --brand-subtle-border: #d8e0ed;
   --brand-success: #0d9b6c;
   --brand-success-muted: #f1fbf7;
   --brand-success-border: #b8e6d5;
@@ -20,7 +22,7 @@
   --brand-info-border: #bfdbfe;
   --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
-  --radius: 0.5rem;
+  --radius: 0.6875rem;
 }
 
 .dark {
@@ -30,8 +32,10 @@
   --border: #2d3748;
   --muted: #b0b8c4;
   --hover: #1e2633;
-  --brand-primary: #8ba3d9;
-  --brand-primary-hover: #a3b8e6;
+  --brand-primary: #9bb0dc;
+  --brand-primary-hover: #b3c5e8;
+  --brand-subtle: #1a2438;
+  --brand-subtle-border: #2d3d5c;
   --brand-success: #5ee9b5;
   --brand-success-muted: #0d2818;
   --brand-success-border: #1a4d35;
@@ -51,6 +55,8 @@
   --color-hover: var(--hover);
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-primary-hover);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-subtle-border: var(--brand-subtle-border);
   --color-success: var(--brand-success);
   --color-success-muted: var(--brand-success-muted);
   --color-success-border: var(--brand-success-border);

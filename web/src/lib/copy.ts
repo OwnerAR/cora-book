@@ -342,6 +342,36 @@ export const copy = {
     receiveFuelNoCash:
       "Belum ada akun Kas untuk cabang ini. Tambah di menu Daftar akun / Saldo dulu.",
   },
+  platform: {
+    tenants: {
+      pageSubtitle: "Kelola usaha konter yang terdaftar",
+      colBusiness: "Usaha",
+      colCode: "Kode",
+      colPlan: "Paket",
+      colBranches: "Cabang",
+      colUsers: "Pengguna",
+      colStatus: "Status",
+      colActions: "Aksi",
+      statusActive: "Aktif",
+      statusSuspended: "Ditangguhkan",
+      billingActive: "Aktif",
+      billingTrialing: "Uji coba",
+      billingPastDue: "Jatuh tempo",
+      billingCancelled: "Dibatalkan",
+      btnAssignPlan: "Atur paket",
+      btnSuspend: "Tangguhkan",
+      btnActivate: "Aktifkan",
+      suspendConfirm: "Tangguhkan usaha ini? Pengguna tidak bisa masuk sampai diaktifkan lagi.",
+      planModalTitle: "Atur paket usaha",
+      planLabel: "Paket",
+      planExpiresLabel: "Berlaku sampai",
+      planExpiresHint:
+        "Opsional. Kosongkan untuk paket gratis atau tanpa batas. Jika kosong pada paket berbayar, sistem menghitung dari durasi paket.",
+      billingStatusLabel: "Status tagihan",
+      savePlan: "Simpan paket",
+      planSaved: "Paket usaha diperbarui",
+    },
+  },
 } as const;
 
 export function productTypeHint(value: string): string {

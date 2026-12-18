@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f4f5;
-  --foreground: #111926;
+  --background: #f8f9fb;
+  --foreground: #1a2332;
   --surface: #ffffff;
-  --border: #e4e4e7;
-  --muted: #71717a;
-  --hover: #f4f4f5;
-  --brand-primary: #0d1f43;
-  --brand-primary-hover: #111926;
+  --border: #e8ebf0;
+  --muted: #6b7280;
+  --hover: #f1f3f7;
+  --brand-primary: #2a4570;
+  --brand-primary-hover: #223a5c;
+  --brand-subtle: #eef2f8;
+  --brand-subtle-border: #d8e0ed;
   --brand-success: #0d9b6c;
-  --brand-info: #2563eb;
+  --brand-info: #3b6fb8;
   --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
-  --radius: 0.5rem;
+  --radius: 0.6875rem;
 }
 
 @theme inline {
@@ -25,6 +27,8 @@
   --color-hover: var(--hover);
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-primary-hover);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-subtle-border: var(--brand-subtle-border);
   --color-success: var(--brand-success);
   --color-info: var(--brand-info);
   --color-primary: var(--primary);

@@ -861,6 +861,7 @@ export const patchPlatformOrganization = (
     planId?: string;
     billingStatus?: string;
     planExpiresAt?: string | null;
+    clearPlanExpiresAt?: boolean;
   },
 ) =>
   api<void>(`/api/platform/organizations/${id}`, {
