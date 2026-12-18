@@ -37,12 +37,30 @@ func (s *BillingService) Status(ctx context.Context) (model.BillingStatusRespons
 	branches, _ := s.authRepo.CountOrgBranches(ctx, orgID)
 	users, _ := s.authRepo.CountOrgUsers(ctx, orgID)
 	blocked, _ := s.WriteBlocked(ctx, orgID)
+	payReady, _ := s.onlinePaymentEnabled(ctx)
 	return model.BillingStatusResponse{
 		PlanCode: code, PlanName: name, BillingStatus: billingStatus,
 		PlanExpiresAt: expiresAt, BranchCount: branches, MaxBranches: maxBranches,
 		UserCount: users, MaxUsers: maxUsers, WriteBlocked: blocked,
 		GraceDays: billingGraceDays(ctx, s.authRepo),
+		OnlinePaymentEnabled: payReady,
 	}, nil
+}
+
+func (s *BillingService) midtransClientKey(ctx context.Context) string {
+	clientKey, _ := s.authRepo.GetSetting(ctx, "midtrans_client_key")
+	if clientKey == "" {
+		clientKey = s.cfg.MidtransClientKey
+	}
+	return clientKey
+}
+
+func (s *BillingService) onlinePaymentEnabled(ctx context.Context) (bool, error) {
+	serverKey, _, err := s.platform.resolveMidtransServerKey(ctx)
+	if err != nil {
+		return false, err
+	}
+	return billing.PaymentReady(serverKey, s.midtransClientKey(ctx)), nil
 }
 
 func (s *BillingService) ListPlans(ctx context.Context) ([]model.BillingPlan, error) {
@@ -81,12 +99,20 @@ func (s *BillingService) Checkout(ctx context.Context, planCode string) (model.B
 	if !plan.IsActive || plan.PriceIDR <= 0 {
 		return model.BillingCheckoutResponse{}, fmt.Errorf("paket tidak dapat dibeli")
 	}
-	orderID := fmt.Sprintf("QB-%d", time.Now().UnixNano())
-	invID, err := s.authRepo.CreateBillingInvoice(ctx, orgID, plan.ID, plan.PriceIDR, orderID)
+	payReady, err := s.onlinePaymentEnabled(ctx)
 	if err != nil {
 		return model.BillingCheckoutResponse{}, err
 	}
+	if !payReady {
+		return model.BillingCheckoutResponse{}, ErrOnlinePaymentUnavailable
+	}
 	serverKey, isProd, err := s.platform.resolveMidtransServerKey(ctx)
+	if err != nil {
+		return model.BillingCheckoutResponse{}, err
+	}
+	clientKey := s.midtransClientKey(ctx)
+	orderID := fmt.Sprintf("QB-%d", time.Now().UnixNano())
+	invID, err := s.authRepo.CreateBillingInvoice(ctx, orgID, plan.ID, plan.PriceIDR, orderID)
 	if err != nil {
 		return model.BillingCheckoutResponse{}, err
 	}
@@ -95,10 +121,6 @@ func (s *BillingService) Checkout(ctx context.Context, planCode string) (model.B
 		return model.BillingCheckoutResponse{}, err
 	}
 	_ = s.authRepo.SetInvoiceSnapToken(ctx, invID, token)
-	clientKey, _ := s.authRepo.GetSetting(ctx, "midtrans_client_key")
-	if clientKey == "" {
-		clientKey = s.cfg.MidtransClientKey
-	}
 	return model.BillingCheckoutResponse{
 		InvoiceID: invID, SnapToken: token, ClientKey: clientKey, IsProduction: isProd,
 	}, nil

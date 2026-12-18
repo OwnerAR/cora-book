@@ -107,6 +107,7 @@ export type BillingStatus = {
   maxUsers: number;
   writeBlocked: boolean;
   graceDays: number;
+  onlinePaymentEnabled: boolean;
 };
 
 export type BillingInvoice = {

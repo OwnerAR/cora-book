@@ -128,7 +128,7 @@ curl -X POST http://localhost:8080/api/platform/bootstrap \
 
 Login di `/login` dengan **kode usaha `qora-platform`**. Kelola tenant di `/platform`.
 
-**Midtrans:** isi kunci di Pengaturan platform; set URL notifikasi ke `https://<api>/api/billing/midtrans/notification`.
+**Midtrans:** isi kunci di Pengaturan platform (`/platform/settings`); set URL notifikasi ke `https://<api>/api/billing/midtrans/notification`. Admin tenant tidak bisa checkout sampai kunci server dan client terisi — halaman Paket & tagihan menampilkan info, bukan error teknis.
 
 ## API utama
 

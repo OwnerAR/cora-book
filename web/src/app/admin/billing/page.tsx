@@ -18,7 +18,23 @@ import {
   getMe,
 } from "@/lib/api";
 import type { BillingInvoice, BillingPlan, BillingStatus } from "@/lib/types";
+import { copy } from "@/lib/copy";
 import { useAsyncMount } from "@/lib/useAsyncMount";
+
+const b = copy.admin;
+
+function checkoutUserMessage(err: unknown): string {
+  const msg = err instanceof Error ? err.message : "";
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes("midtrans") ||
+    lower.includes("kunci server") ||
+    lower.includes("signature")
+  ) {
+    return b.billingCheckoutErrorGeneric;
+  }
+  return msg || b.billingCheckoutErrorGeneric;
+}
 
 declare global {
   interface Window {
@@ -76,9 +92,11 @@ function BillingContent() {
       };
       tryPay();
     } catch (e) {
-      flash.showError(e instanceof Error ? e.message : "Gagal checkout");
+      flash.showError(checkoutUserMessage(e));
     }
   }
+
+  const payOnline = status?.onlinePaymentEnabled ?? false;
 
   return (
     <AppPage>
@@ -91,6 +109,11 @@ function BillingContent() {
           Paket kedaluwarsa — perpanjang untuk mencatat transaksi lagi (grace{" "}
           {status.graceDays} hari).
         </Alert>
+      )}
+      {status && !payOnline && (
+        <div className="mb-4">
+          <Alert variant="info">{b.billingOnlinePaymentDisabled}</Alert>
+        </div>
       )}
       {status && (
         <dl className="mb-6 grid gap-2 rounded-lg border border-border bg-surface p-4 text-sm sm:grid-cols-2">
@@ -130,8 +153,13 @@ function BillingContent() {
             <span>
               {p.name} — {formatRupiah(p.priceIdr)} / {p.durationDays} hari
             </span>
-            <Button type="button" size="sm" onClick={() => void checkout(p.code)}>
-              Bayar via Midtrans
+            <Button
+              type="button"
+              size="sm"
+              disabled={!payOnline}
+              onClick={() => void checkout(p.code)}
+            >
+              {payOnline ? b.billingPayButton : b.billingPayButtonDisabled}
             </Button>
           </li>
         ))}

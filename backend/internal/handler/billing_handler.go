@@ -66,7 +66,8 @@ func (h *BillingHandler) checkout(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := h.billing.Checkout(r.Context(), body.PlanCode)
 	if err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
+		msg, status := service.CheckoutHTTPError(err)
+		writeErr(w, status, msg)
 		return
 	}
 	writeJSON(w, http.StatusOK, res)

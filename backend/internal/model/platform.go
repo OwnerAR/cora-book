@@ -89,16 +89,17 @@ type BillingInvoice struct {
 }
 
 type BillingStatusResponse struct {
-	PlanCode      string     `json:"planCode"`
-	PlanName      string     `json:"planName"`
-	BillingStatus string     `json:"billingStatus"`
-	PlanExpiresAt *time.Time `json:"planExpiresAt,omitempty"`
-	BranchCount   int        `json:"branchCount"`
-	MaxBranches   int        `json:"maxBranches"`
-	UserCount     int        `json:"userCount"`
-	MaxUsers      int        `json:"maxUsers"`
-	WriteBlocked  bool       `json:"writeBlocked"`
-	GraceDays     int        `json:"graceDays"`
+	PlanCode               string     `json:"planCode"`
+	PlanName               string     `json:"planName"`
+	BillingStatus          string     `json:"billingStatus"`
+	PlanExpiresAt          *time.Time `json:"planExpiresAt,omitempty"`
+	BranchCount            int        `json:"branchCount"`
+	MaxBranches            int        `json:"maxBranches"`
+	UserCount              int        `json:"userCount"`
+	MaxUsers               int        `json:"maxUsers"`
+	WriteBlocked           bool       `json:"writeBlocked"`
+	GraceDays              int        `json:"graceDays"`
+	OnlinePaymentEnabled   bool       `json:"onlinePaymentEnabled"`
 }
 
 type BillingCheckoutResponse struct {

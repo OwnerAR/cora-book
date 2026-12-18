@@ -270,6 +270,12 @@ export const copy = {
     reportTimezoneLabel: "Zona waktu laporan",
     reportTimezoneFieldHint:
       "Hari ini dan ringkasan per hari memotong transaksi menurut kalender zona ini (bukan UTC browser).",
+    billingOnlinePaymentDisabled:
+      "Pembayaran online belum aktif di server ini. Hubungi penyedia Qora Book untuk memperpanjang atau upgrade paket.",
+    billingPayButton: "Bayar via Midtrans",
+    billingPayButtonDisabled: "Sementara tidak tersedia",
+    billingCheckoutErrorGeneric:
+      "Pembayaran tidak dapat diproses. Coba lagi nanti atau hubungi penyedia layanan Anda.",
     reportTimezoneSectionTitle: "Laporan & zona waktu",
     laporanTotalInHint:
       "Jumlah kolom nominal masuk (belum termasuk komisi di kolom fee). Untuk arus kas ke akun, lihat dampak saldo per baris.",
