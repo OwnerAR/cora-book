@@ -8,7 +8,7 @@ import {
   Field,
   inputClassName,
   selectClassName,
-} from "@/components/ui/Field";
+} from "@/components/ui/qora-field";
 import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";

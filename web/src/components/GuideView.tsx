@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
-import { Alert } from "@/components/ui/Alert";
+import { Alert } from "@/components/ui/qora-alert";
 import { guide, type GuideSection } from "@/lib/guide";
 
 function SectionBlock({ section }: { section: GuideSection }) {

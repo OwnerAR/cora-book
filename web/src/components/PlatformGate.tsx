@@ -2,11 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AppSidebar } from "@/components/AppSidebar";
-import { AppTopBar } from "@/components/AppTopBar";
-import { AppFooter } from "@/components/AppFooter";
 import { FlashProvider } from "@/components/flash/FlashProvider";
-import { SidebarProvider } from "@/components/layout/SidebarProvider";
+import { QoraAdminLayout } from "@/components/layout/QoraAdminLayout";
 import { ProfileModal } from "@/components/ProfileModal";
 import { RealtimeProvider } from "@/components/realtime/RealtimeProvider";
 import { AssistantProvider } from "@/components/assistant/AssistantProvider";
@@ -42,28 +39,27 @@ export function PlatformGate({ children }: { children: React.ReactNode }) {
   }
 
   if (loading) {
-    return <p className="py-12 text-center text-muted">Memuat panel platform…</p>;
+    return (
+      <p className="py-12 text-center text-gray-500 dark:text-gray-400">
+        Memuat panel platform…
+      </p>
+    );
   }
   if (!user) return null;
 
   return (
-    <SidebarProvider>
-      <FlashProvider>
-        <RealtimeProvider user={user}>
-          <AssistantProvider>
-        <div className="flex h-screen overflow-hidden bg-background">
-          <AppSidebar user={user} />
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <AppTopBar
-              user={user}
-              cabangOptions={[]}
-              onCabangChange={() => {}}
-              onOpenProfile={() => setProfileOpen(true)}
-              onLogout={() => void onLogout()}
-            />
-            <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
-            <AppFooter />
-          </div>
+    <FlashProvider>
+      <RealtimeProvider user={user}>
+        <AssistantProvider>
+          <QoraAdminLayout
+            user={user}
+            cabangOptions={[]}
+            onCabangChange={() => {}}
+            onOpenProfile={() => setProfileOpen(true)}
+            onLogout={() => void onLogout()}
+          >
+            {children}
+          </QoraAdminLayout>
           {profileOpen && (
             <ProfileModal
               open
@@ -72,10 +68,8 @@ export function PlatformGate({ children }: { children: React.ReactNode }) {
               onUserUpdated={(u) => setUser(u)}
             />
           )}
-        </div>
-          </AssistantProvider>
-        </RealtimeProvider>
-      </FlashProvider>
-    </SidebarProvider>
+        </AssistantProvider>
+      </RealtimeProvider>
+    </FlashProvider>
   );
 }

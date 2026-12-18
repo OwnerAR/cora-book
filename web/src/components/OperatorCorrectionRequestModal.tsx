@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useFlash } from "@/components/flash/FlashProvider";
-import { Field, inputClassName } from "@/components/ui/Field";
+import { Field, inputClassName } from "@/components/ui/qora-field";
 import { RupiahInput } from "@/components/ui/RupiahInput";
 import { FormModal } from "@/components/ui/FormModal";
 import {

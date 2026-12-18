@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { useAssistant } from "@/components/assistant/AssistantProvider";
-import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
+import { Field, inputClassName, selectClassName } from "@/components/ui/qora-field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";

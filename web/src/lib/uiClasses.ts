@@ -17,8 +17,9 @@ export const marginPreviewBox =
 export const marginPreviewHint = "block text-xs text-success mt-0.5";
 
 /** Panel kartu / tabel admin — otomatis ikut tema terang/gelap. */
+/** Panel kartu — pola TailAdmin ComponentCard */
 export const cardPanel =
-  "rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]";
+  "rounded-2xl border border-gray-200 bg-white shadow-theme-sm dark:border-gray-800 dark:bg-white/3";
 
 /** Kotak info peringatan — mendukung dark mode */
 export const bannerWarning =

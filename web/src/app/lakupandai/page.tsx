@@ -6,7 +6,7 @@ import {
   Field,
   inputClassName,
   selectClassName,
-} from "@/components/ui/Field";
+} from "@/components/ui/qora-field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";

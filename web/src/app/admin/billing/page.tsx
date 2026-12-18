@@ -7,7 +7,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { AppPage } from "@/components/layout/AppPage";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { Alert } from "@/components/ui/Alert";
+import { Alert } from "@/components/ui/qora-alert";
 import { useFlash } from "@/components/flash/FlashProvider";
 import {
   billingCheckout,

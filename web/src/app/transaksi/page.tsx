@@ -9,7 +9,7 @@ import { OperatorCorrectionRequestModal } from "@/components/OperatorCorrectionR
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { TransactionDetailModal } from "@/components/TransactionDetailModal";
 import { Button } from "@/components/ui/Button";
-import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
+import { Field, inputClassName, selectClassName } from "@/components/ui/qora-field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DataTable, TableSection } from "@/components/ui/TableSection";

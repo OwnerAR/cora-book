@@ -1,3 +1,5 @@
+import PageBreadcrumb from "@/components/common/page-breadcrumb";
+
 export function PageHeader({
   title,
   subtitle,
@@ -6,10 +8,10 @@ export function PageHeader({
   subtitle?: string;
 }) {
   return (
-    <header>
-      <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+    <header className="mb-6">
+      <PageBreadcrumb pageTitle={title} />
       {subtitle && (
-        <p className="mt-1 text-sm leading-relaxed text-muted">
+        <p className="mt-1 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
           {subtitle}
         </p>
       )}

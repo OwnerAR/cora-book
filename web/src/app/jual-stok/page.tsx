@@ -6,7 +6,7 @@ import {
   Field,
   inputClassName,
   selectClassName,
-} from "@/components/ui/Field";
+} from "@/components/ui/qora-field";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QtyInput } from "@/components/ui/QtyInput";
 import { RupiahInput } from "@/components/ui/RupiahInput";

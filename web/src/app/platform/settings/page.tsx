@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { AppPage } from "@/components/layout/AppPage";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Field, inputClassName } from "@/components/ui/Field";
+import { Field, inputClassName } from "@/components/ui/qora-field";
 import { Button } from "@/components/ui/Button";
 import { useFlash } from "@/components/flash/FlashProvider";
 import {

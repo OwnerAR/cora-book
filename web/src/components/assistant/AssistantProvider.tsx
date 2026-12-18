@@ -12,10 +12,10 @@ import {
 import { getAssistantStatus, streamAssistantChat } from "@/lib/api";
 import type { AssistantChatMessage } from "@/lib/types";
 import { copy } from "@/lib/copy";
-import { inputClassName } from "@/components/ui/Field";
+import { inputClassName } from "@/components/ui/qora-field";
 import { Button } from "@/components/ui/Button";
 import { AssistantMessageBody } from "@/components/assistant/AssistantMessageBody";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet-base-ui";
 
 type AssistantContextValue = {
   enabled: boolean;

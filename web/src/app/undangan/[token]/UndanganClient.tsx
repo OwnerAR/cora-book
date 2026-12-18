@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Alert } from "@/components/ui/Alert";
-import { Field, inputClassName } from "@/components/ui/Field";
+import { Alert } from "@/components/ui/qora-alert";
+import { Field, inputClassName } from "@/components/ui/qora-field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppFooter } from "@/components/AppFooter";
 import { BrandLogo } from "@/components/BrandLogo";

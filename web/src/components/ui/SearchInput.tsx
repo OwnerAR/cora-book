@@ -1,6 +1,6 @@
 "use client";
 
-import { inputClassName } from "@/components/ui/Field";
+import { inputClassName } from "@/components/ui/qora-field";
 
 type SearchInputProps = {
   value: string;

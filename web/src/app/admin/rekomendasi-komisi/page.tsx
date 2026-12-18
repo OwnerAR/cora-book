@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { Field, inputClassName, selectClassName } from "@/components/ui/Field";
+import { Field, inputClassName, selectClassName } from "@/components/ui/qora-field";
 import { FormModal } from "@/components/ui/FormModal";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";

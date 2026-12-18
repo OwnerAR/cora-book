@@ -1,7 +1,7 @@
 "use client";
 
 import type { InputHTMLAttributes } from "react";
-import { inputClassName } from "@/components/ui/Field";
+import { inputClassName } from "@/components/ui/qora-field";
 import { formatIntegerId, parseNumericInput } from "@/lib/numericInput";
 
 type QtyInputProps = Omit<

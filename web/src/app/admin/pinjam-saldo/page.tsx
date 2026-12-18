@@ -7,12 +7,12 @@ import {
   Field,
   inputClassName,
   selectClassName,
-} from "@/components/ui/Field";
+} from "@/components/ui/qora-field";
 import { FormModal } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
-import { Alert } from "@/components/ui/Alert";
+import { Alert } from "@/components/ui/qora-alert";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { AdminPageToolbar } from "@/components/ui/AdminPageToolbar";
 import { DataTable } from "@/components/ui/TableSection";

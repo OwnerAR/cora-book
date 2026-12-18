@@ -1,52 +1,35 @@
-# Adopsi UI admin OSS (TailAdmin)
+# Adopsi UI TailAdmin (Qora Book web)
 
-## Keputusan spike (Fase 0)
+## Sumber
 
-**Base:** [TailAdmin Free](https://github.com/TailAdmin/free-nextjs-admin-dashboard) (MIT, Next 16, React 19, Tailwind v4).
+[TailAdmin Free Next.js](https://github.com/TailAdmin/free-nextjs-admin-dashboard) v2.5.x (MIT) — di-vendor ke `web/src/` via [web/scripts/vendor-tailadmin.sh](../scripts/vendor-tailadmin.sh). Lisensi: [web/vendor/tailadmin/LICENSE](../vendor/tailadmin/LICENSE).
 
-**Tidak di-clone utuh** — hanya pola yang diadopsi:
+## Shell produk
 
-- Sidebar collapsible (desktop) + drawer `Sheet` (`@base-ui/react/dialog`) di mobile
-- `SidebarProvider` + persist `localStorage` (mirip TailAdmin)
-- Utilitas `cn` / deps ringan (`clsx`, `tailwind-merge`, `cva`)
+- **Layout:** `QoraAdminLayout` + sidebar/header TailAdmin (`layout/app-layout`, `components/ui/sidebar`)
+- **Menu:** [qora-data.tsx](../src/layout/app-layout/sidebar/qora-data.tsx) dari [nav.ts](../src/lib/nav.ts)
+- **Auth:** `AuthGate` / `PlatformGate` memakai shell baru (bukan `AppSidebar` / `AppTopBar` lama)
+- **Login/daftar:** route group `(auth)/` dengan layout grid TailAdmin
+- **Tema:** `globals.css` TailAdmin + alias token Qora (`--brand-*`, `bg-surface`, dll.)
 
-**Tetap Qora Book:**
+## Demo template (disembunyikan)
 
-- `AuthGate`, sesi/OTP, API Go (`NEXT_PUBLIC_API_URL`)
-- Komponen `Button`, `Field`, `AdminListRow`, `tableClasses`
-- Nav & halaman bisnis di `src/app/*`
+- Prefix: `/tailadmin-demo/*` (charts, forms, tables, UI elements, …)
+- Menu **UI Kit (demo)** hanya jika `NEXT_PUBLIC_SHOW_TAILADMIN_DEMOS=true` **atau** user `super_admin`
+- Tanpa env: halaman demo mengembalikan 404 (kecuali super_admin)
 
-**Tidak dipakai dari starter:** halaman demo, ApexCharts, Clerk, mock API.
+## Konvensi file bentrok
 
-## File shell baru
+| Qora (bisnis) | TailAdmin |
+|---------------|-----------|
+| `qora-field.tsx`, `qora-alert.tsx`, `Button.tsx` | `field.tsx`, `alert.tsx`, `ta-button.tsx` |
 
-| File | Peran |
-|------|--------|
-| `src/components/layout/SidebarProvider.tsx` | State sidebar |
-| `src/components/ui/sheet.tsx` | Menu mobile |
-| `src/lib/nav.ts` | Definisi menu operator/admin |
-| `src/lib/utils.ts` | `cn()` |
+## Tetap Qora Book
 
-## Tema
-
-Token Qora (`--brand-*`, `--surface`) dipetakan ke alias `--primary` (kompatibel pola shadcn/TailAdmin).
-
-## Port halaman
-
-Semua halaman operator/admin memakai `AppPage` (wrapper `PageContainer`) di dalam shell baru. `PageContainer` memakai max-width progresif (`default` / `wide`) dan padding responsif; logo wordmark memakai `object-contain` + `max-w-full` di `BrandLogo`.
-
-Komponen daftar/tabel tetap: `AdminListRow`, `tableClasses`, `TableSection`.
-
-## Nav & istilah (multi-tenant)
-
-- Admin: **Sumber uang**, **Kelola saldo**, **Rekonsiliasi** (ikon terpisah) — lihat `src/lib/nav.ts` dan [docs/GLOSSARY.md](../../docs/GLOSSARY.md).
-- Login: field **Kode usaha** (`organizationSlug`). Registrasi: `/daftar` bila `PUBLIC_REGISTRATION_ENABLED=true`.
-- Undangan kasir: `/undangan/[token]`.
+API Go, auth multi-tenant, copy Indonesia, domain pembukuan — lihat [GLOSSARY.md](../../docs/GLOSSARY.md).
 
 ## Verifikasi
 
 ```bash
 cd web && npm run build
 ```
-
-Smoke manual: daftar/masuk (kode usaha) → Catat → undang kasir → isolasi data antar-usaha di API.

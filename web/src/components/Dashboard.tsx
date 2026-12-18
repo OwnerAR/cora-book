@@ -7,7 +7,7 @@ import {
   FormSection,
   inputClassName,
   selectClassName,
-} from "@/components/ui/Field";
+} from "@/components/ui/qora-field";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AppPage } from "@/components/layout/AppPage";

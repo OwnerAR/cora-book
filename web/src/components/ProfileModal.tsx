@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert } from "@/components/ui/Alert";
-import { Field, inputClassName } from "@/components/ui/Field";
+import { Alert } from "@/components/ui/qora-alert";
+import { Field, inputClassName } from "@/components/ui/qora-field";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { copy } from "@/lib/copy";
