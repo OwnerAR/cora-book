@@ -1,8 +1,7 @@
 "use client";
 
-import { NotificationsModal } from "@/components/NotificationsModal";
+import { QoraNotificationBell } from "@/components/notifications/QoraNotificationBell";
 import { useAssistant } from "@/components/assistant/AssistantProvider";
-import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -30,11 +29,9 @@ export default function QoraAppHeader({
   onLogout,
 }: QoraAppHeaderProps) {
   const { openMobile, toggleSidebar } = useSidebar();
-  const { unreadCount } = useRealtime();
   const assistant = useAssistant();
   const a = copy.admin;
   const [menuOpen, setMenuOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const isPlatformUser = user.role === "super_admin";
   const showCabangPicker =
@@ -115,29 +112,7 @@ export default function QoraAppHeader({
               <span className="hidden sm:inline">{a.assistantTopBarLabel}</span>
             </Button>
           )}
-          {!isPlatformUser && (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                className="relative"
-                aria-label="Notifikasi"
-                onClick={() => setNotifOpen(true)}
-              >
-                <span className="text-sm">🔔</span>
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-red-600 px-1 py-0.5 text-[10px] font-bold text-white">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </Button>
-              <NotificationsModal
-                open={notifOpen}
-                onClose={() => setNotifOpen(false)}
-              />
-            </>
-          )}
+          {!isPlatformUser && <QoraNotificationBell />}
           <ThemeToggle />
           <div className="relative" ref={wrapRef}>
             <button
