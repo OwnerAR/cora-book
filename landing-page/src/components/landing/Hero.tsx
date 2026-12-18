@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { RegisterCta } from "@/components/landing/RegisterCta";
+import { ButtonLink } from "@/components/ui/Button";
 import { appUrl } from "@/lib/app-url";
 import { copy } from "@/lib/copy";
 
@@ -10,7 +10,7 @@ type Props = {
 export function Hero({ publicRegistrationEnabled }: Props) {
   return (
     <section className="relative overflow-hidden border-b border-border bg-surface">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(42,69,112,0.06),transparent)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(212,175,55,0.08),transparent)]" />
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:py-24">
         <div>
           <p className="text-sm font-medium text-brand">{copy.hero.eyebrow}</p>
@@ -25,12 +25,9 @@ export function Hero({ publicRegistrationEnabled }: Props) {
               publicRegistrationEnabled={publicRegistrationEnabled}
               variant="primary"
             />
-            <Link
-              href={appUrl("/login")}
-              className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-medium transition hover:bg-hover"
-            >
+            <ButtonLink href={appUrl("/login")} variant="secondary" size="md">
               {copy.hero.ctaSecondary}
-            </Link>
+            </ButtonLink>
           </div>
         </div>
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">

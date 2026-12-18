@@ -1,21 +1,40 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #f8f9fb;
-  --foreground: #1a2332;
+  --background: #faf8f5;
+  --foreground: #18181b;
   --surface: #ffffff;
-  --border: #e8ebf0;
-  --muted: #6b7280;
-  --hover: #f1f3f7;
-  --brand-primary: #2a4570;
-  --brand-primary-hover: #223a5c;
-  --brand-subtle: #eef2f8;
-  --brand-subtle-border: #d8e0ed;
+  --border: #e5e0d6;
+  --muted: #6e6a63;
+  --hover: #f0ebe3;
+  --brand-primary: #d4af37;
+  --brand-primary-hover: #9a7415;
+  --brand-subtle: #f7f2e6;
+  --brand-subtle-border: #e8dcc4;
   --brand-success: #0d9b6c;
-  --brand-info: #3b6fb8;
+  --brand-info: #3d6b9e;
   --primary: var(--brand-primary);
-  --primary-foreground: #ffffff;
+  --primary-foreground: #18181b;
   --radius: 0.6875rem;
+}
+
+.dark {
+  --background: #0c0c0e;
+  --foreground: #f4f1ea;
+  --surface: #17171b;
+  --border: #2c2c32;
+  --muted: #b8b2a8;
+  --hover: #1f1f24;
+  --brand-primary: #d4af37;
+  --brand-primary-hover: #c9a227;
+  --brand-subtle: #1c1a14;
+  --brand-subtle-border: #3a3424;
+  --brand-success: #5ee9b5;
+  --brand-info: #8bb4d9;
+  --primary: var(--brand-primary);
+  --primary-foreground: #0c0c0e;
 }
 
 @theme inline {

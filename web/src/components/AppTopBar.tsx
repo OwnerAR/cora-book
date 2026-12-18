@@ -8,6 +8,7 @@ import { IconBell } from "@/components/NavIcons";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useAssistant } from "@/components/assistant/AssistantProvider";
+import { Button } from "@/components/ui/Button";
 import { copy } from "@/lib/copy";
 import type { Branch, User } from "@/lib/types";
 
@@ -60,10 +61,11 @@ export function AppTopBar({
 
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-3 sm:gap-3">
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        size="icon"
         aria-label={isMobile ? "Buka menu" : collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-hover"
         onClick={toggleSidebar}
       >
         <svg
@@ -77,7 +79,7 @@ export function AppTopBar({
         >
           <path d="M4 6h16M4 12h16M4 18h16" />
         </svg>
-      </button>
+      </Button>
       <BrandLogo className="h-9 w-9 shrink-0 md:hidden" showWordmark={false} />
       {showCabangPicker && cabangOptions.length > 0 && (
         <label className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xs md:flex-none">
@@ -107,26 +109,30 @@ export function AppTopBar({
       )}
       <div className="ml-auto flex items-center gap-2">
         {!isPlatformUser && assistant.enabled && (
-          <button
+          <Button
             type="button"
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-foreground hover:bg-hover"
+            variant="secondary"
+            size="sm"
+            className="min-h-9 gap-1.5 px-2.5"
             onClick={() => assistant.setOpen(true)}
           >
             <span aria-hidden>✦</span>
             <span className="hidden sm:inline">{a.assistantTopBarLabel}</span>
-          </button>
+          </Button>
         )}
         {!isPlatformUser && (
           <>
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="icon"
+              className="relative"
               aria-label={
                 unreadCount > 0
                   ? `Notifikasi (${unreadCount} belum dibaca)`
                   : "Notifikasi"
               }
               title="Notifikasi"
-              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-hover"
               onClick={() => setNotifOpen(true)}
             >
               <IconBell className="h-[18px] w-[18px]" />
@@ -135,7 +141,7 @@ export function AppTopBar({
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
-            </button>
+            </Button>
             <NotificationsModal
               open={notifOpen}
               onClose={() => setNotifOpen(false)}
@@ -151,7 +157,7 @@ export function AppTopBar({
           className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-hover"
           onClick={() => setMenuOpen((v) => !v)}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-medium text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-medium text-primary-foreground">
             {user.nama.charAt(0).toUpperCase()}
           </span>
           <span className="hidden max-w-[10rem] truncate text-sm font-medium text-foreground sm:block">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
 import { RegisterCta } from "@/components/landing/RegisterCta";
+import { ButtonLink } from "@/components/ui/Button";
 import { appUrl } from "@/lib/app-url";
 import { copy } from "@/lib/copy";
 
@@ -30,12 +31,9 @@ export function SiteHeader({ publicRegistrationEnabled }: Props) {
           </a>
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
-          <Link
-            href={appUrl("/login")}
-            className="rounded-lg px-3 py-1.5 text-sm font-medium text-foreground transition hover:bg-hover"
-          >
+          <ButtonLink href={appUrl("/login")} variant="ghost" size="sm">
             {copy.nav.login}
-          </Link>
+          </ButtonLink>
           <RegisterCta
             publicRegistrationEnabled={publicRegistrationEnabled}
             variant="nav"

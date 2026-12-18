@@ -3,6 +3,8 @@ import { Geist } from "next/font/google";
 import { copy } from "@/lib/copy";
 import "./globals.css";
 
+const themeBootScript = `(function(){try{var k="qora-theme",t=localStorage.getItem(k);if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}})();`;
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -21,7 +23,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${geistSans.variable} h-full antialiased`}>
+    <html
+      lang="id"
+      className={`${geistSans.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body className="min-h-full bg-background text-foreground">{children}</body>
     </html>
   );

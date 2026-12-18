@@ -187,13 +187,14 @@ export default function LoginPage() {
               >
                 Verifikasi & masuk
               </Button>
-              <button
+              <Button
                 type="button"
-                className="text-sm text-muted underline"
+                variant="inline"
+                className="w-full text-center"
                 onClick={() => setStep("login")}
               >
                 Kembali ke password
-              </button>
+              </Button>
             </form>
           )}
 

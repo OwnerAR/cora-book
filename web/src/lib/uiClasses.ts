@@ -1,8 +1,15 @@
 /** Kelas Tailwind untuk tab & kotak preview (tombol pakai komponen Button). */
 
-export const tabActive = "bg-brand text-white";
+export const tabActive = "bg-brand text-primary-foreground";
 export const tabIdle =
   "border border-border bg-surface text-foreground hover:bg-hover";
+
+const tabBase = "min-h-11 rounded-lg px-4 py-2 text-sm font-medium transition-colors";
+
+/** Tab strip halaman (jual stok, cabang, dll.) */
+export function tabButtonClass(active: boolean) {
+  return `${tabBase} ${active ? tabActive : tabIdle}`;
+}
 
 export const marginPreviewBox =
   "rounded-lg bg-success-muted px-3 py-2 text-sm text-success border border-success-border dark:text-success";

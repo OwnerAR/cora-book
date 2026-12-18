@@ -12,7 +12,7 @@ import { AppPage } from "@/components/layout/AppPage";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { Button } from "@/components/ui/Button";
 import { RupiahInput } from "@/components/ui/RupiahInput";
-import { tabActive, marginPreviewBox, marginPreviewHint } from "@/lib/uiClasses";
+import { tabButtonClass, marginPreviewBox, marginPreviewHint } from "@/lib/uiClasses";
 import { balanceSourceOptionLabel } from "@/lib/balanceSourceLabel";
 import { copy } from "@/lib/copy";
 import { useAsyncMount } from "@/lib/useAsyncMount";
@@ -210,14 +210,14 @@ function LakupandaiContent() {
       <div className="mt-4 flex gap-2">
         <button
           type="button"
-          className={`flex-1 rounded-lg py-2 text-sm ${tab === "tarik" ? tabActive : "border border-border bg-surface"}`}
+          className={`flex-1 ${tabButtonClass(tab === "tarik")}`}
           onClick={() => setTab("tarik")}
         >
           Tarik tunai
         </button>
         <button
           type="button"
-          className={`flex-1 rounded-lg py-2 text-sm ${tab === "transfer" ? tabActive : "border border-border bg-surface"}`}
+          className={`flex-1 ${tabButtonClass(tab === "transfer")}`}
           onClick={() => setTab("transfer")}
         >
           Transfer

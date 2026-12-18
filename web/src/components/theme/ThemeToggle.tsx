@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useTheme } from "@/components/theme/ThemeProvider";
 
 export function ThemeToggle() {
@@ -7,12 +8,14 @@ export function ThemeToggle() {
   const isDark = theme === "dark";
 
   return (
-    <button
+    <Button
       type="button"
+      variant="secondary"
+      size="icon"
       onClick={toggleTheme}
       aria-label={isDark ? "Mode terang" : "Mode gelap"}
       title={isDark ? "Mode terang" : "Mode gelap"}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted hover:bg-hover hover:text-foreground"
+      className="text-muted hover:text-foreground"
     >
       {isDark ? (
         <svg
@@ -40,6 +43,6 @@ export function ThemeToggle() {
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
       )}
-    </button>
+    </Button>
   );
 }

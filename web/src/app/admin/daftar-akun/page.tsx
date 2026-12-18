@@ -269,21 +269,25 @@ function AdminDaftarAkunContent() {
           <p className="mb-4 font-medium">{deleteTarget.name}</p>
         )}
         <div className="flex gap-2">
-          <button
+          <Button
             type="button"
-            className="min-h-11 flex-1 rounded-lg border py-2 text-sm"
+            variant="secondary"
+            className="flex-1"
             onClick={() => setDeleteTarget(null)}
           >
             Batal
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="danger"
+            className="flex-1"
             disabled={saving}
-            className="min-h-11 flex-1 rounded-lg bg-red-700 py-2 text-sm text-white"
+            loading={saving}
+            loadingLabel="Menghapus…"
             onClick={() => void onConfirmDelete()}
           >
             Hapus
-          </button>
+          </Button>
         </div>
       </Modal>
     </AppPage>

@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { PublicBillingPlan } from "@/lib/api";
+import { ButtonLink } from "@/components/ui/Button";
 import { appUrl } from "@/lib/app-url";
 import { copy } from "@/lib/copy";
 import { formatRupiah } from "@/lib/format";
@@ -61,17 +61,15 @@ export function Pricing({ plans, publicRegistrationEnabled }: Props) {
                   </li>
                 </ul>
                 {publicRegistrationEnabled ? (
-                  <Link
+                  <ButtonLink
                     href={appUrl("/daftar")}
-                    className={cn(
-                      "mt-6 inline-flex justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition",
-                      index === highlightIndex
-                        ? "bg-brand text-primary-foreground hover:bg-brand-hover"
-                        : "border border-border hover:bg-hover",
-                    )}
+                    size="md"
+                    variant={index === highlightIndex ? "primary" : "secondary"}
+                    fullWidth
+                    className="mt-6"
                   >
                     {copy.pricing.cta}
-                  </Link>
+                  </ButtonLink>
                 ) : (
                   <span className="mt-6 text-center text-sm text-muted">{copy.nav.contact}</span>
                 )}

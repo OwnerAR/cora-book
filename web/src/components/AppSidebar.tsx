@@ -168,7 +168,7 @@ function NavSection({
                 "relative flex items-center rounded-lg py-2.5 transition-colors",
                 collapsed ? "justify-center px-2" : "gap-3 px-3",
                 active
-                  ? "bg-brand font-medium text-white"
+                  ? "bg-brand font-medium text-primary-foreground"
                   : "text-foreground hover:bg-hover",
               )}
             >

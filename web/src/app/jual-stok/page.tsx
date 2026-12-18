@@ -20,8 +20,7 @@ import {
   bannerWarning,
   marginPreviewBox,
   marginPreviewHint,
-  tabActive,
-  tabIdle,
+  tabButtonClass,
 } from "@/lib/uiClasses";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
@@ -267,28 +266,28 @@ function VoucherSellContent() {
         <button
           type="button"
           onClick={() => setTab("act")}
-          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "act" ? tabActive : tabIdle}`}
+          className={tabButtonClass(tab === "act")}
         >
           Isi kuota (voucher kosong)
         </button>
         <button
           type="button"
           onClick={() => setTab("ready")}
-          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "ready" ? tabActive : tabIdle}`}
+          className={tabButtonClass(tab === "ready")}
         >
           Jual stok sudah jadi
         </button>
         <button
           type="button"
           onClick={() => setTab("accessory")}
-          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "accessory" ? tabActive : tabIdle}`}
+          className={tabButtonClass(tab === "accessory")}
         >
           {v.accessoryTab}
         </button>
         <button
           type="button"
           onClick={() => setTab("fuel")}
-          className={`min-h-11 rounded-lg px-4 py-2 text-sm ${tab === "fuel" ? tabActive : tabIdle}`}
+          className={tabButtonClass(tab === "fuel")}
         >
           {v.fuelTab}
         </button>

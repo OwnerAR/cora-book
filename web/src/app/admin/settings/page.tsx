@@ -193,7 +193,7 @@ function AdminSettingsContent() {
             value={orgSlug}
           />
         </Field>
-        <Button type="submit" size="sm" loading={orgSaving} loadingLabel="Menyimpan…">
+        <Button type="submit" loading={orgSaving} loadingLabel="Menyimpan…">
           Simpan profil usaha
         </Button>
       </form>
@@ -232,13 +232,14 @@ function AdminSettingsContent() {
           Jika aktif, setelah password benar sistem mengirim kode 6 digit ke
           email. SMTP harus sudah dikonfigurasi.
         </p>
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          className="mt-3"
           onClick={() => void onToggle2fa()}
-          className="mt-3 rounded-lg border border-border bg-surface px-4 py-2 text-sm"
         >
           {emailOtpRequired ? "Nonaktifkan 2FA" : "Aktifkan 2FA"}
-        </button>
+        </Button>
       </section>
 
       <form
@@ -338,13 +339,14 @@ function AdminSettingsContent() {
               value={testTo}
               onChange={(e) => setTestTo(e.target.value)}
             />
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              className="shrink-0"
               onClick={() => void onTestSmtp()}
-              className="min-h-11 shrink-0 rounded-lg border px-4 py-2 text-sm"
             >
               Tes kirim
-            </button>
+            </Button>
           </div>
         </Field>
       </form>

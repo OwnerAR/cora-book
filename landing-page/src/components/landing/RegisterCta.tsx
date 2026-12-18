@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import { appUrl } from "@/lib/app-url";
 import { copy } from "@/lib/copy";
 import { cn } from "@/lib/utils";
@@ -25,18 +25,17 @@ export function RegisterCta({
 
   const href = appUrl("/daftar");
   const label = variant === "primary" ? copy.hero.ctaPrimary : copy.nav.register;
-
-  const styles = {
-    primary:
-      "inline-flex items-center justify-center rounded-lg bg-brand px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-brand-hover",
-    secondary:
-      "inline-flex items-center justify-center rounded-lg border border-border bg-surface px-5 py-2.5 text-sm font-medium transition hover:bg-hover",
-    nav: "inline-flex items-center justify-center rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-brand-hover",
-  };
+  const size = variant === "nav" ? "sm" : "md";
+  const buttonVariant = variant === "secondary" ? "secondary" : "primary";
 
   return (
-    <Link href={href} className={cn(styles[variant], className)}>
+    <ButtonLink
+      href={href}
+      variant={buttonVariant}
+      size={size}
+      className={className}
+    >
       {label}
-    </Link>
+    </ButtonLink>
   );
 }
