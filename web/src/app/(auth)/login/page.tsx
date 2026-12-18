@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/qora-alert";
 import { Field, inputClassName } from "@/components/ui/qora-field";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { AuthPageHeader } from "@/components/ui/AuthPageHeader";
 import { BrandLogo } from "@/components/BrandLogo";
 import { copy } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
@@ -78,15 +78,15 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex w-full flex-col justify-center px-4 py-10 lg:w-1/2 lg:px-10">
-      <div className="mx-auto w-full max-w-md">
+    <div className="flex w-full flex-1 flex-col lg:w-1/2">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10 sm:px-6 lg:px-10">
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-sm sm:p-8 dark:border-gray-800 dark:bg-white/3">
-          <div className="mb-4 flex w-full justify-center px-1">
+          <div className="mb-4 flex w-full justify-center lg:justify-start">
             <div className="w-full max-w-[12.5rem]">
-              <BrandLogo className="mx-auto h-10 max-h-10 w-full" align="center" />
+              <BrandLogo className="mx-auto h-10 max-h-10 w-full lg:mx-0" align="center" />
             </div>
           </div>
-          <PageHeader
+          <AuthPageHeader
             title="Masuk Qora Book"
             subtitle="Pembukuan konter — satu kode usaha per konter Anda"
           />
