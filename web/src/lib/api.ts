@@ -969,6 +969,28 @@ export const putPlatformAssistantSettings = (body: {
     body: JSON.stringify(body),
   });
 
+export const getPlatformFirebaseSettings = () =>
+  api<import("./types").PlatformFirebaseSettings>(
+    "/api/platform/settings/firebase",
+  );
+
+export const putPlatformFirebaseSettings = (body: {
+  enabled: boolean;
+  apiKey?: string;
+  authDomain?: string;
+  projectId?: string;
+  messagingSenderId?: string;
+  webAppId?: string;
+  webMeasurementId?: string;
+  landingAppId?: string;
+  landingMeasurementId?: string;
+  serviceAccountJson?: string;
+}) =>
+  api<void>("/api/platform/settings/firebase", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
 export const getBillingStatus = () =>
   api<import("./types").BillingStatus>("/api/admin/billing/status");
 

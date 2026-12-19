@@ -30,10 +30,13 @@ func (s *AuthService) AuthConfig(ctx context.Context) (model.AuthConfig, error) 
 	if err != nil {
 		return model.AuthConfig{}, err
 	}
+	firebaseApp, firebaseLanding := FirebaseConfigsFromDB(ctx, s.authRepo)
 	return model.AuthConfig{
 		EmailOtpRequired:          false,
 		SmtpConfigured:            mcfg.Valid(),
 		PublicRegistrationEnabled: publicRegistrationFromDB(ctx, s.authRepo, s.cfg.PublicRegistrationEnabled),
+		FirebaseApp:               firebaseApp,
+		FirebaseLanding:           firebaseLanding,
 	}, nil
 }
 

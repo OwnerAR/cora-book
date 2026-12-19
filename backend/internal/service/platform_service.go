@@ -7,6 +7,7 @@ import (
 
 	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/config"
+	firebasevalidate "github.com/qora-book/qora-book/backend/internal/firebase"
 	"github.com/qora-book/qora-book/backend/internal/mailer"
 	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/qora-book/qora-book/backend/internal/repository"
@@ -236,6 +237,65 @@ func (s *PlatformService) platformSMTPPublic(ctx context.Context) (model.SMTPSet
 		Host: host, Port: port, Username: user, HasPassword: passEnc != "",
 		FromEmail: fromEmail, FromName: fromName, UseTLS: useTLS,
 	}, nil
+}
+
+func (s *PlatformService) GetFirebaseSettings(ctx context.Context) (model.PlatformFirebaseSettings, error) {
+	globalOn := firebaseEnabledFrom(ctx, s.authRepo)
+	apiKey, authDomain, projectID, messagingSenderID := firebaseSharedFromDB(ctx, s.authRepo)
+	webAppID, _ := s.authRepo.GetSetting(ctx, keyFirebaseWebAppID)
+	webMeas, _ := s.authRepo.GetSetting(ctx, keyFirebaseWebMeasurementID)
+	landAppID, _ := s.authRepo.GetSetting(ctx, keyFirebaseLandingAppID)
+	landMeas, _ := s.authRepo.GetSetting(ctx, keyFirebaseLandingMeasurementID)
+	enc, _ := s.authRepo.GetSetting(ctx, keyFirebaseServiceAccountEnc)
+	return model.PlatformFirebaseSettings{
+		Enabled:                  globalOn,
+		APIKey:                   apiKey,
+		AuthDomain:               authDomain,
+		ProjectID:                projectID,
+		MessagingSenderID:        messagingSenderID,
+		WebAppID:                 webAppID,
+		WebMeasurementID:         webMeas,
+		LandingAppID:             landAppID,
+		LandingMeasurementID:       landMeas,
+		ServiceAccountConfigured: enc != "",
+	}, nil
+}
+
+func (s *PlatformService) SaveFirebaseSettings(ctx context.Context, in model.PlatformFirebaseSettingsInput) error {
+	if in.Enabled {
+		if strings.TrimSpace(in.APIKey) == "" || strings.TrimSpace(in.ProjectID) == "" {
+			return fmt.Errorf("API Key dan Project ID wajib jika Firebase diaktifkan")
+		}
+	}
+	if strings.TrimSpace(in.ServiceAccountJSON) != "" {
+		if err := firebasevalidate.ValidateServiceAccountJSON(in.ServiceAccountJSON, in.ProjectID); err != nil {
+			return err
+		}
+		enc, err := auth.EncryptAESGCM(s.cfg.SettingsEncryptionKey, in.ServiceAccountJSON)
+		if err != nil {
+			return err
+		}
+		if err := s.authRepo.SetSetting(ctx, keyFirebaseServiceAccountEnc, enc); err != nil {
+			return err
+		}
+	}
+	updates := map[string]string{
+		keyFirebaseEnabled:            boolStr(in.Enabled),
+		keyFirebaseAPIKey:             strings.TrimSpace(in.APIKey),
+		keyFirebaseAuthDomain:         strings.TrimSpace(in.AuthDomain),
+		keyFirebaseProjectID:          strings.TrimSpace(in.ProjectID),
+		keyFirebaseMessagingSenderID:  strings.TrimSpace(in.MessagingSenderID),
+		keyFirebaseWebAppID:           strings.TrimSpace(in.WebAppID),
+		keyFirebaseWebMeasurementID:   strings.TrimSpace(in.WebMeasurementID),
+		keyFirebaseLandingAppID:       strings.TrimSpace(in.LandingAppID),
+		keyFirebaseLandingMeasurementID: strings.TrimSpace(in.LandingMeasurementID),
+	}
+	for k, v := range updates {
+		if err := s.authRepo.SetSetting(ctx, k, v); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *PlatformService) resolveMidtransServerKey(ctx context.Context) (string, bool, error) {

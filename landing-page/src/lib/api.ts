@@ -7,9 +7,21 @@ export type PublicBillingPlan = {
   maxUsers: number;
 };
 
+export type FirebaseClientConfig = {
+  enabled: boolean;
+  apiKey?: string;
+  authDomain?: string;
+  projectId?: string;
+  appId?: string;
+  measurementId?: string;
+  messagingSenderId?: string;
+};
+
 export type AuthConfig = {
   emailOtpRequired: boolean;
   publicRegistrationEnabled: boolean;
+  firebaseApp?: FirebaseClientConfig;
+  firebaseLanding?: FirebaseClientConfig;
 };
 
 function apiBase(): string {

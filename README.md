@@ -130,6 +130,8 @@ Login di `/login` dengan **kode usaha `qora-platform`**. Kelola tenant di `/plat
 
 **Midtrans:** isi kunci di Pengaturan platform (`/platform/settings`); set URL notifikasi ke `https://<api>/api/billing/midtrans/notification`. Admin tenant tidak bisa checkout sampai kunci server dan client terisi — halaman Paket & tagihan menampilkan info, bukan error teknis.
 
+**Firebase & GA4:** super admin mengisi di Pengaturan platform — satu project Firebase, dua Web app (aplikasi + landing) masing-masing dengan App ID dan Measurement ID GA4. Browser memuat config publik dari `GET /api/auth/config`. Service account JSON (untuk keperluan server nanti) disimpan terenkripsi; `SETTINGS_ENCRYPTION_KEY` harus diset.
+
 ## API utama
 
 | Method | Path | Keterangan |

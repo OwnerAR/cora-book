@@ -24,10 +24,22 @@ type Branch struct {
 	Name string `json:"name"`
 }
 
+type FirebaseClientConfig struct {
+	Enabled           bool   `json:"enabled"`
+	APIKey            string `json:"apiKey,omitempty"`
+	AuthDomain        string `json:"authDomain,omitempty"`
+	ProjectID         string `json:"projectId,omitempty"`
+	AppID             string `json:"appId,omitempty"`
+	MeasurementID     string `json:"measurementId,omitempty"`
+	MessagingSenderID string `json:"messagingSenderId,omitempty"`
+}
+
 type AuthConfig struct {
-	EmailOtpRequired         bool `json:"emailOtpRequired"`
-	SmtpConfigured           bool `json:"smtpConfigured"`
-	PublicRegistrationEnabled bool `json:"publicRegistrationEnabled"`
+	EmailOtpRequired          bool                  `json:"emailOtpRequired"`
+	SmtpConfigured            bool                  `json:"smtpConfigured"`
+	PublicRegistrationEnabled bool                  `json:"publicRegistrationEnabled"`
+	FirebaseApp               *FirebaseClientConfig `json:"firebaseApp,omitempty"`
+	FirebaseLanding           *FirebaseClientConfig `json:"firebaseLanding,omitempty"`
 }
 
 type InvitationPreview struct {

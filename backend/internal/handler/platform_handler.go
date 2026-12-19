@@ -37,6 +37,8 @@ func (h *PlatformHandler) Mount(r chi.Router) {
 	r.Post("/settings/smtp/test", h.testSMTP)
 	r.Get("/settings/assistant", h.getAssistant)
 	r.Put("/settings/assistant", h.putAssistant)
+	r.Get("/settings/firebase", h.getFirebase)
+	r.Put("/settings/firebase", h.putFirebase)
 }
 
 func (h *PlatformHandler) bootstrap(w http.ResponseWriter, r *http.Request) {
@@ -231,6 +233,28 @@ func (h *PlatformHandler) putAssistant(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.platform.SaveAssistant(r.Context(), body); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *PlatformHandler) getFirebase(w http.ResponseWriter, r *http.Request) {
+	s, err := h.platform.GetFirebaseSettings(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "terjadi kesalahan pada server")
+		return
+	}
+	writeJSON(w, http.StatusOK, s)
+}
+
+func (h *PlatformHandler) putFirebase(w http.ResponseWriter, r *http.Request) {
+	var body model.PlatformFirebaseSettingsInput
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "format data tidak valid")
+		return
+	}
+	if err := h.platform.SaveFirebaseSettings(r.Context(), body); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}

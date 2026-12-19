@@ -9,10 +9,12 @@ import { useFlash } from "@/components/flash/FlashProvider";
 import {
   getPlatformAssistantSettings,
   getPlatformBillingSettings,
+  getPlatformFirebaseSettings,
   getPlatformRegistrationSettings,
   getPlatformSmtpSettings,
   putPlatformAssistantSettings,
   putPlatformBillingSettings,
+  putPlatformFirebaseSettings,
   putPlatformRegistrationSettings,
   putPlatformSmtpSettings,
   testPlatformSmtp,
@@ -34,15 +36,27 @@ export default function PlatformSettingsPage() {
   const [asstOn, setAsstOn] = useState(false);
   const [asstKey, setAsstKey] = useState("");
   const [asstModel, setAsstModel] = useState("gpt-4o-mini");
+  const [fbEnabled, setFbEnabled] = useState(false);
+  const [fbApiKey, setFbApiKey] = useState("");
+  const [fbAuthDomain, setFbAuthDomain] = useState("");
+  const [fbProjectId, setFbProjectId] = useState("");
+  const [fbMessagingSenderId, setFbMessagingSenderId] = useState("");
+  const [fbWebAppId, setFbWebAppId] = useState("");
+  const [fbWebMeasurementId, setFbWebMeasurementId] = useState("");
+  const [fbLandingAppId, setFbLandingAppId] = useState("");
+  const [fbLandingMeasurementId, setFbLandingMeasurementId] = useState("");
+  const [fbServiceAccountJson, setFbServiceAccountJson] = useState("");
+  const [fbServiceAccountConfigured, setFbServiceAccountConfigured] = useState(false);
 
   useEffect(() => {
     (async () => {
       try {
-        const [reg, smtp, bill, asst] = await Promise.all([
+        const [reg, smtp, bill, asst, fb] = await Promise.all([
           getPlatformRegistrationSettings(),
           getPlatformSmtpSettings(),
           getPlatformBillingSettings(),
           getPlatformAssistantSettings(),
+          getPlatformFirebaseSettings(),
         ]);
         setRegOpen(reg.publicRegistrationEnabled);
         setHost(smtp.host);
@@ -54,6 +68,16 @@ export default function PlatformSettingsPage() {
         setGraceDays(bill.graceDays);
         setAsstOn(asst.enabled);
         setAsstModel(asst.model || "gpt-4o-mini");
+        setFbEnabled(fb.enabled);
+        setFbApiKey(fb.apiKey);
+        setFbAuthDomain(fb.authDomain);
+        setFbProjectId(fb.projectId);
+        setFbMessagingSenderId(fb.messagingSenderId);
+        setFbWebAppId(fb.webAppId);
+        setFbWebMeasurementId(fb.webMeasurementId);
+        setFbLandingAppId(fb.landingAppId);
+        setFbLandingMeasurementId(fb.landingMeasurementId);
+        setFbServiceAccountConfigured(fb.serviceAccountConfigured);
       } catch (e) {
         flash.showError(e instanceof Error ? e.message : "Gagal memuat");
       }
@@ -62,7 +86,10 @@ export default function PlatformSettingsPage() {
 
   return (
     <AppPage>
-      <PageHeader title="Pengaturan platform" subtitle="SMTP global, OpenAI, Midtrans, registrasi" />
+      <PageHeader
+        title="Pengaturan platform"
+        subtitle="SMTP, OpenAI, Midtrans, Firebase, registrasi"
+      />
       <section className="mb-8 max-w-lg space-y-3">
         <h2 className="text-sm font-semibold">Registrasi umum</h2>
         <label className="flex items-center gap-2 text-sm">
@@ -167,6 +194,138 @@ export default function PlatformSettingsPage() {
         <p className="text-xs text-muted">
           URL notifikasi: <code>{`${typeof window !== "undefined" ? window.location.origin.replace(":3000", ":8080") : ""}/api/billing/midtrans/notification`}</code>
         </p>
+      </section>
+      <section className="mb-8 max-w-lg space-y-3 border-t border-border pt-6">
+        <h2 className="text-sm font-semibold">Firebase & Google Analytics (GA4)</h2>
+        <p className="text-xs text-muted">
+          Buat dua aplikasi Web di Firebase Console (app + landing). Authorized domains: subdomain app
+          dan domain marketing.
+        </p>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={fbEnabled}
+            onChange={(e) => setFbEnabled(e.target.checked)}
+          />
+          Aktifkan Firebase Analytics
+        </label>
+        <Field label="API Key" htmlFor="fb-api">
+          <input
+            id="fb-api"
+            className={inputClassName()}
+            value={fbApiKey}
+            onChange={(e) => setFbApiKey(e.target.value)}
+          />
+        </Field>
+        <Field label="Auth domain" htmlFor="fb-ad">
+          <input
+            id="fb-ad"
+            className={inputClassName()}
+            value={fbAuthDomain}
+            onChange={(e) => setFbAuthDomain(e.target.value)}
+            placeholder="project.firebaseapp.com"
+          />
+        </Field>
+        <Field label="Project ID" htmlFor="fb-pid">
+          <input
+            id="fb-pid"
+            className={inputClassName()}
+            value={fbProjectId}
+            onChange={(e) => setFbProjectId(e.target.value)}
+          />
+        </Field>
+        <Field label="Messaging Sender ID" htmlFor="fb-msg" optional>
+          <input
+            id="fb-msg"
+            className={inputClassName()}
+            value={fbMessagingSenderId}
+            onChange={(e) => setFbMessagingSenderId(e.target.value)}
+          />
+        </Field>
+        <h3 className="pt-2 text-sm font-medium">Aplikasi Qora Book (subdomain app)</h3>
+        <Field label="App ID" htmlFor="fb-wapp">
+          <input
+            id="fb-wapp"
+            className={inputClassName()}
+            value={fbWebAppId}
+            onChange={(e) => setFbWebAppId(e.target.value)}
+          />
+        </Field>
+        <Field label="Measurement ID (GA4)" htmlFor="fb-wmeas">
+          <input
+            id="fb-wmeas"
+            className={inputClassName()}
+            value={fbWebMeasurementId}
+            onChange={(e) => setFbWebMeasurementId(e.target.value)}
+            placeholder="G-XXXXXXXX"
+          />
+        </Field>
+        <h3 className="pt-2 text-sm font-medium">Landing marketing</h3>
+        <Field label="App ID" htmlFor="fb-lapp">
+          <input
+            id="fb-lapp"
+            className={inputClassName()}
+            value={fbLandingAppId}
+            onChange={(e) => setFbLandingAppId(e.target.value)}
+          />
+        </Field>
+        <Field label="Measurement ID (GA4)" htmlFor="fb-lmeas">
+          <input
+            id="fb-lmeas"
+            className={inputClassName()}
+            value={fbLandingMeasurementId}
+            onChange={(e) => setFbLandingMeasurementId(e.target.value)}
+            placeholder="G-YYYYYYYY"
+          />
+        </Field>
+        <Field
+          label="Service account JSON (private key)"
+          htmlFor="fb-sa"
+          optional
+          hint="Tempel file JSON dari Firebase → Project settings → Service accounts. Disimpan terenkripsi; tidak ditampilkan lagi."
+        >
+          <textarea
+            id="fb-sa"
+            className={`${inputClassName()} min-h-[8rem] font-mono text-xs`}
+            value={fbServiceAccountJson}
+            onChange={(e) => setFbServiceAccountJson(e.target.value)}
+            placeholder={
+              fbServiceAccountConfigured
+                ? "Sudah terpasang — tempel hanya untuk mengganti"
+                : "{ \"type\": \"service_account\", ... }"
+            }
+          />
+        </Field>
+        {fbServiceAccountConfigured && (
+          <p className="text-xs text-muted">Service account sudah terpasang.</p>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          onClick={() =>
+            putPlatformFirebaseSettings({
+              enabled: fbEnabled,
+              apiKey: fbApiKey,
+              authDomain: fbAuthDomain,
+              projectId: fbProjectId,
+              messagingSenderId: fbMessagingSenderId,
+              webAppId: fbWebAppId,
+              webMeasurementId: fbWebMeasurementId,
+              landingAppId: fbLandingAppId,
+              landingMeasurementId: fbLandingMeasurementId,
+              serviceAccountJson: fbServiceAccountJson || undefined,
+            })
+              .then(async () => {
+                flash.showSuccess("Firebase disimpan");
+                setFbServiceAccountJson("");
+                const fb = await getPlatformFirebaseSettings();
+                setFbServiceAccountConfigured(fb.serviceAccountConfigured);
+              })
+              .catch((e) => flash.showError(e instanceof Error ? e.message : "Gagal"))
+          }
+        >
+          Simpan Firebase
+        </Button>
       </section>
       <section className="max-w-lg space-y-3 border-t border-border pt-6">
         <h2 className="text-sm font-semibold">Asisten AI (default tenant)</h2>

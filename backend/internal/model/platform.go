@@ -137,6 +137,32 @@ type PlatformBillingSettings struct {
 	GraceDays         int    `json:"graceDays"`
 }
 
+type PlatformFirebaseSettings struct {
+	Enabled                 bool   `json:"enabled"`
+	APIKey                  string `json:"apiKey"`
+	AuthDomain              string `json:"authDomain"`
+	ProjectID               string `json:"projectId"`
+	MessagingSenderID       string `json:"messagingSenderId"`
+	WebAppID                string `json:"webAppId"`
+	WebMeasurementID        string `json:"webMeasurementId"`
+	LandingAppID            string `json:"landingAppId"`
+	LandingMeasurementID    string `json:"landingMeasurementId"`
+	ServiceAccountConfigured bool  `json:"serviceAccountConfigured"`
+}
+
+type PlatformFirebaseSettingsInput struct {
+	Enabled              bool   `json:"enabled"`
+	APIKey               string `json:"apiKey"`
+	AuthDomain           string `json:"authDomain"`
+	ProjectID            string `json:"projectId"`
+	MessagingSenderID    string `json:"messagingSenderId"`
+	WebAppID             string `json:"webAppId"`
+	WebMeasurementID     string `json:"webMeasurementId"`
+	LandingAppID         string `json:"landingAppId"`
+	LandingMeasurementID string `json:"landingMeasurementId"`
+	ServiceAccountJSON   string `json:"serviceAccountJson"`
+}
+
 type MidtransNotification struct {
 	OrderID           string `json:"order_id"`
 	StatusCode        string `json:"status_code"`

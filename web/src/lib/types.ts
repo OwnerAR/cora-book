@@ -311,10 +311,35 @@ export type User = {
   isActive: boolean;
 };
 
+export type FirebaseClientConfig = {
+  enabled: boolean;
+  apiKey?: string;
+  authDomain?: string;
+  projectId?: string;
+  appId?: string;
+  measurementId?: string;
+  messagingSenderId?: string;
+};
+
 export type AuthConfig = {
   emailOtpRequired: boolean;
   smtpConfigured: boolean;
   publicRegistrationEnabled?: boolean;
+  firebaseApp?: FirebaseClientConfig;
+  firebaseLanding?: FirebaseClientConfig;
+};
+
+export type PlatformFirebaseSettings = {
+  enabled: boolean;
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  messagingSenderId: string;
+  webAppId: string;
+  webMeasurementId: string;
+  landingAppId: string;
+  landingMeasurementId: string;
+  serviceAccountConfigured: boolean;
 };
 
 export type InvitationPreview = {
