@@ -1,17 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/AuthGate";
 import { AppPage } from "@/components/layout/AppPage";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Alert } from "@/components/ui/qora-alert";
+import { QoraBillingInvoicesTable } from "@/components/qora/billing/QoraBillingInvoicesTable";
+import { QoraBillingPlanCard } from "@/components/qora/billing/QoraBillingPlanCard";
+import { QoraBillingUpgradeSection } from "@/components/qora/billing/QoraBillingUpgradeSection";
 import { useFlash } from "@/components/flash/FlashProvider";
 import {
   billingCheckout,
-  formatRupiah,
   getBillingInvoices,
   getBillingPlans,
   getBillingStatus,
@@ -21,7 +21,8 @@ import type { BillingInvoice, BillingPlan, BillingStatus } from "@/lib/types";
 import { copy } from "@/lib/copy";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 
-const b = copy.admin;
+const b = copy.billingPage;
+const a = copy.admin;
 
 function checkoutUserMessage(err: unknown): string {
   const msg = err instanceof Error ? err.message : "";
@@ -31,9 +32,9 @@ function checkoutUserMessage(err: unknown): string {
     lower.includes("kunci server") ||
     lower.includes("signature")
   ) {
-    return b.billingCheckoutErrorGeneric;
+    return a.billingCheckoutErrorGeneric;
   }
-  return msg || b.billingCheckoutErrorGeneric;
+  return msg || a.billingCheckoutErrorGeneric;
 }
 
 declare global {
@@ -46,6 +47,7 @@ function BillingContent() {
   const flash = useFlash();
   const [status, setStatus] = useState<BillingStatus | null>(null);
   const [plans, setPlans] = useState<BillingPlan[]>([]);
+  const [allPlans, setAllPlans] = useState<BillingPlan[]>([]);
   const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
   const [snapSrc, setSnapSrc] = useState("");
   const [clientKey, setClientKey] = useState("");
@@ -57,6 +59,7 @@ function BillingContent() {
       getBillingInvoices(),
     ]);
     setStatus(s);
+    setAllPlans(p);
     setPlans(p.filter((x) => x.priceIdr > 0));
     setInvoices(i);
   }, []);
@@ -66,6 +69,11 @@ function BillingContent() {
       flash.showError(e instanceof Error ? e.message : "Gagal memuat"),
     );
   }, [load, flash]);
+
+  const activePlan = useMemo(() => {
+    if (!status) return undefined;
+    return allPlans.find((p) => p.code === status.planCode);
+  }, [allPlans, status]);
 
   async function checkout(planCode: string) {
     try {
@@ -83,7 +91,9 @@ function BillingContent() {
         }
         window.snap.pay(res.snapToken, {
           onSuccess: () => {
-            flash.showSuccess("Pembayaran berhasil — paket akan aktif setelah notifikasi");
+            flash.showSuccess(
+              "Pembayaran berhasil — paket akan aktif setelah notifikasi",
+            );
             void load();
           },
           onPending: () => flash.showSuccess("Menunggu pembayaran"),
@@ -99,79 +109,24 @@ function BillingContent() {
   const payOnline = status?.onlinePaymentEnabled ?? false;
 
   return (
-    <AppPage>
+    <AppPage width="wide">
       {snapSrc && (
         <Script src={snapSrc} data-client-key={clientKey} strategy="lazyOnload" />
       )}
-      <PageHeader title="Paket & tagihan" subtitle="Perpanjang langganan usaha Anda" />
-      {status?.writeBlocked && (
-        <Alert variant="error">
-          Paket kedaluwarsa — perpanjang untuk mencatat transaksi lagi (grace{" "}
-          {status.graceDays} hari).
-        </Alert>
-      )}
-      {status && !payOnline && (
-        <div className="mb-4">
-          <Alert variant="info">{b.billingOnlinePaymentDisabled}</Alert>
-        </div>
-      )}
+      <PageHeader title={b.pageTitle} subtitle={b.pageSubtitle} />
+
       {status && (
-        <dl className="mb-6 grid gap-2 rounded-lg border border-border bg-surface p-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted">Paket aktif</dt>
-            <dd className="font-medium">{status.planName}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Berlaku sampai</dt>
-            <dd>
-              {status.planExpiresAt
-                ? new Date(status.planExpiresAt).toLocaleDateString("id-ID")
-                : "Tidak terbatas (gratis)"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">Cabang</dt>
-            <dd>
-              {status.branchCount} / {status.maxBranches}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">Pengguna</dt>
-            <dd>
-              {status.userCount} / {status.maxUsers}
-            </dd>
-          </div>
-        </dl>
+        <>
+          <QoraBillingPlanCard status={status} activePlan={activePlan} />
+          <QoraBillingUpgradeSection
+            plans={plans}
+            payOnline={payOnline}
+            onCheckout={(code) => void checkout(code)}
+          />
+        </>
       )}
-      <h2 className="mb-2 text-sm font-semibold">Upgrade paket</h2>
-      <ul className="mb-8 space-y-2">
-        {plans.map((p) => (
-          <li
-            key={p.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
-          >
-            <span>
-              {p.name} — {formatRupiah(p.priceIdr)} / {p.durationDays} hari
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!payOnline}
-              onClick={() => void checkout(p.code)}
-            >
-              {payOnline ? b.billingPayButton : b.billingPayButtonDisabled}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <h2 className="mb-2 text-sm font-semibold">Riwayat</h2>
-      <ul className="text-sm">
-        {invoices.map((i) => (
-          <li key={i.id} className="border-b border-border py-2">
-            {i.planCode} · {formatRupiah(i.amountIdr)} · {i.status}
-          </li>
-        ))}
-      </ul>
+
+      <QoraBillingInvoicesTable invoices={invoices} />
     </AppPage>
   );
 }

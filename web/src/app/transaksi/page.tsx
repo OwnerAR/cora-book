@@ -18,34 +18,25 @@ import { OperatorCorrectionRequestModal } from "@/components/OperatorCorrectionR
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import { TransactionDetailModal } from "@/components/TransactionDetailModal";
 import { Button } from "@/components/ui/Button";
-import { Field, inputClassName, selectClassName } from "@/components/ui/qora-field";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { SearchInput } from "@/components/ui/SearchInput";
-import { DataTable, TableSection } from "@/components/ui/TableSection";
+import { QoraTransactionsLiveBadge } from "@/components/qora/transactions/QoraTransactionsToolbar";
+import { QoraTransactionsPagination } from "@/components/qora/transactions/QoraTransactionsPagination";
+import { QoraTransactionsShell } from "@/components/qora/transactions/QoraTransactionsShell";
+import { QoraTransactionsTable } from "@/components/qora/transactions/QoraTransactionsTable";
+import { QoraTransactionsToolbar } from "@/components/qora/transactions/QoraTransactionsToolbar";
 import {
-  formatRupiah,
   getBalanceSources,
   getMe,
   getProductTypes,
   getTransactionGroup,
   getTransactionSaleContext,
   getTransactionsPaged,
-  productTypeLabel,
 } from "@/lib/api";
 import { copy } from "@/lib/copy";
-import {
-  tableRow,
-  tableTd,
-  tableTh,
-  tableThead,
-} from "@/lib/tableClasses";
-import { transactionBalanceTotal } from "@/lib/transactionAmount";
 import {
   canVoidTransaction,
   refundAnchorForGroup,
   relatedGroupRows,
 } from "@/lib/transactionCorrection";
-import { formatTransactionLabelFromTx } from "@/lib/transactionId";
 import type {
   BalanceSource,
   PaginatedTransactions,
@@ -58,22 +49,6 @@ import { transactionMayHaveSaleContext } from "@/lib/transactionSaleContext";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 
 const LIMIT_PRESETS = [10, 20, 50, 100, 200] as const;
-
-function buildPageNumbers(current: number, total: number): (number | "...")[] {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  const pages: (number | "...")[] = [1];
-  const left = Math.max(2, current - 1);
-  const right = Math.min(total - 1, current + 1);
-  if (left > 2) pages.push("...");
-  for (let p = left; p <= right; p += 1) {
-    pages.push(p);
-  }
-  if (right < total - 1) pages.push("...");
-  pages.push(total);
-  return pages;
-}
 
 function TransaksiContent() {
   const flash = useFlash();
@@ -411,10 +386,6 @@ function TransaksiContent() {
   const isAdmin = user?.role === "admin";
   const startIndex = paged.total === 0 ? 0 : (paged.page - 1) * paged.limit + 1;
   const endIndex = Math.min(paged.total, paged.page * paged.limit);
-  const pageNumbers = useMemo(
-    () => buildPageNumbers(paged.page, paged.totalPages),
-    [paged.page, paged.totalPages],
-  );
 
   function startVoidFromDetail() {
     if (!detailTarget) return;
@@ -437,265 +408,50 @@ function TransaksiContent() {
 
   return (
     <AppPage width="wide">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title={tp.pageTitle} subtitle={tp.pageSubtitle} />
-        <span
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-muted"
-          title={
-            connected
-              ? "Terhubung ke pembaruan transaksi real-time"
-              : "Menghubungkan ke pembaruan real-time…"
-          }
-        >
-          <span
-            className={`h-2 w-2 rounded-full ${
-              connected ? "bg-emerald-500" : "bg-amber-500"
-            }`}
-            aria-hidden
-          />
-          {connected ? "Live" : "Menghubungkan…"}
-        </span>
-      </div>
-
-      <form
-        className="mt-4 flex flex-wrap items-end gap-3"
-        onSubmit={onFilterSubmit}
+      <QoraTransactionsShell
+        title={tp.pageTitle}
+        subtitle={tp.pageSubtitle}
+        liveBadge={<QoraTransactionsLiveBadge connected={connected} />}
       >
-        <div className="w-full sm:w-auto sm:min-w-[16rem] sm:flex-1">
-          <Field label="Cari transaksi" htmlFor="trx-search">
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Cari ID TRX, sumber, jenis, catatan, menu…"
-              aria-label="Cari transaksi"
-            />
-          </Field>
-        </div>
-        <Field label="Dari tanggal" htmlFor="trx-from">
-          <input
-            id="trx-from"
-            type="date"
-            className={inputClassName()}
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </Field>
-        <Field label="Sampai tanggal" htmlFor="trx-to">
-          <input
-            id="trx-to"
-            type="date"
-            className={inputClassName()}
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </Field>
-        <Button type="submit" loading={loading} loadingLabel="Memuat…">
-          Tampilkan
-        </Button>
-        {(from || to || search || appliedFrom || appliedTo || appliedSearch) && (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={loading}
-            onClick={onResetFilter}
-          >
-            Reset
-          </Button>
-        )}
-        <div className="flex flex-wrap items-end gap-2 sm:ml-auto">
-          <Field label={tp.limitLabel} htmlFor="trx-limit">
-            <select
-              id="trx-limit"
-              className={selectClassName()}
-              value={
-                customMode ||
-                !LIMIT_PRESETS.includes(
-                  limit as (typeof LIMIT_PRESETS)[number],
-                )
-                  ? "custom"
-                  : String(limit)
-              }
-              onChange={(e) => onPresetLimitChange(e.target.value)}
-            >
-              {LIMIT_PRESETS.map((n) => (
-                <option key={n} value={String(n)}>
-                  {n} data
-                </option>
-              ))}
-              <option value="custom">Kustom…</option>
-            </select>
-          </Field>
-          {(customMode ||
-            !LIMIT_PRESETS.includes(
-              limit as (typeof LIMIT_PRESETS)[number],
-            )) && (
-            <div className="flex items-end gap-2">
-              <Field label={tp.customLimitLabel} htmlFor="trx-custom-limit">
-                <input
-                  id="trx-custom-limit"
-                  type="number"
-                  min={1}
-                  max={200}
-                  step={1}
-                  className={`${inputClassName()} w-28`}
-                  value={customLimitInput}
-                  onChange={(e) => setCustomLimitInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      onApplyCustomLimit();
-                    }
-                  }}
-                />
-              </Field>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={loading}
-                onClick={onApplyCustomLimit}
-              >
-                Terapkan
-              </Button>
-            </div>
-          )}
-        </div>
-      </form>
-
-      <TableSection title="Riwayat transaksi">
-        <DataTable>
-          <thead className={tableThead}>
-            <tr>
-              <th className={tableTh}>Waktu</th>
-              <th className={tableTh}>ID transaksi</th>
-              <th className={tableTh}>Sumber</th>
-              <th className={tableTh}>Jenis</th>
-              <th className={tableTh}>Arah</th>
-              <th className={tableTh}>Jumlah transaksi</th>
-              <th className={tableTh}>Status</th>
-              <th className={tableTh}>Catatan</th>
-              <th className={tableTh}>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {paged.transactions.length === 0 && (
-              <tr className={tableRow}>
-                <td
-                  colSpan={9}
-                  className={`${tableTd} py-8 text-center text-muted`}
-                >
-                  {loading
-                    ? "Memuat transaksi…"
-                    : "Belum ada transaksi pada filter ini."}
-                </td>
-              </tr>
-            )}
-            {paged.transactions.map((t) => {
-              const groupCount = t.groupCount ?? 1;
-              const isSplit =
-                groupCount > 1 && (t.groupSources?.includes("→") ?? false);
-              const displayAmount =
-                t.groupTotalAmount ?? transactionBalanceTotal(t);
-              return (
-                <tr key={t.id} className={tableRow}>
-                  <td className={`${tableTd} whitespace-nowrap`}>
-                    {new Date(t.createdAt).toLocaleString("id-ID")}
-                  </td>
-                  <td
-                    className={`${tableTd} font-mono text-xs whitespace-nowrap`}
-                  >
-                    <span>{formatTransactionLabelFromTx(t)}</span>
-                    {groupCount > 1 && (
-                      <span className="ml-1.5 rounded bg-hover px-1.5 py-0.5 font-sans text-[10px] font-medium text-muted">
-                        {groupCount} baris
-                      </span>
-                    )}
-                  </td>
-                  <td className={tableTd}>
-                    {t.groupSources || t.balanceSourceName}
-                  </td>
-                  <td className={tableTd}>
-                    {productTypeLabel(t.productType, productTypes)}
-                  </td>
-                  <td className={tableTd}>
-                    {t.direction === "in" ? "Masuk" : "Keluar"}
-                    {isSplit && (
-                      <span className="ml-1.5 rounded bg-hover px-1.5 py-0.5 text-[10px] font-medium text-muted">
-                        Split
-                      </span>
-                    )}
-                  </td>
-                  <td className={tableTd}>{formatRupiah(displayAmount)}</td>
-                  <td className={tableTd}>
-                    {(t.status ?? "active") === "voided" ? (
-                      <span className="text-muted">Dibatalkan</span>
-                    ) : (
-                      "Aktif"
-                    )}
-                  </td>
-                  <td className={`${tableTd} max-w-xs truncate`}>{t.note}</td>
-                  <td className={`${tableTd} whitespace-nowrap`}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Detail transaksi ${formatTransactionLabelFromTx(t)}`}
-                      onClick={() => void openDetail(t)}
-                    >
-                      Detail
-                    </Button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </DataTable>
-      </TableSection>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p className="text-muted">
-          {paged.total === 0
-            ? "0 transaksi"
-            : `Menampilkan ${startIndex}–${endIndex} dari ${paged.total} transaksi`}
-        </p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={loading || paged.page <= 1}
-            onClick={() => goToPage(paged.page - 1)}
-          >
-            Sebelumnya
-          </Button>
-          {pageNumbers.map((p, idx) =>
-            p === "..." ? (
-              <span key={`ellipsis-${idx}`} className="px-2 text-muted">
-                …
-              </span>
-            ) : (
-              <Button
-                key={p}
-                type="button"
-                variant={p === paged.page ? "primary" : "secondary"}
-                size="sm"
-                disabled={loading}
-                onClick={() => goToPage(p)}
-              >
-                {p}
-              </Button>
-            ),
-          )}
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={loading || paged.page >= paged.totalPages}
-            onClick={() => goToPage(paged.page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </div>
+        <QoraTransactionsToolbar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder={tp.searchPlaceholder}
+          from={from}
+          to={to}
+          onFromChange={setFrom}
+          onToChange={setTo}
+          onSubmit={onFilterSubmit}
+          onReset={onResetFilter}
+          showReset={
+            !!(from || to || search || appliedFrom || appliedTo || appliedSearch)
+          }
+          loading={loading}
+          limitLabel={tp.limitLabel}
+          customLimitLabel={tp.customLimitLabel}
+          limit={limit}
+          customMode={customMode}
+          customLimitInput={customLimitInput}
+          onPresetLimitChange={onPresetLimitChange}
+          onCustomLimitInputChange={setCustomLimitInput}
+          onApplyCustomLimit={onApplyCustomLimit}
+        />
+        <QoraTransactionsTable
+          transactions={paged.transactions}
+          productTypes={productTypes}
+          loading={loading}
+          onOpenDetail={(t) => void openDetail(t)}
+        />
+        <QoraTransactionsPagination
+          startIndex={startIndex}
+          endIndex={endIndex}
+          total={paged.total}
+          page={paged.page}
+          totalPages={paged.totalPages}
+          loading={loading}
+          onPageChange={goToPage}
+        />
+      </QoraTransactionsShell>
 
       <TransactionDetailModal
         transaction={detailTarget}

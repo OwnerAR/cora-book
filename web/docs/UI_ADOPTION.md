@@ -24,6 +24,18 @@
 |---------------|-----------|
 | `qora-field.tsx`, `qora-alert.tsx`, `Button.tsx` | `field.tsx`, `alert.tsx`, `ta-button.tsx` |
 
+## Halaman produk Qora (layout mirip demo Pro, komponen Free)
+
+Demo TailAdmin Pro untuk **transactions**, **products-list**, **Add product**, dan **billing** tidak di-vendor (lisensi Pro). Halaman berikut meniru pola visual memakai komponen MIT yang sudah ada (`table-three`, `table-five`, `Card`, `Table`, `components/main/profile/*`):
+
+| Route | Komponen Qora |
+|-------|----------------|
+| `/transaksi` | `QoraTransactionsShell`, toolbar search, pagination `table-three` |
+| `/admin/stok-voucher/varian` | Tabel gaya `table-five` |
+| `/admin/stok-voucher/varian/tambah` | `ComponentCard` + form |
+| `/profil` | `QoraProfilePersonalCard`, `QoraProfileSecurityCard` |
+| `/admin/billing` | Kartu paket + progress + tabel invoice (dirakit, tanpa source billing Pro) |
+
 ## Tetap Qora Book
 
 API Go, auth multi-tenant, copy Indonesia, domain pembukuan — lihat [GLOSSARY.md](../../docs/GLOSSARY.md).

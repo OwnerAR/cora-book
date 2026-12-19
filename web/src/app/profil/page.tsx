@@ -4,8 +4,8 @@ import { useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { AppPage } from "@/components/layout/AppPage";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Field, inputClassName } from "@/components/ui/qora-field";
-import { Button } from "@/components/ui/Button";
+import { QoraProfilePersonalCard } from "@/components/qora/profile/QoraProfilePersonalCard";
+import { QoraProfileSecurityCard } from "@/components/qora/profile/QoraProfileSecurityCard";
 import { ChangePasswordDialog } from "@/components/profile/ChangePasswordDialog";
 import { ConfirmCurrentPasswordDialog } from "@/components/profile/ConfirmCurrentPasswordDialog";
 import { useFlash } from "@/components/flash/FlashProvider";
@@ -74,61 +74,23 @@ function ProfilContent() {
   }
 
   return (
-    <AppPage>
+    <AppPage width="wide">
       <PageHeader title={p.title} subtitle={p.pageSubtitle} />
 
-      <dl className="mt-6 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
-        <div className="flex justify-between gap-2 border-b border-border py-2">
-          <dt className="text-muted">Nama</dt>
-          <dd className="font-medium">{user.nama}</dd>
-        </div>
-        <div className="flex justify-between gap-2 border-b border-border py-2">
-          <dt className="text-muted">Cabang</dt>
-          <dd>{user.cabangName ?? "—"}</dd>
-        </div>
-        <div className="flex justify-between gap-2 border-b border-border py-2">
-          <dt className="text-muted">Peran</dt>
-          <dd>{user.role === "admin" ? "Admin usaha" : "Kasir"}</dd>
-        </div>
-        {user.organizationSlug && (
-          <div className="flex justify-between gap-2 py-2">
-            <dt className="text-muted">Kode usaha (login)</dt>
-            <dd className="font-mono text-sm">{user.organizationSlug}</dd>
-          </div>
-        )}
-      </dl>
-
-      <form
-        onSubmit={requestSaveEmail}
-        className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4"
-      >
-        <h2 className="text-sm font-semibold">Email login</h2>
-        <Field label={p.emailLabel} htmlFor="prof-email">
-          <input
-            id="prof-email"
-            type="email"
-            required
-            className={inputClassName()}
-            value={newEmail}
-            onChange={(e) => setNewEmail(e.target.value)}
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="xl:col-span-8">
+          <QoraProfilePersonalCard
+            user={user}
+            newEmail={newEmail}
+            onNewEmailChange={setNewEmail}
+            emailDirty={emailDirty}
+            saving={saving}
+            onRequestSaveEmail={requestSaveEmail}
           />
-        </Field>
-        <Button type="submit" disabled={!emailDirty} loading={saving}>
-          {p.saveEmail}
-        </Button>
-      </form>
-
-      <div className="mt-6 rounded-xl border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold">Password</h2>
-        <p className="mt-1 text-sm text-muted">{p.currentPasswordHint}</p>
-        <Button
-          type="button"
-          className="mt-4"
-          variant="secondary"
-          onClick={() => setPasswordOpen(true)}
-        >
-          {p.changePasswordButton}
-        </Button>
+        </div>
+        <div className="xl:col-span-4">
+          <QoraProfileSecurityCard onChangePassword={() => setPasswordOpen(true)} />
+        </div>
       </div>
 
       <ConfirmCurrentPasswordDialog

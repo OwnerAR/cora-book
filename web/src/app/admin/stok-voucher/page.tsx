@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import { useRouter } from "next/navigation";
@@ -24,7 +25,6 @@ import { bannerWarning } from "@/lib/uiClasses";
 import { Button } from "@/components/ui/Button";
 import {
   createAdminActivationProfile,
-  createAdminVariant,
   formatRupiah,
   getAdminActivationProfiles,
   getAdminInventoryStock,
@@ -45,14 +45,7 @@ import type {
   StockLevel,
   VoucherSale,
 } from "@/lib/types";
-
-function variantTypeLabel(t: string) {
-  if (t === "voucher_blank") return "Kosong";
-  if (t === "voucher_ready") return "Sudah jadi";
-  if (t === "accessory") return "Aksesoris";
-  if (t === "fuel_retail") return "Bensin eceran";
-  return t;
-}
+import { variantTypeLabel } from "@/lib/variantTypeLabel";
 
 function AdminStokVoucherContent() {
   const flash = useFlash();
@@ -68,15 +61,10 @@ function AdminStokVoucherContent() {
   const [search, setSearch] = useState("");
   const [batchSearch, setBatchSearch] = useState("");
 
-  const [variantOpen, setVariantOpen] = useState(false);
   const [receiveOpen, setReceiveOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
-  const [vName, setVName] = useState("");
   const [vProvider, setVProvider] = useState("Telkomsel");
-  const [vType, setVType] = useState("voucher_blank");
-  const [vCost, setVCost] = useState("");
-  const [vSell, setVSell] = useState("");
 
   const [stockVariantId, setStockVariantId] = useState("");
   const [stockBranchId, setStockBranchId] = useState("");
@@ -145,15 +133,6 @@ function AdminStokVoucherContent() {
     selectedVariant?.variantType === "voucher_ready" ||
     selectedVariant?.variantType === "accessory";
 
-  const voucherVariants = useMemo(
-    () => variants.filter((v) => v.variantType !== "accessory"),
-    [variants],
-  );
-  const accessoryVariants = useMemo(
-    () => variants.filter((v) => v.variantType === "accessory"),
-    [variants],
-  );
-
   const filteredStock = useMemo(
     () =>
       filterByQuery(stock, search, (s) => [
@@ -181,28 +160,6 @@ function AdminStokVoucherContent() {
       ]),
     [batches, batchSearch, branches],
   );
-
-  async function addVariant(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      await createAdminVariant({
-        name: vName,
-        provider: vProvider,
-        variantType: vType,
-        costPrice: vCost,
-        defaultSellPrice: vSell || undefined,
-      });
-      flash.showSuccess("Varian ditambahkan");
-      setVName("");
-      setVariantOpen(false);
-      await load();
-    } catch (err) {
-      flash.showError(err instanceof Error ? err.message : "Gagal");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   async function onReceive(e: React.FormEvent) {
     e.preventDefault();
@@ -269,9 +226,12 @@ function AdminStokVoucherContent() {
       <p className="text-sm text-muted">{a.fifoHint}</p>
 
       <AdminPageToolbar search={search} onSearch={setSearch} placeholder={a.searchPlaceholder}>
-        <Button type="button" variant="secondary" size="sm" onClick={() => setVariantOpen(true)}>
-          + {a.addVariant}
-        </Button>
+        <Link
+          href="/admin/stok-voucher/varian"
+          className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium hover:bg-hover"
+        >
+          {copy.variantsPage.manageVariants}
+        </Link>
         <Button type="button" size="sm" onClick={() => setReceiveOpen(true)}>
           + {a.receiveStock}
         </Button>
@@ -280,67 +240,16 @@ function AdminStokVoucherContent() {
         </Button>
       </AdminPageToolbar>
 
-      <section className="rounded-xl border border-border bg-surface overflow-x-auto">
-        <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Varian voucher</h2>
-        <table className="min-w-full text-sm">
-          <thead>
-            <tr className="text-left text-muted">
-              <th className="px-4 py-2">Nama</th>
-              <th className="px-4 py-2">Jenis</th>
-              <th className="px-4 py-2">HPP default</th>
-              <th className="px-4 py-2">Jual default</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filterByQuery(voucherVariants, search, (v) => [
-              v.name,
-              v.provider,
-            ]).map((v) => (
-              <tr key={v.id} className="border-t border-border">
-                <td className="px-4 py-2">{v.name}</td>
-                <td className="px-4 py-2">{variantTypeLabel(v.variantType)}</td>
-                <td className="px-4 py-2">{formatRupiah(v.costPrice)}</td>
-                <td className="px-4 py-2">
-                  {v.defaultSellPrice ? formatRupiah(v.defaultSellPrice) : "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface overflow-x-auto">
-        <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Varian aksesoris</h2>
-        <table className="min-w-full text-sm">
-          <thead>
-            <tr className="text-left text-muted">
-              <th className="px-4 py-2">Nama</th>
-              <th className="px-4 py-2">HPP default</th>
-              <th className="px-4 py-2">Jual default</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filterByQuery(accessoryVariants, search, (v) => [v.name, v.provider]).map(
-              (v) => (
-                <tr key={v.id} className="border-t border-border">
-                  <td className="px-4 py-2">{v.name}</td>
-                  <td className="px-4 py-2">{formatRupiah(v.costPrice)}</td>
-                  <td className="px-4 py-2">
-                    {v.defaultSellPrice ? formatRupiah(v.defaultSellPrice) : "—"}
-                  </td>
-                </tr>
-              ),
-            )}
-            {accessoryVariants.length === 0 && (
-              <tr>
-                <td colSpan={3} className="px-4 py-4 text-muted">
-                  Belum ada varian aksesoris — tambah lewat {a.addVariant}.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </section>
+      <p className="text-sm text-muted">
+        {copy.variantsPage.stokHubHint}{" "}
+        <Link
+          href="/admin/stok-voucher/varian"
+          className="font-medium text-brand-600 hover:underline dark:text-brand-400"
+        >
+          {copy.variantsPage.stokHubLink}
+        </Link>
+        .
+      </p>
 
       <section className="rounded-xl border border-border bg-surface overflow-x-auto">
         <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Stok saat ini</h2>
@@ -469,50 +378,6 @@ function AdminStokVoucherContent() {
           </tbody>
         </table>
       </section>
-
-      <FormModal
-        open={variantOpen}
-        title="Tambah varian"
-        onClose={() => setVariantOpen(false)}
-        onSubmit={addVariant}
-        submitting={saving}
-      >
-        <Field label="Nama varian" htmlFor="var-name" hint={a.variantNameHint}>
-          <input
-            id="var-name"
-            required
-            placeholder="Voucher kosong Telkomsel"
-            className={inputClassName()}
-            value={vName}
-            onChange={(e) => setVName(e.target.value)}
-          />
-        </Field>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Jenis" htmlFor="var-type" hint="Kosong / jadi / aksesoris / bensin eceran.">
-            <select
-              id="var-type"
-              className={selectClassName()}
-              value={vType}
-              onChange={(e) => setVType(e.target.value)}
-            >
-              <option value="voucher_blank">Voucher kosong</option>
-              <option value="voucher_ready">Voucher sudah jadi</option>
-              <option value="accessory">Aksesoris</option>
-              <option value="fuel_retail">Bensin eceran</option>
-            </select>
-          </Field>
-          <Field label="Provider" htmlFor="var-provider" hint="Mis. Telkomsel, XL.">
-            <input
-              id="var-provider"
-              placeholder="Telkomsel"
-              className={inputClassName()}
-              value={vProvider}
-              onChange={(e) => setVProvider(e.target.value)}
-            />
-          </Field>
-        </div>
-        <CostSellInputs cost={vCost} sell={vSell} onCost={setVCost} onSell={setVSell} />
-      </FormModal>
 
       <FormModal
         open={receiveOpen}
