@@ -356,7 +356,11 @@ function TransaksiContent() {
   }
 
   function goToPage(nextPage: number) {
-    if (nextPage < 1 || nextPage > paged.totalPages || nextPage === page) {
+    if (
+      nextPage < 1 ||
+      nextPage > paged.totalPages ||
+      nextPage === paged.page
+    ) {
       return;
     }
     void loadPage({

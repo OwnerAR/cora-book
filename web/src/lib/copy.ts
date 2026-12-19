@@ -92,6 +92,8 @@ export const copy = {
     pageSubtitle:
       "Lihat seluruh riwayat transaksi cabang aktif",
     searchPlaceholder: "Cari ID TRX, sumber, jenis, catatan, menu…",
+    paginationPrevious: "Sebelumnya",
+    paginationNext: "Berikutnya",
     limitLabel: "Batas per halaman",
     customLimitLabel: "Batas kustom (1–200)",
     resetFilter: "Semua tanggal",

@@ -31,7 +31,7 @@ export function QoraTransactionsTable({
   onOpenDetail,
 }: QoraTransactionsTableProps) {
   return (
-    <ScrollArea className="max-h-[min(70vh,42rem)]">
+    <ScrollArea className="min-h-0 max-h-[min(70vh,42rem)] shrink-0">
       <div className="custom-scrollbar min-w-full overflow-x-auto">
         <Table>
           <TableHeader className="border-y border-gray-100 dark:border-gray-800">

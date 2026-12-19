@@ -31,7 +31,7 @@ export function QoraTransactionsShell({
         </div>
         {liveBadge}
       </div>
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+      <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
         {children}
       </div>
     </div>
