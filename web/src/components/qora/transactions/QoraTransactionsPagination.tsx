@@ -50,7 +50,7 @@ export function QoraTransactionsPagination({
   return (
     <div
       className={cn(
-        "shrink-0 border-t border-gray-100 bg-white px-5 py-4 sm:px-6 dark:border-gray-800 dark:bg-white/3",
+        "relative z-10 shrink-0 border-t border-gray-100 bg-white px-5 py-4 sm:px-6 dark:border-gray-800 dark:bg-white/3",
         className,
       )}
     >

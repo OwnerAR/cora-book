@@ -440,12 +440,14 @@ function TransaksiContent() {
           onCustomLimitInputChange={setCustomLimitInput}
           onApplyCustomLimit={onApplyCustomLimit}
         />
-        <QoraTransactionsTable
-          transactions={paged.transactions}
-          productTypes={productTypes}
-          loading={loading}
-          onOpenDetail={(t) => void openDetail(t)}
-        />
+        <div className="min-h-0 overflow-hidden">
+          <QoraTransactionsTable
+            transactions={paged.transactions}
+            productTypes={productTypes}
+            loading={loading}
+            onOpenDetail={(t) => void openDetail(t)}
+          />
+        </div>
         <QoraTransactionsPagination
           startIndex={startIndex}
           endIndex={endIndex}

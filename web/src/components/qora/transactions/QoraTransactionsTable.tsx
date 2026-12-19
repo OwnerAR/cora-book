@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Table,
   TableBody,
@@ -31,8 +30,7 @@ export function QoraTransactionsTable({
   onOpenDetail,
 }: QoraTransactionsTableProps) {
   return (
-    <ScrollArea className="min-h-0 max-h-[min(70vh,42rem)] shrink-0">
-      <div className="custom-scrollbar min-w-full overflow-x-auto">
+    <div className="custom-scrollbar min-h-0 max-h-[min(70vh,42rem)] w-full shrink-0 overflow-auto">
         <Table>
           <TableHeader className="border-y border-gray-100 dark:border-gray-800">
             <TableRow>
@@ -174,7 +172,6 @@ export function QoraTransactionsTable({
             })}
           </TableBody>
         </Table>
-      </div>
-    </ScrollArea>
+    </div>
   );
 }
