@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { QoraNotificationBell } from "@/components/notifications/QoraNotificationBell";
@@ -16,7 +17,6 @@ type AppTopBarProps = {
   user: User;
   cabangOptions: Branch[];
   onCabangChange: (cabangId: string) => void;
-  onOpenProfile: () => void;
   onLogout: () => void;
 };
 
@@ -24,9 +24,9 @@ export function AppTopBar({
   user,
   cabangOptions,
   onCabangChange,
-  onOpenProfile,
   onLogout,
 }: AppTopBarProps) {
+  const router = useRouter();
   const { toggleSidebar, isMobile, collapsed } = useSidebar();
   const assistant = useAssistant();
   const a = copy.admin;
@@ -144,7 +144,7 @@ export function AppTopBar({
               className="block w-full px-4 py-2.5 text-left text-sm text-foreground hover:bg-hover"
               onClick={() => {
                 setMenuOpen(false);
-                onOpenProfile();
+                router.push("/profil");
               }}
             >
               {p.menuAccountInfo}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFlash } from "@/components/flash/FlashProvider";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
 import {
@@ -10,29 +10,47 @@ import {
 } from "@/lib/api";
 import type { NotificationItem } from "@/lib/types";
 
-export function useNotificationsFeed() {
+export function useNotificationsFeed(options?: { dropdownOpen?: boolean }) {
   const flash = useFlash();
-  const { setUnreadCount } = useRealtime();
+  const { unreadCount, setUnreadCount, subscribeNotifications } =
+    useRealtime();
+  const dropdownOpen = options?.dropdownOpen ?? false;
+  const dropdownOpenRef = useRef(dropdownOpen);
+  dropdownOpenRef.current = dropdownOpen;
+
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [unreadCount, setUnreadCountLocal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [detailItem, setDetailItem] = useState<NotificationItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await getNotifications();
-      setNotifications(result.notifications);
-      setUnreadCountLocal(result.unreadCount);
-      setUnreadCount(result.unreadCount);
-    } catch (e) {
-      flash.showError(e instanceof Error ? e.message : "Gagal memuat notifikasi");
-    } finally {
-      setLoading(false);
-    }
-  }, [flash, setUnreadCount]);
+  const load = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const silent = opts?.silent ?? false;
+      if (!silent) setLoading(true);
+      try {
+        const result = await getNotifications();
+        setNotifications(result.notifications);
+        setUnreadCount(result.unreadCount);
+      } catch (e) {
+        if (!silent) {
+          flash.showError(
+            e instanceof Error ? e.message : "Gagal memuat notifikasi",
+          );
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [flash, setUnreadCount],
+  );
+
+  useEffect(() => {
+    const unsubscribe = subscribeNotifications(() => {
+      void load({ silent: !dropdownOpenRef.current });
+    });
+    return unsubscribe;
+  }, [subscribeNotifications, load]);
 
   async function openItem(n: NotificationItem) {
     setDetailItem(n);
@@ -42,7 +60,6 @@ export function useNotificationsFeed() {
         await markNotificationRead(n.id);
         const result = await getNotifications();
         setNotifications(result.notifications);
-        setUnreadCountLocal(result.unreadCount);
         setUnreadCount(result.unreadCount);
         setDetailItem(
           result.notifications.find((x) => x.id === n.id) ?? {

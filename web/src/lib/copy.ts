@@ -33,6 +33,8 @@ export const copy = {
     registerLink: "Daftar usaha baru",
     inviteHint: "Kasir dengan undangan? Pakai kode usaha dari email undangan.",
     platformHint: "Pengelola platform: kode usaha qora-platform + email super admin.",
+    sessionIdleMessage:
+      "Sesi berakhir karena tidak ada aktivitas. Silakan masuk lagi.",
   },
   register: {
     title: "Daftar usaha baru",
@@ -161,8 +163,14 @@ export const copy = {
   profile: {
     title: "Profil akun",
     subtitle: "Kelola email login dan password Anda.",
+    pageSubtitle: "Perubahan disimpan setelah Anda memasukkan password saat ini.",
     menuAccountInfo: "Info akun",
     menuLogout: "Keluar",
+    confirmPasswordTitle: "Konfirmasi password",
+    confirmPasswordDescription:
+      "Masukkan password saat ini untuk menyimpan perubahan.",
+    changePasswordButton: "Ubah password",
+    changePasswordTitle: "Ubah password",
     currentPasswordHint: "Wajib untuk mengubah email atau password.",
     emailLabel: "Email login baru",
     emailPlaceholder: "kasir@konteranda.com",
@@ -226,10 +234,16 @@ export const copy = {
     branchNameHint: "Nama unik, mis. Pusat atau Cabang Sudirman.",
     branchDeleteConfirm: "Hapus cabang ini? Hanya bisa jika tidak ada pengguna, stok, atau riwayat penjualan.",
     settingsSubtitle: "Profil usaha, email OTP, SMTP, dan asisten AI (OpenAI).",
-    orgProfileSectionTitle: "Profil usaha",
+    orgProfileSectionTitle: "Detail usaha",
     orgProfileSectionHint:
-      "Nama tampil di laporan internal. Kode usaha dipakai kasir saat login (tidak bisa diubah di sini).",
+      "Lengkapi profil usaha konter. Kode usaha dipakai kasir saat login (tidak bisa diubah di sini).",
+    orgOwnerNameLabel: "Nama pemilik",
     orgNameLabel: "Nama usaha / konter",
+    orgAddressLabel: "Alamat",
+    orgContactEmailLabel: "Email",
+    orgContactPhoneLabel: "Kontak / nomor HP",
+    orgBusinessTypeLabel: "Bidang / jenis usaha",
+    orgDescriptionLabel: "Deskripsi usaha",
     orgSlugLabel: "Kode usaha (login)",
     assistantSectionTitle: "AI Asisten (OpenAI)",
     assistantSectionHint:

@@ -282,19 +282,51 @@ func (s *AdminService) GetOrganization(ctx context.Context) (model.OrganizationP
 	return s.authRepo.GetOrganizationProfile(ctx, orgID)
 }
 
-func (s *AdminService) UpdateOrganizationName(ctx context.Context, name string) (model.OrganizationProfile, error) {
+func (s *AdminService) UpdateOrganizationProfile(ctx context.Context, in model.PatchOrganizationProfileInput) (model.OrganizationProfile, error) {
 	orgID, err := organizationFromContext(ctx)
 	if err != nil {
 		return model.OrganizationProfile{}, err
 	}
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return model.OrganizationProfile{}, fmt.Errorf("nama usaha wajib diisi")
+	in.Name = strings.TrimSpace(in.Name)
+	in.OwnerName = strings.TrimSpace(in.OwnerName)
+	in.Address = strings.TrimSpace(in.Address)
+	in.ContactEmail = strings.TrimSpace(in.ContactEmail)
+	in.ContactPhone = strings.TrimSpace(in.ContactPhone)
+	in.BusinessType = strings.TrimSpace(in.BusinessType)
+	in.Description = strings.TrimSpace(in.Description)
+
+	if msg := validateOrganizationProfile(in); msg != "" {
+		return model.OrganizationProfile{}, fmt.Errorf("%s", msg)
 	}
-	if err := s.authRepo.UpdateOrganizationName(ctx, orgID, name); err != nil {
+	if err := s.authRepo.UpdateOrganizationProfile(ctx, orgID, in); err != nil {
 		return model.OrganizationProfile{}, err
 	}
 	return s.authRepo.GetOrganizationProfile(ctx, orgID)
+}
+
+func validateOrganizationProfile(in model.PatchOrganizationProfileInput) string {
+	if in.Name == "" {
+		return "nama usaha wajib diisi"
+	}
+	if in.OwnerName == "" {
+		return "nama pemilik wajib diisi"
+	}
+	if in.Address == "" {
+		return "alamat wajib diisi"
+	}
+	if in.ContactEmail == "" {
+		return "email wajib diisi"
+	}
+	if in.ContactPhone == "" {
+		return "kontak / nomor HP wajib diisi"
+	}
+	if in.BusinessType == "" {
+		return "bidang / jenis usaha wajib diisi"
+	}
+	if in.Description == "" {
+		return "deskripsi usaha wajib diisi"
+	}
+	return ""
 }
 
 func (s *AdminService) GetGeneralSettings(ctx context.Context) (model.GeneralSettings, error) {

@@ -53,6 +53,22 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     },
     cache: "no-store",
   });
+  const authBootstrapPaths = [
+    "/api/auth/login",
+    "/api/auth/verify-otp",
+    "/api/auth/register",
+    "/api/auth/config",
+    "/api/auth/me",
+    "/api/auth/invitation",
+    "/api/auth/bootstrap",
+  ];
+  if (
+    res.status === 401 &&
+    !authBootstrapPaths.some((p) => path === p || path.startsWith(`${p}?`))
+  ) {
+    const { notifyUnauthorized } = await import("@/lib/authSession");
+    notifyUnauthorized();
+  }
   if (!res.ok) {
     let message = "Permintaan gagal";
     try {
@@ -579,10 +595,12 @@ export const REPORT_TIMEZONE_OPTIONS = [
 export const getAdminOrganization = () =>
   api<import("./types").OrganizationProfile>("/api/admin/organization");
 
-export const patchAdminOrganization = (name: string) =>
+export const patchAdminOrganization = (
+  body: import("./types").PatchOrganizationProfile,
+) =>
   api<import("./types").OrganizationProfile>("/api/admin/organization", {
     method: "PATCH",
-    body: JSON.stringify({ name }),
+    body: JSON.stringify(body),
   });
 
 export const getGeneralSettings = () =>

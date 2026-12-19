@@ -12,8 +12,13 @@ import (
 func (r *AuthRepository) GetOrganizationProfile(ctx context.Context, orgID string) (model.OrganizationProfile, error) {
 	var p model.OrganizationProfile
 	err := r.pool.QueryRow(ctx, `
-		SELECT id::text, name, slug FROM organizations WHERE id = $1::uuid
-	`, orgID).Scan(&p.ID, &p.Name, &p.Slug)
+		SELECT id::text, name, slug,
+			owner_name, address, contact_email, contact_phone, business_type, description
+		FROM organizations WHERE id = $1::uuid
+	`, orgID).Scan(
+		&p.ID, &p.Name, &p.Slug,
+		&p.OwnerName, &p.Address, &p.ContactEmail, &p.ContactPhone, &p.BusinessType, &p.Description,
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, ErrNotFound
 	}
@@ -22,6 +27,21 @@ func (r *AuthRepository) GetOrganizationProfile(ctx context.Context, orgID strin
 
 func (r *AuthRepository) UpdateOrganizationName(ctx context.Context, orgID, name string) error {
 	_, err := r.pool.Exec(ctx, `UPDATE organizations SET name = $2 WHERE id = $1::uuid`, orgID, name)
+	return err
+}
+
+func (r *AuthRepository) UpdateOrganizationProfile(ctx context.Context, orgID string, in model.PatchOrganizationProfileInput) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE organizations SET
+			name = $2,
+			owner_name = $3,
+			address = $4,
+			contact_email = $5,
+			contact_phone = $6,
+			business_type = $7,
+			description = $8
+		WHERE id = $1::uuid
+	`, orgID, in.Name, in.OwnerName, in.Address, in.ContactEmail, in.ContactPhone, in.BusinessType, in.Description)
 	return err
 }
 

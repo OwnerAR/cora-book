@@ -163,7 +163,7 @@ func (s *AuthService) Me(ctx context.Context, tokenRaw string) (model.User, erro
 	if tokenRaw == "" {
 		return model.User{}, repository.ErrNotFound
 	}
-	u, err := s.authRepo.GetUserBySession(ctx, auth.HashToken(tokenRaw))
+	u, err := s.userFromSessionHash(ctx, auth.HashToken(tokenRaw))
 	if err != nil {
 		return u, err
 	}
@@ -175,7 +175,7 @@ func (s *AuthService) SetActiveCabang(ctx context.Context, tokenRaw, cabangID st
 		return model.User{}, fmt.Errorf("cabang tidak valid")
 	}
 	hash := auth.HashToken(tokenRaw)
-	u, err := s.authRepo.GetUserBySession(ctx, hash)
+	u, err := s.userFromSessionHash(ctx, hash)
 	if err != nil {
 		return model.User{}, err
 	}
@@ -206,7 +206,16 @@ func (s *AuthService) fillCabangMeta(ctx context.Context, u model.User) (model.U
 }
 
 func (s *AuthService) SessionUser(ctx context.Context, tokenHash string) (model.User, error) {
-	return s.authRepo.GetUserBySession(ctx, tokenHash)
+	return s.userFromSessionHash(ctx, tokenHash)
+}
+
+func (s *AuthService) userFromSessionHash(ctx context.Context, tokenHash string) (model.User, error) {
+	u, err := s.authRepo.GetUserBySession(ctx, tokenHash, s.cfg.SessionIdle)
+	if err != nil {
+		return u, err
+	}
+	_ = s.authRepo.TouchSession(ctx, tokenHash)
+	return u, nil
 }
 
 func (s *AuthService) UpdateProfile(ctx context.Context, userID, currentPassword, newEmail, newPassword string) (model.User, error) {

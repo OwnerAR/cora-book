@@ -22,6 +22,7 @@ type Config struct {
 	CookieSameSite         http.SameSite
 	CORSAllowedOrigins     []string
 	SessionTTL             time.Duration
+	SessionIdle            time.Duration
 	LogOTP                 bool
 	// Env SMTP fallback
 	SMTPHost      string
@@ -62,6 +63,7 @@ func Load() Config {
 	}
 	smtpPort, _ := strconv.Atoi(envOr("SMTP_PORT", "587"))
 	sessionDays, _ := strconv.Atoi(envOr("SESSION_TTL_DAYS", "7"))
+	sessionIdleMin, _ := strconv.Atoi(envOr("SESSION_IDLE_MINUTES", "120"))
 	return Config{
 		Port:                   envOr("PORT", "8080"),
 		DatabaseURL:            envOr("DATABASE_URL", "postgres://qorabook:qorabook@localhost:5432/qorabook?sslmode=disable"),
@@ -77,6 +79,7 @@ func Load() Config {
 		CookieSameSite:         parseCookieSameSite(),
 		CORSAllowedOrigins:     parseCORSAllowedOrigins(),
 		SessionTTL:             time.Duration(sessionDays) * 24 * time.Hour,
+		SessionIdle:            time.Duration(sessionIdleMin) * time.Minute,
 		LogOTP:                 envOr("LOG_OTP", "false") == "true",
 		SMTPHost:               os.Getenv("SMTP_HOST"),
 		SMTPPort:               smtpPort,

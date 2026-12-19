@@ -9,6 +9,7 @@ import { copy } from "@/lib/copy";
 import type { Branch, User } from "@/lib/types";
 import { MenuTwoIcon, XIcon } from "@/icons";
 import { cn } from "@/utils";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 const p = copy.profile;
@@ -17,7 +18,6 @@ type QoraAppHeaderProps = {
   user: User;
   cabangOptions: Branch[];
   onCabangChange: (cabangId: string) => void;
-  onOpenProfile: () => void;
   onLogout: () => void;
 };
 
@@ -25,9 +25,9 @@ export default function QoraAppHeader({
   user,
   cabangOptions,
   onCabangChange,
-  onOpenProfile,
   onLogout,
 }: QoraAppHeaderProps) {
+  const router = useRouter();
   const { openMobile, toggleSidebar } = useSidebar();
   const assistant = useAssistant();
   const a = copy.admin;
@@ -144,7 +144,7 @@ export default function QoraAppHeader({
                   className="block w-full px-4 py-2.5 text-left text-sm hover:bg-gray-50 dark:hover:bg-white/5"
                   onClick={() => {
                     setMenuOpen(false);
-                    onOpenProfile();
+                    router.push("/profil");
                   }}
                 >
                   {p.menuAccountInfo}

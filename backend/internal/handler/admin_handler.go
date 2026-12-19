@@ -348,14 +348,12 @@ func (h *AdminHandler) getOrganization(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) patchOrganization(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Name string `json:"name"`
-	}
+	var body model.PatchOrganizationProfileInput
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "format data tidak valid")
 		return
 	}
-	p, err := h.admin.UpdateOrganizationName(r.Context(), body.Name)
+	p, err := h.admin.UpdateOrganizationProfile(r.Context(), body)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

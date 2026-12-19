@@ -1,7 +1,6 @@
 import type { ComponentType } from "react";
 import {
   IconAkun,
-  IconBell,
   IconCabang,
   IconCatat,
   IconKomisi,
@@ -31,7 +30,6 @@ export const operatorNav: NavItem[] = [
   { href: "/titip-jual", label: "Titip jual", icon: IconTitip },
   { href: "/jual-stok", label: "Jual stok", icon: IconVoucher },
   { href: "/panduan", label: "Panduan", icon: IconPanduan },
-  { href: "/notifikasi", label: "Notifikasi", icon: IconBell },
 ];
 
 export const platformNav: NavItem[] = [

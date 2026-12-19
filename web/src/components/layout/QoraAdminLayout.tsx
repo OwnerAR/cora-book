@@ -10,7 +10,6 @@ type QoraAdminLayoutProps = {
   user: User;
   cabangOptions: Branch[];
   onCabangChange: (cabangId: string) => void;
-  onOpenProfile: () => void;
   onLogout: () => void;
   mainKey?: number;
   children: React.ReactNode;
@@ -20,7 +19,6 @@ export function QoraAdminLayout({
   user,
   cabangOptions,
   onCabangChange,
-  onOpenProfile,
   onLogout,
   mainKey,
   children,
@@ -34,7 +32,6 @@ export function QoraAdminLayout({
             user={user}
             cabangOptions={cabangOptions}
             onCabangChange={onCabangChange}
-            onOpenProfile={onOpenProfile}
             onLogout={onLogout}
           />
           <main

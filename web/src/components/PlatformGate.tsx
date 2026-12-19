@@ -1,21 +1,32 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FlashProvider } from "@/components/flash/FlashProvider";
 import { QoraAdminLayout } from "@/components/layout/QoraAdminLayout";
-import { ProfileModal } from "@/components/ProfileModal";
 import { RealtimeProvider } from "@/components/realtime/RealtimeProvider";
 import { AssistantProvider } from "@/components/assistant/AssistantProvider";
+import { SessionUserProvider } from "@/components/session/SessionUserContext";
 import { getMe, logout } from "@/lib/api";
+import { AUTH_UNAUTHORIZED_EVENT } from "@/lib/authSession";
 import { useAsyncMount } from "@/lib/useAsyncMount";
+import { useSessionIdleTimeout } from "@/hooks/useSessionIdleTimeout";
 import type { User } from "@/lib/types";
+
+const SESSION_IDLE_MINUTES = 120;
 
 export function PlatformGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [profileOpen, setProfileOpen] = useState(false);
+
+  const goLogin = useCallback(
+    (reason?: string) => {
+      const q = reason ? `?reason=${encodeURIComponent(reason)}` : "";
+      router.replace(`/login${q}`);
+    },
+    [router],
+  );
 
   useAsyncMount(async (isActive) => {
     try {
@@ -27,15 +38,28 @@ export function PlatformGate({ children }: { children: React.ReactNode }) {
       }
       setUser(me);
     } catch {
-      if (isActive()) router.replace("/login");
+      if (isActive()) goLogin();
     } finally {
       if (isActive()) setLoading(false);
     }
-  }, [router]);
+  }, [router, goLogin]);
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      if (user) void logout().finally(() => goLogin());
+    };
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
+    return () =>
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, onUnauthorized);
+  }, [user, goLogin]);
+
+  useSessionIdleTimeout(user ? SESSION_IDLE_MINUTES : 0, () => {
+    void logout().finally(() => goLogin("idle"));
+  });
 
   async function onLogout() {
     await logout();
-    router.replace("/login");
+    goLogin();
   }
 
   if (loading) {
@@ -49,27 +73,20 @@ export function PlatformGate({ children }: { children: React.ReactNode }) {
 
   return (
     <FlashProvider>
-      <RealtimeProvider user={user}>
-        <AssistantProvider>
-          <QoraAdminLayout
-            user={user}
-            cabangOptions={[]}
-            onCabangChange={() => {}}
-            onOpenProfile={() => setProfileOpen(true)}
-            onLogout={() => void onLogout()}
-          >
-            {children}
-          </QoraAdminLayout>
-          {profileOpen && (
-            <ProfileModal
-              open
+      <SessionUserProvider user={user} setUser={setUser}>
+        <RealtimeProvider user={user}>
+          <AssistantProvider>
+            <QoraAdminLayout
               user={user}
-              onClose={() => setProfileOpen(false)}
-              onUserUpdated={(u) => setUser(u)}
-            />
-          )}
-        </AssistantProvider>
-      </RealtimeProvider>
+              cabangOptions={[]}
+              onCabangChange={() => {}}
+              onLogout={() => void onLogout()}
+            >
+              {children}
+            </QoraAdminLayout>
+          </AssistantProvider>
+        </RealtimeProvider>
+      </SessionUserProvider>
     </FlashProvider>
   );
 }

@@ -68,6 +68,22 @@ export type OrganizationProfile = {
   id: string;
   name: string;
   slug: string;
+  ownerName: string;
+  address: string;
+  contactEmail: string;
+  contactPhone: string;
+  businessType: string;
+  description: string;
+};
+
+export type PatchOrganizationProfile = {
+  name: string;
+  ownerName: string;
+  address: string;
+  contactEmail: string;
+  contactPhone: string;
+  businessType: string;
+  description: string;
 };
 
 export type OrganizationSummary = {

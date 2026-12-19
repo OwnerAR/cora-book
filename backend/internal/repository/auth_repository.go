@@ -459,13 +459,22 @@ func (r *AuthRepository) UpdateSessionActiveBranch(ctx context.Context, tokenHas
 	return nil
 }
 
+func (r *AuthRepository) TouchSession(ctx context.Context, tokenHash string) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE sessions SET last_seen_at = now()
+		WHERE token_hash = $1 AND expires_at > now()
+	`, tokenHash)
+	return err
+}
+
 func (r *AuthRepository) DeleteSession(ctx context.Context, tokenHash string) error {
 	_, err := r.pool.Exec(ctx, `DELETE FROM sessions WHERE token_hash = $1`, tokenHash)
 	return err
 }
 
-func (r *AuthRepository) GetUserBySession(ctx context.Context, tokenHash string) (model.User, error) {
+func (r *AuthRepository) GetUserBySession(ctx context.Context, tokenHash string, maxIdle time.Duration) (model.User, error) {
 	var u model.User
+	idleSec := int64(maxIdle / time.Second)
 	err := r.pool.QueryRow(ctx, `
 		SELECT u.id::text, u.name, u.email, u.phone, u.role::text,
 			COALESCE(s.active_branch_id, u.branch_id)::text, b.name,
@@ -474,8 +483,10 @@ func (r *AuthRepository) GetUserBySession(ctx context.Context, tokenHash string)
 		JOIN users u ON u.id = s.user_id
 		JOIN organizations o ON o.id = u.organization_id
 		JOIN branches b ON b.id = COALESCE(s.active_branch_id, u.branch_id)
-		WHERE s.token_hash = $1 AND s.expires_at > now()
-	`, tokenHash).Scan(
+		WHERE s.token_hash = $1
+			AND s.expires_at > now()
+			AND ($2::bigint = 0 OR s.last_seen_at > now() - ($2::bigint * interval '1 second'))
+	`, tokenHash, idleSec).Scan(
 		&u.ID, &u.Name, &u.Email, &u.Phone, &u.Role, &u.CabangID, &u.CabangName,
 		&u.OrganizationID, &u.OrganizationName, &u.OrganizationSlug, &u.IsActive,
 	)

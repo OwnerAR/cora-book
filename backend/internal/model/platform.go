@@ -3,9 +3,25 @@ package model
 import "time"
 
 type OrganizationProfile struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Slug string `json:"slug"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Slug         string `json:"slug"`
+	OwnerName    string `json:"ownerName"`
+	Address      string `json:"address"`
+	ContactEmail string `json:"contactEmail"`
+	ContactPhone string `json:"contactPhone"`
+	BusinessType string `json:"businessType"`
+	Description  string `json:"description"`
+}
+
+type PatchOrganizationProfileInput struct {
+	Name         string `json:"name"`
+	OwnerName    string `json:"ownerName"`
+	Address      string `json:"address"`
+	ContactEmail string `json:"contactEmail"`
+	ContactPhone string `json:"contactPhone"`
+	BusinessType string `json:"businessType"`
+	Description  string `json:"description"`
 }
 
 type OrganizationSummary struct {

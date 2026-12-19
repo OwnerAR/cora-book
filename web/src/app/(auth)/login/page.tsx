@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { Alert } from "@/components/ui/qora-alert";
 import { Field, inputClassName } from "@/components/ui/qora-field";
 import { AuthPageHeader } from "@/components/ui/AuthPageHeader";
@@ -14,8 +14,9 @@ import { getAuthConfig, getMe, login, verifyOtp } from "@/lib/api";
 const c = copy.login;
 const ORG_SLUG_KEY = "qora_org_slug";
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [orgSlug, setOrgSlug] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,6 +27,8 @@ export default function LoginPage() {
   const [publicRegistration, setPublicRegistration] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const idleNotice =
+    searchParams.get("reason") === "idle" ? c.sessionIdleMessage : null;
 
   useEffect(() => {
     const saved = localStorage.getItem(ORG_SLUG_KEY);
@@ -96,6 +99,12 @@ export default function LoginPage() {
               <Alert variant="info">
                 Setelah password, kode 6 digit akan dikirim ke email Anda.
               </Alert>
+            </div>
+          )}
+
+          {idleNotice && (
+            <div className="mt-4">
+              <Alert variant="info">{idleNotice}</Alert>
             </div>
           )}
 
@@ -209,5 +218,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageContent />
+    </Suspense>
   );
 }

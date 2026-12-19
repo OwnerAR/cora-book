@@ -52,7 +52,7 @@ export function QoraNotificationBell() {
     openItem,
     closeDetail,
     markAllRead,
-  } = useNotificationsFeed();
+  } = useNotificationsFeed({ dropdownOpen });
 
   useEffect(() => {
     if (dropdownOpen) void load();

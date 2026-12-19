@@ -45,6 +45,12 @@ function AdminSettingsContent() {
   const [reportTimezone, setReportTimezone] = useState("Asia/Jakarta");
   const [orgName, setOrgName] = useState("");
   const [orgSlug, setOrgSlug] = useState("");
+  const [orgOwnerName, setOrgOwnerName] = useState("");
+  const [orgAddress, setOrgAddress] = useState("");
+  const [orgContactEmail, setOrgContactEmail] = useState("");
+  const [orgContactPhone, setOrgContactPhone] = useState("");
+  const [orgBusinessType, setOrgBusinessType] = useState("");
+  const [orgDescription, setOrgDescription] = useState("");
   const [orgSaving, setOrgSaving] = useState(false);
   const { refreshStatus: refreshAssistantStatus } = useAssistant();
 
@@ -66,6 +72,12 @@ function AdminSettingsContent() {
         ]);
         setOrgName(org.name);
         setOrgSlug(org.slug);
+        setOrgOwnerName(org.ownerName ?? "");
+        setOrgAddress(org.address ?? "");
+        setOrgContactEmail(org.contactEmail ?? "");
+        setOrgContactPhone(org.contactPhone ?? "");
+        setOrgBusinessType(org.businessType ?? "");
+        setOrgDescription(org.description ?? "");
         setEmailOtpRequired(sec.emailOtpRequired);
         setHost(smtp.host);
         setPort(smtp.port || 587);
@@ -115,10 +127,24 @@ function AdminSettingsContent() {
     e.preventDefault();
     setOrgSaving(true);
     try {
-      const org = await patchAdminOrganization(orgName.trim());
+      const org = await patchAdminOrganization({
+        name: orgName.trim(),
+        ownerName: orgOwnerName.trim(),
+        address: orgAddress.trim(),
+        contactEmail: orgContactEmail.trim(),
+        contactPhone: orgContactPhone.trim(),
+        businessType: orgBusinessType.trim(),
+        description: orgDescription.trim(),
+      });
       setOrgName(org.name);
       setOrgSlug(org.slug);
-      flash.showSuccess("Profil usaha disimpan");
+      setOrgOwnerName(org.ownerName);
+      setOrgAddress(org.address);
+      setOrgContactEmail(org.contactEmail);
+      setOrgContactPhone(org.contactPhone);
+      setOrgBusinessType(org.businessType);
+      setOrgDescription(org.description);
+      flash.showSuccess("Detail usaha disimpan");
     } catch (e) {
       flash.showError(e instanceof Error ? e.message : "Gagal menyimpan");
     } finally {
@@ -176,6 +202,15 @@ function AdminSettingsContent() {
       >
         <h2 className="text-sm font-semibold">{a.orgProfileSectionTitle}</h2>
         <p className="text-sm text-muted">{a.orgProfileSectionHint}</p>
+        <Field label={a.orgOwnerNameLabel} htmlFor="org-owner">
+          <input
+            id="org-owner"
+            required
+            className={inputClassName()}
+            value={orgOwnerName}
+            onChange={(e) => setOrgOwnerName(e.target.value)}
+          />
+        </Field>
         <Field label={a.orgNameLabel} htmlFor="org-name">
           <input
             id="org-name"
@@ -183,6 +218,55 @@ function AdminSettingsContent() {
             className={inputClassName()}
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
+          />
+        </Field>
+        <Field label={a.orgAddressLabel} htmlFor="org-address">
+          <input
+            id="org-address"
+            required
+            className={inputClassName()}
+            value={orgAddress}
+            onChange={(e) => setOrgAddress(e.target.value)}
+          />
+        </Field>
+        <Field label={a.orgContactEmailLabel} htmlFor="org-email">
+          <input
+            id="org-email"
+            type="email"
+            required
+            className={inputClassName()}
+            value={orgContactEmail}
+            onChange={(e) => setOrgContactEmail(e.target.value)}
+          />
+        </Field>
+        <Field label={a.orgContactPhoneLabel} htmlFor="org-phone">
+          <input
+            id="org-phone"
+            type="tel"
+            required
+            className={inputClassName()}
+            value={orgContactPhone}
+            onChange={(e) => setOrgContactPhone(e.target.value)}
+          />
+        </Field>
+        <Field label={a.orgBusinessTypeLabel} htmlFor="org-type">
+          <input
+            id="org-type"
+            required
+            placeholder="Mis. konter pulsa & PPOB"
+            className={inputClassName()}
+            value={orgBusinessType}
+            onChange={(e) => setOrgBusinessType(e.target.value)}
+          />
+        </Field>
+        <Field label={a.orgDescriptionLabel} htmlFor="org-desc">
+          <textarea
+            id="org-desc"
+            required
+            rows={3}
+            className={inputClassName()}
+            value={orgDescription}
+            onChange={(e) => setOrgDescription(e.target.value)}
           />
         </Field>
         <Field label={a.orgSlugLabel} htmlFor="org-slug">
@@ -194,7 +278,7 @@ function AdminSettingsContent() {
           />
         </Field>
         <Button type="submit" loading={orgSaving} loadingLabel="Menyimpan…">
-          Simpan profil usaha
+          Simpan detail usaha
         </Button>
       </form>
 

@@ -1,6 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AdminCorrectionModals } from "@/components/AdminCorrectionModals";
 import { AuthGate } from "@/components/AuthGate";
 import { useFlash } from "@/components/flash/FlashProvider";
@@ -68,6 +77,8 @@ function buildPageNumbers(current: number, total: number): (number | "...")[] {
 
 function TransaksiContent() {
   const flash = useFlash();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { connected, subscribeTransactions } = useRealtime();
   const tp = copy.transactionsPage;
 
@@ -240,6 +251,31 @@ function TransaksiContent() {
     }
   }, [loadSaleContextFor]);
 
+  const openTransactionById = useCallback(
+    async (txIdParam: string) => {
+      try {
+        const groupRows = await getTransactionGroup(txIdParam);
+        const target =
+          groupRows.find((g) => g.id === txIdParam) ?? groupRows[0];
+        if (target) {
+          setDetailTarget(target);
+          setFetchedGroup({ txId: target.id, rows: groupRows });
+          void loadSaleContextFor(target);
+        }
+      } catch {
+        // Transaksi tidak ditemukan di cabang aktif — abaikan secara halus.
+      }
+    },
+    [loadSaleContextFor],
+  );
+
+  const txIdFromUrl = searchParams.get("txId");
+
+  useEffect(() => {
+    if (!txIdFromUrl) return;
+    void openTransactionById(txIdFromUrl);
+  }, [txIdFromUrl, openTransactionById]);
+
   useAsyncMount(
     async (isActive) => {
       try {
@@ -255,25 +291,6 @@ function TransaksiContent() {
         setBalanceSources(sources);
         setPaged(res);
         setPage(res.page);
-
-        const txIdParam = new URLSearchParams(window.location.search).get(
-          "txId",
-        );
-        if (txIdParam) {
-          try {
-            const groupRows = await getTransactionGroup(txIdParam);
-            if (!isActive()) return;
-            const target =
-              groupRows.find((g) => g.id === txIdParam) ?? groupRows[0];
-            if (target) {
-              setDetailTarget(target);
-              setFetchedGroup({ txId: target.id, rows: groupRows });
-              void loadSaleContextFor(target);
-            }
-          } catch {
-            // Transaksi tidak ditemukan di cabang aktif — abaikan secara halus.
-          }
-        }
       } catch (err) {
         if (isActive()) {
           flash.showError(
@@ -284,8 +301,19 @@ function TransaksiContent() {
         if (isActive()) setLoading(false);
       }
     },
-    [flash, loadSaleContextFor],
+    [flash],
   );
+
+  function closeDetailModal() {
+    setDetailTarget(null);
+    setSaleContext(null);
+    if (searchParams.get("txId")) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("txId");
+      const q = params.toString();
+      router.replace(q ? `/transaksi?${q}` : "/transaksi");
+    }
+  }
 
   const refreshCurrent = useCallback(async () => {
     await loadPage({
@@ -674,10 +702,7 @@ function TransaksiContent() {
         group={detailGroup}
         productTypes={productTypes}
         saleContext={saleContext}
-        onClose={() => {
-          setDetailTarget(null);
-          setSaleContext(null);
-        }}
+        onClose={closeDetailModal}
         footer={
           detailTarget && (detailCanVoid || detailRefundAnchor) ? (
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -758,10 +783,24 @@ function TransaksiContent() {
   );
 }
 
-export default function TransaksiPage() {
+function TransaksiPageInner() {
   return (
     <AuthGate>
       <TransaksiContent />
     </AuthGate>
+  );
+}
+
+export default function TransaksiPage() {
+  return (
+    <Suspense
+      fallback={
+        <p className="py-12 text-center text-gray-500 dark:text-gray-400">
+          Memuat transaksi…
+        </p>
+      }
+    >
+      <TransaksiPageInner />
+    </Suspense>
   );
 }

@@ -66,10 +66,16 @@ func (r *AuthRepository) RegisterOrganization(ctx context.Context, in RegisterOr
 
 	var orgID string
 	err = tx.QueryRow(ctx, `
-		INSERT INTO organizations (name, slug, plan_id)
-		VALUES ($1, $2, (SELECT id FROM billing_plans WHERE code = 'free'))
+		INSERT INTO organizations (
+			name, slug, plan_id,
+			owner_name, contact_email, contact_phone
+		)
+		VALUES (
+			$1, $2, (SELECT id FROM billing_plans WHERE code = 'free'),
+			$3, $4, $5
+		)
 		RETURNING id::text
-	`, in.OrganizationName, slug).Scan(&orgID)
+	`, in.OrganizationName, slug, in.OwnerName, in.Email, in.Phone).Scan(&orgID)
 	if err != nil {
 		return model.User{}, err
 	}
