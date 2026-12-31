@@ -79,10 +79,8 @@ function LakupandaiContent() {
       const dest =
         b.find((x) => x.kind === "bank") ?? b.find((x) => x.kind === "ppob");
       const cash = b.find((x) => x.kind === "cash");
-      if (lpAcc) {
-        setLakupandaiId(lpAcc.id);
-        setCommissionSourceId(lpAcc.id);
-      }
+      if (lpAcc) setLakupandaiId(lpAcc.id);
+      setCommissionSourceId(lpAcc?.id ?? "");
       if (dest) setBankId(dest.id);
       if (cash) setAdminCashId(cash.id);
     } catch (e) {
@@ -239,7 +237,7 @@ function LakupandaiContent() {
               onChange={(e) => setLakupandaiId(e.target.value)}
               required
             >
-              {agentSources.map((s) => (
+              {sources.map((s) => (
                 <option key={s.id} value={s.id}>
                   {balanceSourceOptionLabel(s)}
                 </option>
@@ -254,7 +252,7 @@ function LakupandaiContent() {
               onChange={(e) => setCommissionSourceId(e.target.value)}
               required
             >
-              {agentSources.map((s) => (
+              {sources.map((s) => (
                 <option key={s.id} value={s.id}>
                   {balanceSourceOptionLabel(s)}
                 </option>

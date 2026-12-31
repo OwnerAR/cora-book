@@ -32,9 +32,6 @@ func (s *Service) LakupandaiTarikTunai(ctx context.Context, in LakupandaiTarikIn
 	if err != nil {
 		return model.Transaction{}, err
 	}
-	if err := s.assertAgentSource(ctx, bid, in.LakupandaiSourceID); err != nil {
-		return model.Transaction{}, err
-	}
 	// Validate commission source
 	if in.Fee.IsPositive() && in.CommissionSourceID == "" {
 		return model.Transaction{}, fmt.Errorf("akun komisi wajib dipilih jika ada komisi")
