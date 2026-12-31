@@ -55,6 +55,21 @@ func (r *Repository) LakupandaiTarikTunai(ctx context.Context, branchID, lakupan
 		return model.Transaction{}, err
 	}
 
+	// Pengeluaran uang tunai dari kas laci ke pelanggan
+	if err := r.insertTransactionTx(ctx, dbTx, model.CreateTransactionInput{
+		BranchID:        branchID,
+		BalanceSourceID: adminCashSourceID,
+		Direction:       "out",
+		ProductType:     "cash_withdrawal",
+		Amount:          amount,
+		Fee:             decimal.Zero,
+		ExternalRef:     externalRef,
+		Note:            "Penyerahan uang tunai",
+		SourceMenu:      model.SourceMenuLakupandai,
+	}, &gid); err != nil {
+		return model.Transaction{}, err
+	}
+
 	// Record commission
 	if fee.IsPositive() {
 		if err := r.insertTransactionTx(ctx, dbTx, model.CreateTransactionInput{
