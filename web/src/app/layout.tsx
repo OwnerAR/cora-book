@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "./providers";
+import { DocumentTitle } from "@/components/DocumentTitle";
 import "./globals.css";
 
 // Default terang untuk kenyamanan mata operator; dark hanya jika user memilih di toggle.
@@ -37,6 +38,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full bg-background text-foreground">
         <Providers>{children}</Providers>
+        <DocumentTitle />
       </body>
     </html>
   );
