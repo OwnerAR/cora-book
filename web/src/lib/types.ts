@@ -322,10 +322,10 @@ export type ProfitLossByProduct = {
 export type ProfitLossReport = {
   from: string;
   to: string;
-  totalRevenue: string;
-  totalCogs: string;
+  revenue: string;
+  cogs: string;
   grossProfit: string;
-  totalExpenses: string;
+  operatingExpense: string;
   netProfit: string;
   byProduct: ProfitLossByProduct[];
 };

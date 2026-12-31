@@ -394,13 +394,13 @@ function AdminLaporanContent() {
               <div>
                 <dt className="text-muted">Total Pendapatan</dt>
                 <dd className="font-medium text-success">
-                  {formatRupiah(pl.totalRevenue)}
+                  {formatRupiah(pl.revenue)}
                 </dd>
               </div>
               <div>
                 <dt className="text-muted">Harga Pokok Penjualan</dt>
                 <dd className="font-medium text-danger">
-                  {formatRupiah(pl.totalCogs)}
+                  {formatRupiah(pl.cogs)}
                 </dd>
               </div>
               <div>
@@ -412,7 +412,7 @@ function AdminLaporanContent() {
               <div>
                 <dt className="text-muted">Biaya Operasional</dt>
                 <dd className="font-medium text-muted">
-                  {formatRupiah(pl.totalExpenses)}
+                  {formatRupiah(pl.operatingExpense)}
                 </dd>
               </div>
               <div className="col-span-2 border-t border-border pt-2">
