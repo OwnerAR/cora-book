@@ -82,7 +82,6 @@ export default function DaftarPage() {
           <form
             onSubmit={onSubmit}
             className="mt-6 flex flex-col gap-4"
-            aria-disabled={!enabled}
           >
             <Field label={r.businessNameLabel} htmlFor="reg-business">
               <input
