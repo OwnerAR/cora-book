@@ -425,7 +425,7 @@ function AdminLaporanContent() {
               </div>
             </dl>
 
-            {pl.byProduct.length > 0 && (
+            {(pl.byProduct || []).length > 0 && (
               <table className="mt-4 w-full text-sm text-left border-collapse border border-border">
                 <thead className="text-muted text-xs uppercase">
                   <tr>
