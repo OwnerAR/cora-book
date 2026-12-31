@@ -78,6 +78,19 @@ function VoucherSellContent() {
   const [fuelCashId, setFuelCashId] = useState("");
   const [fuelQty, setFuelQty] = useState("1");
 
+  const [actNote, setActNote] = useState("");
+  const [readyNote, setReadyNote] = useState("");
+  const [accessoryNote, setAccessoryNote] = useState("");
+  const [fuelNote, setFuelNote] = useState("");
+
+  const noteForTab = tab === "act" ? actNote : tab === "ready" ? readyNote : tab === "accessory" ? accessoryNote : fuelNote;
+  const setNoteForTab = (v: string) => {
+    if (tab === "act") setActNote(v);
+    else if (tab === "ready") setReadyNote(v);
+    else if (tab === "accessory") setAccessoryNote(v);
+    else setFuelNote(v);
+  };
+
   useAsyncMount(async (isActive) => {
     try {
       const [varList, st, p, b] = await Promise.all([
@@ -185,7 +198,7 @@ function VoucherSellContent() {
         sellAmount,
         profileId: profileId || undefined,
         externalRef: externalRef || undefined,
-        note: note || undefined,
+        note: actNote || undefined,
       });
       flash.showSuccess(
         `Act voucher fisik tersimpan. Untung ${formatRupiah(sale.margin)}`,
@@ -204,7 +217,7 @@ function VoucherSellContent() {
         cashSourceId: accessoryCashId,
         sellAmount: accessorySell,
         qty: Number(accessoryQty) || 1,
-        note: note || undefined,
+        note: accessoryNote || undefined,
       });
       flash.showSuccess(`Aksesoris terjual. Untung ${formatRupiah(sale.margin)}`);
       setStock(await getInventoryStock());
