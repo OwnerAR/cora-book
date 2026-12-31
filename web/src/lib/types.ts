@@ -10,6 +10,8 @@ export type User = {
   cabangId: string;
   cabangName?: string;
   cabangIds?: string[];
+  cabangOptions?: Branch[];
+  isActive: boolean;
 };
 
 export type BalanceSource = {
