@@ -59,6 +59,8 @@ type Repository interface {
 	ListStockOpnameBranch(ctx context.Context, branchID string, asOf time.Time) ([]model.StockOpnameRow, error)
 	UpsertStockOpnameStated(ctx context.Context, branchID string, asOf time.Time, userID string, entries []model.StockOpnameStatedEntry) error
 	SetTargetStockQty(ctx context.Context, branchID, variantID string, targetQty int, note string) error
+	ProfitLossReport(ctx context.Context, branchID string, from, to time.Time) (model.ProfitLossReport, error)
+	ProfitLossReportByOrg(ctx context.Context, organizationID string, from, to time.Time) (model.ProfitLossReport, error)
 	ListNotifications(ctx context.Context, userID string) (model.NotificationList, error)
 	UnreadNotificationCount(ctx context.Context, userID string) (int, error)
 	MarkNotificationRead(ctx context.Context, userID, notificationID string) error
@@ -188,4 +190,20 @@ func (s *Service) CreateTransaction(ctx context.Context, in model.CreateTransact
 	}
 
 	return s.repo.CreateTransaction(ctx, in)
+}
+
+func (s *Service) ProfitLossReport(ctx context.Context, from, to time.Time) (model.ProfitLossReport, error) {
+	bid, err := branchFromContext(ctx)
+	if err != nil {
+		return model.ProfitLossReport{}, err
+	}
+	return s.repo.ProfitLossReport(ctx, bid, from, to)
+}
+
+func (s *Service) ProfitLossReportByOrg(ctx context.Context, from, to time.Time) (model.ProfitLossReport, error) {
+	orgID, err := organizationFromContext(ctx)
+	if err != nil {
+		return model.ProfitLossReport{}, err
+	}
+	return s.repo.ProfitLossReportByOrg(ctx, orgID, from, to)
 }

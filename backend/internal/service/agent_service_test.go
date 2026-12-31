@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/model"
@@ -31,6 +32,14 @@ func (f *lakupandaiTransferFake) GetBalanceSource(_ context.Context, _, id strin
 
 func (f *lakupandaiTransferFake) LakupandaiTarikTunai(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
 	return model.Transaction{}, nil
+}
+
+func (f *lakupandaiTransferFake) ProfitLossReport(context.Context, string, time.Time, time.Time) (model.ProfitLossReport, error) {
+	return model.ProfitLossReport{}, nil
+}
+
+func (f *lakupandaiTransferFake) ProfitLossReportByOrg(context.Context, string, time.Time, time.Time) (model.ProfitLossReport, error) {
+	return model.ProfitLossReport{}, nil
 }
 
 func (f *lakupandaiTransferFake) LakupandaiTransfer(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) error {

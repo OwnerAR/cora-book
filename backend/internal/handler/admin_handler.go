@@ -33,6 +33,7 @@ func (h *AdminHandler) Mount(r chi.Router) {
 	r.Get("/reports/transactions", h.reportTransactions)
 	r.Get("/reports/summary", h.reportSummary)
 	r.Get("/reports/summary-by-branch", h.reportSummaryByBranch)
+	r.Get("/reports/profit-loss", h.profitLossReport)
 	r.Get("/branches", h.listBranches)
 	r.Post("/branches", h.createBranch)
 	r.Patch("/branches/{id}", h.patchBranch)
@@ -667,6 +668,20 @@ func (h *AdminHandler) reportSummaryByBranch(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	writeJSON(w, http.StatusOK, list)
+}
+
+func (h *AdminHandler) profitLossReport(w http.ResponseWriter, r *http.Request) {
+	from, to, err := h.parseReportRange(r.Context(), r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	report, err := h.book.ProfitLossReport(r.Context(), from, to)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
 }
 
 func (h *AdminHandler) parseReportRange(ctx context.Context, r *http.Request) (time.Time, time.Time, error) {

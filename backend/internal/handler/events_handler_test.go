@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/qora-book/qora-book/backend/internal/auth"
 	"github.com/qora-book/qora-book/backend/internal/model"
@@ -27,6 +28,14 @@ func (r *sseUnreadRepo) UnreadNotificationCount(context.Context, string) (int, e
 
 func (r *sseUnreadRepo) LakupandaiTarikTunai(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
 	return model.Transaction{}, nil
+}
+
+func (r *sseUnreadRepo) ProfitLossReport(context.Context, string, time.Time, time.Time) (model.ProfitLossReport, error) {
+	return model.ProfitLossReport{}, nil
+}
+
+func (r *sseUnreadRepo) ProfitLossReportByOrg(context.Context, string, time.Time, time.Time) (model.ProfitLossReport, error) {
+	return model.ProfitLossReport{}, nil
 }
 
 func TestStreamEventsEmitsReadyAndLiveEvents(t *testing.T) {

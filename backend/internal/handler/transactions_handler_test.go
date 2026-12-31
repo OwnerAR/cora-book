@@ -113,6 +113,14 @@ func (r *handlerTestRepo) BalanceSourceReferencedByInventory(context.Context, st
 func (r *handlerTestRepo) LakupandaiTarikTunai(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
 	return model.Transaction{}, nil
 }
+
+func (r *handlerTestRepo) ProfitLossReport(context.Context, string, time.Time, time.Time) (model.ProfitLossReport, error) {
+	return model.ProfitLossReport{}, nil
+}
+
+func (r *handlerTestRepo) ProfitLossReportByOrg(context.Context, string, time.Time, time.Time) (model.ProfitLossReport, error) {
+	return model.ProfitLossReport{}, nil
+}
 func (r *handlerTestRepo) LakupandaiTransfer(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) error {
 	return nil
 }

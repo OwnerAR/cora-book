@@ -98,6 +98,14 @@ func (fakeRepo) BalanceSourceReferencedByInventory(context.Context, string) (boo
 func (fakeRepo) LakupandaiTarikTunai(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
 	return model.Transaction{}, nil
 }
+
+func (fakeRepo) ProfitLossReport(context.Context, string, time.Time, time.Time) (model.ProfitLossReport, error) {
+	return model.ProfitLossReport{}, nil
+}
+
+func (fakeRepo) ProfitLossReportByOrg(context.Context, string, time.Time, time.Time) (model.ProfitLossReport, error) {
+	return model.ProfitLossReport{}, nil
+}
 func (fakeRepo) LakupandaiTransfer(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) error {
 	return nil
 }

@@ -171,6 +171,46 @@ type ReportSummaryBranch struct {
 	TransactionCount int             `json:"transactionCount"`
 }
 
+// ProfitLossReport adalah ringkasan laba rugi per periode.
+type ProfitLossReport struct {
+	BranchID       string                 `json:"branchId,omitempty"`
+	BranchName     string                 `json:"branchName,omitempty"`
+	PeriodStart    string                 `json:"periodStart"`
+	PeriodEnd      string                 `json:"periodEnd"`
+	Revenue        decimal.Decimal        `json:"revenue"`
+	COGS           decimal.Decimal        `json:"cogs"`
+	GrossProfit    decimal.Decimal        `json:"grossProfit"`
+	OperatingExpense decimal.Decimal      `json:"operatingExpense"`
+	NetProfit      decimal.Decimal        `json:"netProfit"`
+	ByProduct      []ProfitLossByProduct  `json:"byProduct,omitempty"`
+	ByDay          []ProfitLossDay        `json:"byDay,omitempty"`
+	ByBranch       []ProfitLossBranch     `json:"byBranch,omitempty"`
+}
+
+type ProfitLossByProduct struct {
+	ProductType string          `json:"productType"`
+	Revenue     decimal.Decimal `json:"revenue"`
+	COGS        decimal.Decimal `json:"cogs"`
+	GrossProfit decimal.Decimal `json:"grossProfit"`
+	Count       int             `json:"count"`
+}
+
+type ProfitLossDay struct {
+	Date        string          `json:"date"`
+	Revenue     decimal.Decimal `json:"revenue"`
+	COGS        decimal.Decimal `json:"cogs"`
+	GrossProfit decimal.Decimal `json:"grossProfit"`
+}
+
+type ProfitLossBranch struct {
+	BranchID    string          `json:"branchId"`
+	BranchName  string          `json:"branchName"`
+	Revenue     decimal.Decimal `json:"revenue"`
+	COGS        decimal.Decimal `json:"cogs"`
+	GrossProfit decimal.Decimal `json:"grossProfit"`
+	NetProfit   decimal.Decimal `json:"netProfit"`
+}
+
 const ProductTypePenyesuaian = "penyesuaian_saldo"
 const ProductTypeSaldoAwal = "saldo_awal"
 const ProductTypePinjamanAntarCabang = "pinjaman_antar_cabang"
