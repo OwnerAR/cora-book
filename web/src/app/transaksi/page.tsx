@@ -46,6 +46,7 @@ import type {
   User,
 } from "@/lib/types";
 import { transactionMayHaveSaleContext } from "@/lib/transactionSaleContext";
+import { defaultReportRange, formatLocalDateInput } from "@/lib/localDate";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 
 const LIMIT_PRESETS = [10, 20, 50, 100, 200] as const;
@@ -68,8 +69,9 @@ function TransaksiContent() {
     totalPages: 1,
   });
 
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const { from: fromDefault, to: toDefault } = defaultReportRange(0);
+  const [from, setFrom] = useState(fromDefault);
+  const [to, setTo] = useState(toDefault);
   const [search, setSearch] = useState("");
   const [appliedFrom, setAppliedFrom] = useState("");
   const [appliedTo, setAppliedTo] = useState("");
