@@ -232,6 +232,7 @@ type CreateTransactionInput struct {
 	ExternalRef      string
 	Note             string
 	SourceMenu       string
+	IsExpense        bool
 }
 
 type ConsignmentStock struct {

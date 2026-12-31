@@ -314,6 +314,7 @@ type createTransactionBody struct {
 	Fee             string `json:"fee"`
 	ExternalRef     string `json:"externalRef"`
 	Note            string `json:"note"`
+	IsExpense       bool   `json:"isExpense"`
 }
 
 func (h *Handler) createTransaction(w http.ResponseWriter, r *http.Request) {
@@ -349,6 +350,7 @@ func (h *Handler) createTransaction(w http.ResponseWriter, r *http.Request) {
 		Fee:             fee,
 		ExternalRef:     body.ExternalRef,
 		Note:            body.Note,
+		IsExpense:       body.IsExpense,
 	})
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())

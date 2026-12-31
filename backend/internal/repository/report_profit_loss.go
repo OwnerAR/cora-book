@@ -84,7 +84,7 @@ func (r *Repository) profitLossReport(ctx context.Context, branchID, orgID strin
 
 	// ByProduct
 	byProdQuery := `
-		SELECT t.product_type, COALESCE(SUM(t.amount),0), COUNT(*)
+		SELECT t.product_type, COALESCE(SUM(t.amount),0), COALESCE(SUM(t.amount - t.fee),0), COUNT(*)
 		FROM transactions t
 		WHERE t.status = 'active' AND t.direction = 'in'
 		  AND t.product_type NOT IN ('penyesuaian_saldo','saldo_awal','koreksi_batal','koreksi_refund')
@@ -108,12 +108,11 @@ func (r *Repository) profitLossReport(ctx context.Context, branchID, orgID strin
 	for rows.Next() {
 		var bp model.ProfitLossByProduct
 		var cnt int
-		if err := rows.Scan(&bp.ProductType, &bp.Revenue, &cnt); err != nil {
+		if err := rows.Scan(&bp.ProductType, &bp.Revenue, &bp.COGS, &cnt); err != nil {
 			return report, err
 		}
 		bp.Count = cnt
-		bp.COGS = decimal.Zero
-		bp.GrossProfit = bp.Revenue
+		bp.GrossProfit = bp.Revenue.Sub(bp.COGS)
 		report.ByProduct = append(report.ByProduct, bp)
 	}
 
