@@ -298,6 +298,7 @@ export type CreateTransactionPayload = {
   fee?: string;
   externalRef?: string;
   note?: string;
+  isExpense?: boolean;
 };
 
 export type ConsignmentStock = {

@@ -103,6 +103,7 @@ export function Dashboard() {
   const [fee, setFee] = useState("0");
   const [externalRef, setExternalRef] = useState("");
   const [note, setNote] = useState("");
+  const [isExpense, setIsExpense] = useState(false);
 
   // Filter out fuel purchase product type for the "Catat transaksi" fo
   const catatProductTypes = useMemo(
@@ -279,6 +280,7 @@ export function Dashboard() {
         fee: feeForSubmit || "0",
         externalRef: externalRef || undefined,
         note: note || undefined,
+        isExpense,
       });
       setAmount("");
       setBuyPrice("");
@@ -287,6 +289,7 @@ export function Dashboard() {
       setFeeEdited(false);
       setExternalRef("");
       setNote("");
+      setIsExpense(false);
       const trxLabel = formatTransactionLabelFromTx(saved);
       flash.showSuccess(
         trxLabel !== "—"
@@ -373,6 +376,7 @@ export function Dashboard() {
                       setFee("0");
                       setBuyPrice("");
                       setSellPrice("");
+                      setIsExpense(false);
                     }
                   }}
                 >
@@ -662,6 +666,22 @@ export function Dashboard() {
                   onChange={(e) => setNote(e.target.value)}
                 />
               </Field>
+              {direction === "out" && (
+                <Field
+                  label="Pengeluaran Biaya"
+                  htmlFor="tx-is-expense"
+                  optional
+                  hint="Centang jika transaksi ini adalah biaya operasional (listrik, gaji, sewa, dll.)"
+                >
+                  <input
+                    id="tx-is-expense"
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={isExpense}
+                    onChange={(e) => setIsExpense(e.target.checked)}
+                  />
+                </Field>
+              )}
             </FormSection>
 
             <Button
