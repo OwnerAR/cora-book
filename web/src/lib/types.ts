@@ -313,9 +313,6 @@ export type ProfitLossReport = {
   netProfit: string;
   byProduct: ProfitLossByProduct[];
 };
-  cabangOptions?: Branch[];
-  isActive: boolean;
-};
 
 export type FirebaseClientConfig = {
   enabled: boolean;
