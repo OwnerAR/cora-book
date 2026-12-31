@@ -1,3 +1,17 @@
+export type User = {
+  id: string;
+  nama: string;
+  email: string;
+  nomorHp: string;
+  role: "admin" | "operator" | "super_admin";
+  organizationId: string;
+  organizationName?: string;
+  organizationSlug?: string;
+  cabangId: string;
+  cabangName?: string;
+  cabangIds?: string[];
+};
+
 export type BalanceSource = {
   id: string;
   name: string;
