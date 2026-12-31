@@ -50,19 +50,20 @@ func (r *Repository) profitLossReport(ctx context.Context, branchID, orgID strin
 	}
 	report.Revenue = revenue
 
-	// COGS dari voucher_sales (ready_cost + total_cost untuk act)
+	// COGS dari transactions (amount - fee untuk semua penjualan)
 	cogsQuery := `
-		SELECT COALESCE(SUM(vs.ready_cost), 0) + COALESCE(SUM(vs.total_cost) FILTER (WHERE vs.kind = 'act_voucher_fisik'), 0)
-		FROM voucher_sales vs
-		JOIN transactions t ON t.sale_group_id = vs.sale_group_id AND t.direction = 'in'
-		WHERE t.status = 'active' AND t.created_at >= $1 AND t.created_at < $2
+		SELECT COALESCE(SUM(t.amount - t.fee), 0)
+		FROM transactions t
+		WHERE t.status = 'active' AND t.direction = 'in'
+		  AND t.product_type NOT IN ('penyesuaian_saldo','saldo_awal','koreksi_batal','koreksi_refund')
+		  AND t.created_at >= $1 AND t.created_at < $2
 	`
 	cogsArgs := []any{from, to}
 	if branchID != "" {
-		cogsQuery += " AND vs.branch_id = $3::uuid"
+		cogsQuery += " AND t.branch_id = $3::uuid"
 		cogsArgs = append(cogsArgs, branchID)
 	} else if orgID != "" {
-		cogsQuery += " AND vs.branch_id IN (SELECT id FROM branches WHERE organization_id = $3::uuid)"
+		cogsQuery += " AND t.branch_id IN (SELECT id FROM branches WHERE organization_id = $3::uuid)"
 		cogsArgs = append(cogsArgs, orgID)
 	}
 
@@ -73,29 +74,10 @@ func (r *Repository) profitLossReport(ctx context.Context, branchID, orgID strin
 	}
 	report.COGS = cogs
 
-	// Operating Expense: transaksi out yang bukan beli stok dan bukan HPP terkait penjualan
-	opexQuery := `
-		SELECT COALESCE(SUM(t.amount + t.fee), 0)
-		FROM transactions t
-		WHERE t.status = 'active' AND t.direction = 'out'
-		  AND t.product_type NOT IN ('fuel_purchase', 'penyesuaian_saldo', 'saldo_awal')
-		  AND t.created_at >= $1 AND t.created_at < $2
-	`
-	opexArgs := []any{from, to}
-	if branchID != "" {
-		opexQuery += " AND t.branch_id = $3::uuid"
-		opexArgs = append(opexArgs, branchID)
-	} else if orgID != "" {
-		opexQuery += " AND t.branch_id IN (SELECT id FROM branches WHERE organization_id = $3::uuid)"
-		opexArgs = append(opexArgs, orgID)
-	}
-
-	var opex decimal.Decimal
-	err = r.pool.QueryRow(ctx, opexQuery, opexArgs...).Scan(&opex)
-	if err != nil {
-		return report, err
-	}
-	report.OperatingExpense = opex
+	// Operating Expense: transaksi out yang ditandai sebagai biaya operasional
+	// Untuk saat ini, set ke 0 karena belum ada kategori khusus.
+	// Akan ditambahkan checkbox "Pengeluaran Biaya" di menu Catat.
+	report.OperatingExpense = decimal.Zero
 
 	report.GrossProfit = report.Revenue.Sub(report.COGS)
 	report.NetProfit = report.GrossProfit.Sub(report.OperatingExpense)
