@@ -37,6 +37,7 @@ import {
   getAdminReportSummary,
   getAdminReportSummaryByBranch,
   getAdminReportTransactions,
+  getAdminProfitLossReport,
   getMe,
   getProductTypes,
   getTransactionGroup,
@@ -47,6 +48,7 @@ import type {
   BalanceSourceAdmin,
   DailyReport,
   ProductType,
+  ProfitLossReport,
   ReportSummaryBranch,
   ReportSummaryDay,
   Transaction,
@@ -77,6 +79,7 @@ function AdminLaporanContent() {
   const [voidTarget, setVoidTarget] = useState<Transaction | null>(null);
   const [refundTarget, setRefundTarget] = useState<Transaction | null>(null);
   const [reportTimezone, setReportTimezone] = useState("Asia/Jakarta");
+  const [pl, setPl] = useState<ProfitLossReport | null>(null);
   const [saleContext, setSaleContext] = useState<TransactionSaleContext | null>(
     null,
   );
@@ -118,7 +121,7 @@ function AdminLaporanContent() {
       }
       const todayKey = formatLocalDateInput();
       setActiveCabangId(me.cabangId);
-      const [s, byBranch, t, r, p, sources, general] = await Promise.all([
+      const [s, byBranch, t, r, p, sources, general, pl] = await Promise.all([
         getAdminReportSummary(from, to),
         getAdminReportSummaryByBranch(from, to),
         getAdminReportTransactions(from, to),
@@ -126,6 +129,7 @@ function AdminLaporanContent() {
         getProductTypes(),
         getAdminBalanceSources(),
         getGeneralSettings(),
+        getAdminProfitLossReport(from, to),
       ]);
       setSummary(s);
       setBranchSummary(byBranch);
@@ -134,6 +138,7 @@ function AdminLaporanContent() {
       setProductTypes(p);
       setBalanceSources(sources);
       setReportTimezone(general.reportTimezone || "Asia/Jakarta");
+      setPl(pl);
     } catch (e) {
       flash.showError(e instanceof Error ? e.message : "Gagal memuat laporan");
     } finally {
@@ -151,7 +156,7 @@ function AdminLaporanContent() {
       }
       const todayKey = formatLocalDateInput();
       setActiveCabangId(me.cabangId);
-      const [s, byBranch, t, r, p, sources, general] = await Promise.all([
+      const [s, byBranch, t, r, p, sources, general, pl] = await Promise.all([
         getAdminReportSummary(from, to),
         getAdminReportSummaryByBranch(from, to),
         getAdminReportTransactions(from, to),
@@ -159,6 +164,7 @@ function AdminLaporanContent() {
         getProductTypes(),
         getAdminBalanceSources(),
         getGeneralSettings(),
+        getAdminProfitLossReport(from, to),
       ]);
       if (!isActive()) return;
       setSummary(s);
@@ -168,6 +174,7 @@ function AdminLaporanContent() {
       setProductTypes(p);
       setBalanceSources(sources);
       setReportTimezone(general.reportTimezone || "Asia/Jakarta");
+      setPl(pl);
     } catch (e) {
       if (isActive()) {
         flash.showError(e instanceof Error ? e.message : "Gagal memuat laporan");
@@ -379,6 +386,90 @@ function AdminLaporanContent() {
           </tbody>
         </DataTable>
       </TableSection>
+
+      {pl && (
+        <TableSection title="Laporan Laba Rugi">
+          <div className="bg-card border border-border rounded-lg p-4 sm:p-6">
+            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 text-sm">
+              <div>
+                <dt className="text-muted">Total Pendapatan</dt>
+                <dd className="font-medium text-success">
+                  {formatRupiah(pl.totalRevenue)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Harga Pokok Penjualan</dt>
+                <dd className="font-medium text-danger">
+                  {formatRupiah(pl.totalCogs)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Laba Kotor</dt>
+                <dd className="font-medium">
+                  {formatRupiah(pl.grossProfit)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Biaya Operasional</dt>
+                <dd className="font-medium text-muted">
+                  {formatRupiah(pl.totalExpenses)}
+                </dd>
+              </div>
+              <div className="col-span-2 border-t border-border pt-2">
+                <dt className="text-muted font-semibold">Laba Bersih</dt>
+                <dd className={`font-bold ${
+                  parseFloat(pl.netProfit) >= 0 ? "text-success" : "text-danger"
+                }`}>
+                  {formatRupiah(pl.netProfit)}
+                </dd>
+              </div>
+            </dl>
+
+            {pl.byProduct.length > 0 && (
+              <table className="mt-4 w-full text-sm text-left border-collapse border border-border">
+                <thead className="text-muted text-xs uppercase">
+                  <tr>
+                    <th className="border-b border-border px-4 py-2 text-left">
+                      Produk
+                    </th>
+                    <th className="border-b border-border px-4 py-2 text-right">
+                      Pendapatan
+                    </th>
+                    <th className="border-b border-border px-4 py-2 text-right">
+                      HPP
+                    </th>
+                    <th className="border-b border-border px-4 py-2 text-right">
+                      Laba Kotor
+                    </th>
+                    <th className="border-b border-border px-4 py-2 text-right">
+                      Count
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pl.byProduct.map((p) => (
+                    <tr key={p.productType} className="border-b border-border">
+                      <td className="px-4 py-2">
+                        {productTypeLabel(p.productType, productTypes)}
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        {formatRupiah(p.revenue)}
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        {formatRupiah(p.cogs)}
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        {formatRupiah(p.grossProfit)}
+                      </td>
+                      <td className="px-4 py-2 text-right">{p.count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </TableSection>
+      )}
 
       <TableSection title="5 transaksi terakhir">
         <div className="flex items-center justify-between border-b border-border px-4 py-2 text-xs text-muted">

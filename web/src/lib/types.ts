@@ -295,18 +295,24 @@ export type ConsignmentStock = {
   updatedAt: string;
 };
 
-export type User = {
-  id: string;
-  nama: string;
-  email: string;
-  nomorHp: string;
-  role: "admin" | "operator" | "super_admin";
-  organizationId: string;
-  organizationName?: string;
-  organizationSlug?: string;
-  cabangId: string;
-  cabangName?: string;
-  cabangIds?: string[];
+export type ProfitLossByProduct = {
+  productType: string;
+  revenue: string;
+  cogs: string;
+  grossProfit: string;
+  count: number;
+};
+
+export type ProfitLossReport = {
+  from: string;
+  to: string;
+  totalRevenue: string;
+  totalCogs: string;
+  grossProfit: string;
+  totalExpenses: string;
+  netProfit: string;
+  byProduct: ProfitLossByProduct[];
+};
   cabangOptions?: Branch[];
   isActive: boolean;
 };
