@@ -9,6 +9,7 @@ import (
 
 type lakupandaiTarikBody struct {
 	LakupandaiSourceID string `json:"lakupandaiSourceId"`
+	CommissionSourceID string `json:"commissionSourceId"`
 	Amount             string `json:"amount"`
 	Fee                string `json:"fee"`
 	AdminFee           string `json:"adminFee"`
@@ -40,6 +41,7 @@ func (h *Handler) lakupandaiTarikTunai(w http.ResponseWriter, r *http.Request) {
 	}
 	tx, err := h.svc.LakupandaiTarikTunai(r.Context(), service.LakupandaiTarikInput{
 		LakupandaiSourceID: body.LakupandaiSourceID,
+		CommissionSourceID: body.CommissionSourceID,
 		Amount:             amount,
 		Fee:                fee,
 		AdminFee:           adminFee,

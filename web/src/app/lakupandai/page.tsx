@@ -51,6 +51,7 @@ function LakupandaiContent() {
   );
 
   const [lakupandaiId, setLakupandaiId] = useState("");
+  const [commissionSourceId, setCommissionSourceId] = useState("");
   const [bankId, setBankId] = useState("");
   const [adminCashId, setAdminCashId] = useState("");
   const [amount, setAmount] = useState("");
@@ -78,7 +79,10 @@ function LakupandaiContent() {
       const dest =
         b.find((x) => x.kind === "bank") ?? b.find((x) => x.kind === "ppob");
       const cash = b.find((x) => x.kind === "cash");
-      if (lpAcc) setLakupandaiId(lpAcc.id);
+      if (lpAcc) {
+        setLakupandaiId(lpAcc.id);
+        setCommissionSourceId(lpAcc.id);
+      }
       if (dest) setBankId(dest.id);
       if (cash) setAdminCashId(cash.id);
     } catch (e) {
@@ -103,6 +107,7 @@ function LakupandaiContent() {
     try {
       await lakupandaiTarikTunai({
         lakupandaiSourceId: lakupandaiId,
+        commissionSourceId: commissionSourceId,
         amount,
         fee: fee || "0",
         ...adminFeePayload(),
@@ -226,12 +231,27 @@ function LakupandaiContent() {
 
       {tab === "tarik" ? (
         <form onSubmit={onSubmitTarik} className="mt-6 flex flex-col gap-3">
-          <Field label="Akun Lakupandai" htmlFor="lp-source">
+          <Field label="Akun Penampung (Dana Kartu Pelanggan)" htmlFor="lp-source">
             <select
               id="lp-source"
               className={selectClassName()}
               value={lakupandaiId}
               onChange={(e) => setLakupandaiId(e.target.value)}
+              required
+            >
+              {agentSources.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {balanceSourceOptionLabel(s)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Akun Komisi Lakupandai" htmlFor="lp-commission-source">
+            <select
+              id="lp-commission-source"
+              className={selectClassName()}
+              value={commissionSourceId}
+              onChange={(e) => setCommissionSourceId(e.target.value)}
               required
             >
               {agentSources.map((s) => (

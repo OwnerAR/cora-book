@@ -13,6 +13,7 @@ import (
 	"github.com/qora-book/qora-book/backend/internal/model"
 	"github.com/qora-book/qora-book/backend/internal/realtime"
 	"github.com/qora-book/qora-book/backend/internal/service"
+	"github.com/shopspring/decimal"
 )
 
 type sseUnreadRepo struct {
@@ -22,6 +23,10 @@ type sseUnreadRepo struct {
 
 func (r *sseUnreadRepo) UnreadNotificationCount(context.Context, string) (int, error) {
 	return int(r.unread.Load()), nil
+}
+
+func (r *sseUnreadRepo) LakupandaiTarikTunai(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
+	return model.Transaction{}, nil
 }
 
 func TestStreamEventsEmitsReadyAndLiveEvents(t *testing.T) {

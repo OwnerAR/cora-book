@@ -110,7 +110,7 @@ func (r *handlerTestRepo) BalanceSourceHasTransactions(context.Context, string, 
 func (r *handlerTestRepo) BalanceSourceReferencedByInventory(context.Context, string) (bool, error) {
 	return false, nil
 }
-func (r *handlerTestRepo) LakupandaiTarikTunai(context.Context, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
+func (r *handlerTestRepo) LakupandaiTarikTunai(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
 	return model.Transaction{}, nil
 }
 func (r *handlerTestRepo) LakupandaiTransfer(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) error {

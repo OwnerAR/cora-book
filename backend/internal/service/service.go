@@ -35,7 +35,7 @@ type Repository interface {
 	DeleteBalanceSource(ctx context.Context, branchID, id string) error
 	BalanceSourceHasTransactions(ctx context.Context, branchID, id string) (bool, error)
 	BalanceSourceReferencedByInventory(ctx context.Context, id string) (bool, error)
-	LakupandaiTarikTunai(ctx context.Context, branchID, lakupandaiSourceID, adminCashSourceID string, amount, fee, adminFee decimal.Decimal, externalRef, note string) (model.Transaction, error)
+	LakupandaiTarikTunai(ctx context.Context, branchID, lakupandaiSourceID, adminCashSourceID, commissionSourceID string, amount, fee, adminFee decimal.Decimal, externalRef, note string) (model.Transaction, error)
 	LakupandaiTransfer(ctx context.Context, branchID, bankSourceID, lakupandaiSourceID, adminCashSourceID string, amount, commission, adminFee decimal.Decimal, externalRef, note string) error
 	ConsignmentSale(ctx context.Context, branchID, stockID, cashSourceID string, saleAmount, commission decimal.Decimal) (model.ConsignmentPayable, error)
 	ListConsignmentPayables(ctx context.Context, branchID, status string) ([]model.ConsignmentPayable, error)

@@ -29,7 +29,7 @@ func (f *lakupandaiTransferFake) GetBalanceSource(_ context.Context, _, id strin
 	return model.BalanceSource{}, repository.ErrNotFound
 }
 
-func (f *lakupandaiTransferFake) LakupandaiTarikTunai(context.Context, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
+func (f *lakupandaiTransferFake) LakupandaiTarikTunai(context.Context, string, string, string, string, decimal.Decimal, decimal.Decimal, decimal.Decimal, string, string) (model.Transaction, error) {
 	return model.Transaction{}, nil
 }
 

@@ -12,6 +12,7 @@ import (
 
 type LakupandaiTarikInput struct {
 	LakupandaiSourceID string
+	CommissionSourceID string
 	Amount             decimal.Decimal
 	Fee                decimal.Decimal
 	AdminFee           decimal.Decimal
@@ -34,11 +35,16 @@ func (s *Service) LakupandaiTarikTunai(ctx context.Context, in LakupandaiTarikIn
 	if err := s.assertAgentSource(ctx, bid, in.LakupandaiSourceID); err != nil {
 		return model.Transaction{}, err
 	}
+	// Validate commission source
+	if in.Fee.IsPositive() && in.CommissionSourceID == "" {
+		return model.Transaction{}, fmt.Errorf("akun komisi wajib dipilih jika ada komisi")
+	}
+
 	adminCashID, err := s.resolveAdminCashSource(ctx, bid, in.AdminCashSourceID, in.AdminFee)
 	if err != nil {
 		return model.Transaction{}, err
 	}
-	return s.repo.LakupandaiTarikTunai(ctx, bid, in.LakupandaiSourceID, adminCashID,
+	return s.repo.LakupandaiTarikTunai(ctx, bid, in.LakupandaiSourceID, adminCashID, in.CommissionSourceID,
 		in.Amount, in.Fee, in.AdminFee, strings.TrimSpace(in.ExternalRef), strings.TrimSpace(in.Note))
 }
 

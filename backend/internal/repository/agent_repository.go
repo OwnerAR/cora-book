@@ -29,7 +29,7 @@ func (r *Repository) lakupandaiAdminFeeTx(ctx context.Context, tx pgx.Tx, branch
 	}, groupID)
 }
 
-func (r *Repository) LakupandaiTarikTunai(ctx context.Context, branchID, lakupandaiSourceID, adminCashSourceID string,
+func (r *Repository) LakupandaiTarikTunai(ctx context.Context, branchID, lakupandaiSourceID, adminCashSourceID, commissionSourceID string,
 	amount, fee, adminFee decimal.Decimal, externalRef, note string) (model.Transaction, error) {
 
 	groupID := uuid.New().String()
@@ -46,7 +46,7 @@ func (r *Repository) LakupandaiTarikTunai(ctx context.Context, branchID, lakupan
 		Direction:       "in",
 		ProductType:     "cash_withdrawal",
 		Amount:          amount,
-		Fee:             fee,
+		Fee:             decimal.Zero, // Fee handled separately in commission account
 		ExternalRef:     externalRef,
 		Note:            note,
 		SourceMenu:      model.SourceMenuLakupandai,
@@ -54,6 +54,24 @@ func (r *Repository) LakupandaiTarikTunai(ctx context.Context, branchID, lakupan
 	if err != nil {
 		return model.Transaction{}, err
 	}
+
+	// Record commission
+	if fee.IsPositive() {
+		if err := r.insertTransactionTx(ctx, dbTx, model.CreateTransactionInput{
+			BranchID:        branchID,
+			BalanceSourceID: commissionSourceID,
+			Direction:       "in",
+			ProductType:     "cash_withdrawal",
+			Amount:          fee,
+			Fee:             decimal.Zero,
+			ExternalRef:     externalRef,
+			Note:            "Komisi tarik tunai",
+			SourceMenu:      model.SourceMenuLakupandai,
+		}, &gid); err != nil {
+			return model.Transaction{}, err
+		}
+	}
+
 	if err := r.lakupandaiAdminFeeTx(ctx, dbTx, branchID, adminCashSourceID, adminFee, &gid, externalRef); err != nil {
 		return model.Transaction{}, err
 	}
