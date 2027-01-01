@@ -23,6 +23,7 @@ import {
 } from "@/lib/balanceSourceLabel";
 import { copy, productTypeHint } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
+import { RupiahInput } from "@/components/ui/RupiahInput";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
