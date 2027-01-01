@@ -74,10 +74,29 @@ func (r *Repository) profitLossReport(ctx context.Context, branchID, orgID strin
 	}
 	report.COGS = cogs
 
-	// Operating Expense: transaksi out yang ditandai sebagai biaya operasional
-	// Untuk saat ini, set ke 0 karena belum ada kategori khusus.
-	// Akan ditambahkan checkbox "Pengeluaran Biaya" di menu Catat.
-	report.OperatingExpense = decimal.Zero
+	// Operating Expense: transaksi out yang ditandai sebagai biaya operasional (is_expense = true)
+	opExQuery := `
+		SELECT COALESCE(SUM(t.amount), 0)
+		FROM transactions t
+		WHERE t.status = 'active' AND t.direction = 'out'
+		  AND t.is_expense = TRUE
+		  AND t.created_at >= $1 AND t.created_at < $2
+	`
+	opExArgs := []any{from, to}
+	if branchID != "" {
+		opExQuery += " AND t.branch_id = $3::uuid"
+		opExArgs = append(opExArgs, branchID)
+	} else if orgID != "" {
+		opExQuery += " AND t.branch_id IN (SELECT id FROM branches WHERE organization_id = $3::uuid)"
+		opExArgs = append(opExArgs, orgID)
+	}
+
+	var opEx decimal.Decimal
+	err = r.pool.QueryRow(ctx, opExQuery, opExArgs...).Scan(&opEx)
+	if err != nil {
+		return report, err
+	}
+	report.OperatingExpense = opEx
 
 	report.GrossProfit = report.Revenue.Sub(report.COGS)
 	report.NetProfit = report.GrossProfit.Sub(report.OperatingExpense)

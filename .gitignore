@@ -13,4 +13,5 @@ web/out/
 *.swp
 .cursor/
 .claude/
-tmp/
+tmp/.mcp.json
+.mcp.json
