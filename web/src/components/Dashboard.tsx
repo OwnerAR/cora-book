@@ -23,7 +23,7 @@ import {
 } from "@/lib/balanceSourceLabel";
 import { copy, productTypeHint } from "@/lib/copy";
 import { Button } from "@/components/ui/Button";
-import { RupiahInput } from "@/components/ui/RupiahInput";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAsyncMount } from "@/lib/useAsyncMount";
 import {
   createTransaction,
@@ -673,12 +673,10 @@ export function Dashboard() {
                   optional
                   hint="Centang jika transaksi ini adalah biaya operasional (listrik, gaji, sewa, dll.)"
                 >
-                  <input
+                  <Checkbox
                     id="tx-is-expense"
-                    type="checkbox"
-                    className="h-4 w-4"
                     checked={isExpense}
-                    onChange={(e) => setIsExpense(e.target.checked)}
+                    onCheckedChange={setIsExpense}
                   />
                 </Field>
               )}
